@@ -153,19 +153,47 @@ Measured from `dist/assets` after `npm run build`:
 | --- | ---: | ---: | --- |
 | `mol3d` | 560.08 kB | 159.80 kB | only on 单体 |
 | `react` | 218.22 kB | 68.14 kB | first load |
-| `index` (shell) | 34.79 kB | 12.41 kB | first load |
-| `index.css` | 41.26 kB | 9.06 kB | first load |
-| `Molecule` | 14.23 kB | 5.50 kB | on demand |
+| `index` (shell) | 34.81 kB | 12.42 kB | first load |
+| `index.css` | 41.94 kB | 9.18 kB | first load |
+| `Molecule` | 14.19 kB | 5.49 kB | on demand |
 | `Results` | 9.50 kB | 4.00 kB | on demand |
 | `Submit` | 8.07 kB | 3.53 kB | on demand |
 | `Help` | 5.35 kB | 2.55 kB | on demand |
 | `Provenance` | 5.32 kB | 2.27 kB | on demand |
-| `History` | 2.54 kB | 1.21 kB | on demand |
+| `History` | 2.63 kB | 1.25 kB | on demand |
 | `trust` | 0.42 kB | 0.26 kB | shared |
 
 The 3D library is 56% of the built JavaScript and three of the six pages never
 need it. Leaving it in the entry chunk would make everyone pay for a page they
 may not open.
+
+### Measured, not assumed
+
+Headless Chromium, cache disabled, `npm run preview`, backend already warm.
+Numbers are what the browser reported, from `PerformanceResourceTiming`:
+
+| | |
+| --- | ---: |
+| First load, transferred (compressed, incl. document) | **131.7 kB** |
+| First contentful paint | **108 ms** |
+| DOM interactive | 27 ms |
+| Shell ready — all four boot steps plus the API round trips | **137 ms** |
+| Opening 单体 → both 3D views rendered | **514 ms** |
+| …of which 3Dmol | 155.2 kB in 19 ms |
+
+The first load pulls `react` (66.1 kB), the Latin font subset (31.8 kB), the
+shell (12.4 kB), the stylesheet (9.2 kB), the catalogue (5.2 kB) and the 投入
+chunk (3.7 kB). `mol3d` is **absent** from that list, which is the whole point
+of the split.
+
+Two caveats, so the numbers are not read as more than they are. The API calls do
+not appear in resource timing at all: they are cross-origin and the backend
+sends no `Timing-Allow-Origin`, so the browser reports a transfer size of zero
+for them. And "backend already warm" is doing real work in the shell-ready
+figure — measured cold, the first `/api/health` took over 6 seconds (it blew a
+6-second probe timeout, which is why the timeout is now 90) and the first
+`/api/molecule` took **16.42 s** against **0.07 s** warm. The startup screen
+exists for that first request, not for this measurement.
 
 Fonts are self-hosted (`public/fonts/`, Outfit variable, 47 KB for both
 subsets). CJK falls back to the system stack — shipping a Chinese webfont is

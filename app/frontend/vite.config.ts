@@ -52,6 +52,9 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
+    // 注释是写给维护者看的，不该让每个访问者下载。精简之前，index.html 有
+    // 59% 的字节是解释 CSP 的那段注释；理由本来就在 SECURITY.md 里。
+    minify: "oxc",
     // 300 KB 一块。3dmol 单独分出去之后，其余没有接近这个数的。
     chunkSizeWarningLimit: 300,
     rollupOptions: {
