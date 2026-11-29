@@ -12,11 +12,32 @@
  *     随机划分根本问不出这个问题 —— 2030 个分子全在训练折里。
  */
 
-import type { ModelsResponse } from "../lib/api";
+import type { ModelEntry, ModelsResponse } from "../lib/api";
 import { apiBase } from "../lib/api";
 import { Icon } from "../ui/Icon";
 import { Empty, Hint } from "../ui/bits";
 import { SCALE } from "../lib/scale";
+
+/**
+ * 这个模型的分数是在哪一折上量的。
+ *
+ * 注册表把它记在两个不同的位置：`affinity_extra_trees_cold` 放在条目顶层
+ * （`split`），`toxicity_gin` 放在 `metrics.split` 里。原来只读后者，于是
+ * 四个模型里三个显示「—」，而其中一个的数据明明就在旁边。
+ *
+ * 读不到就显示「—」，不猜。剩下两个模型的注册表里确实没有记这件事，
+ * 要等下一次 `src/38_export_models.py` 重新导出才会有 —— 那会重新训练，
+ * 不该为了填一个表格里的格子去跑。
+ */
+function foldOf(model: ModelEntry): string {
+  if (typeof model.split === "string" && model.split) return model.split;
+  const m = model.metrics;
+  for (const key of ["split", "fold", "evaluated_on"]) {
+    const v = m[key];
+    if (typeof v === "string" && v) return v;
+  }
+  return "—";
+}
 
 function metric(value: unknown): string {
   return typeof value === "number" && Number.isFinite(value)
@@ -108,7 +129,7 @@ export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
               <tr key={m.name} data-out={!m.loaded}>
                 <td title={m.description}>{m.name}</td>
                 <td>{TASK_LABEL[m.task] ?? m.task}</td>
-                <td>{String(m.metrics.split ?? (m.metrics as Record<string, unknown>).fold ?? "—")}</td>
+                <td>{foldOf(m)}</td>
                 <td className="n">{metric(m.metrics.pearson_r)}</td>
                 <td className="n">{metric(m.metrics.ci)}</td>
                 <td className="n">{metric(m.metrics.rmse)}</td>

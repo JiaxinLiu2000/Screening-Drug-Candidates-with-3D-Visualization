@@ -1,0 +1,141 @@
+{
+  "source": "huggingface ml-jku/tox21 (train + validation)",
+  "protocol": "Leave-one-fold-out over the release's own CVfold column. These are cross-validation means on the published training and validation molecules, NOT scores on the Tox21 Challenge leaderboard test set, which is not part of this release. They are not comparable with a published leaderboard number.",
+  "held_constant_vs_our_pipeline": [
+    "RDKit canonicalisation and InChIKey deduplication",
+    "Morgan r=2 2048 bits",
+    "RandomForestClassifier n_estimators=100, max_features='sqrt', random_state=0",
+    "ROC-AUC and average precision, macro-averaged over 12 endpoints"
+  ],
+  "n_molecules_original": 8337,
+  "folds_scored": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "official_cv_folds_0_to_4": {
+    "macro_roc_auc": 0.7635,
+    "macro_pr_auc": 0.285,
+    "roc_auc_std_across_folds": 0.0231,
+    "n_folds": 5,
+    "mean_fold_size": 865,
+    "per_endpoint": {
+      "NR-AR": {
+        "roc_auc": 0.6448,
+        "pr_auc": 0.1796
+      },
+      "NR-AR-LBD": {
+        "roc_auc": 0.818,
+        "pr_auc": 0.3205
+      },
+      "NR-AhR": {
+        "roc_auc": 0.8874,
+        "pr_auc": 0.5377
+      },
+      "NR-Aromatase": {
+        "roc_auc": 0.7619,
+        "pr_auc": 0.2629
+      },
+      "NR-ER": {
+        "roc_auc": 0.6628,
+        "pr_auc": 0.2635
+      },
+      "NR-ER-LBD": {
+        "roc_auc": 0.8004,
+        "pr_auc": 0.3568
+      },
+      "NR-PPAR-gamma": {
+        "roc_auc": 0.7283,
+        "pr_auc": 0.1664
+      },
+      "SR-ARE": {
+        "roc_auc": 0.768,
+        "pr_auc": 0.3859
+      },
+      "SR-ATAD5": {
+        "roc_auc": 0.7689,
+        "pr_auc": 0.1501
+      },
+      "SR-HSE": {
+        "roc_auc": 0.6678,
+        "pr_auc": 0.1799
+      },
+      "SR-MMP": {
+        "roc_auc": 0.8432,
+        "pr_auc": 0.4233
+      },
+      "SR-p53": {
+        "roc_auc": 0.8108,
+        "pr_auc": 0.1929
+      }
+    }
+  },
+  "validation_fold_5": {
+    "macro_roc_auc": 0.649,
+    "macro_pr_auc": 0.2514,
+    "roc_auc_std_across_folds": null,
+    "n_folds": 1,
+    "mean_fold_size": 287,
+    "per_endpoint": {
+      "NR-AR": {
+        "roc_auc": 0.3979,
+        "pr_auc": 0.0111
+      },
+      "NR-AR-LBD": {
+        "roc_auc": 0.6311,
+        "pr_auc": 0.147
+      },
+      "NR-AhR": {
+        "roc_auc": 0.824,
+        "pr_auc": 0.3724
+      },
+      "NR-Aromatase": {
+        "roc_auc": 0.6205,
+        "pr_auc": 0.1418
+      },
+      "NR-ER": {
+        "roc_auc": 0.5842,
+        "pr_auc": 0.1725
+      },
+      "NR-ER-LBD": {
+        "roc_auc": 0.6237,
+        "pr_auc": 0.137
+      },
+      "NR-PPAR-gamma": {
+        "roc_auc": 0.4919,
+        "pr_auc": 0.0606
+      },
+      "SR-ARE": {
+        "roc_auc": 0.7653,
+        "pr_auc": 0.5299
+      },
+      "SR-ATAD5": {
+        "roc_auc": 0.661,
+        "pr_auc": 0.2697
+      },
+      "SR-HSE": {
+        "roc_auc": 0.7446,
+        "pr_auc": 0.4829
+      },
+      "SR-MMP": {
+        "roc_auc": 0.8257,
+        "pr_auc": 0.492
+      },
+      "SR-p53": {
+        "roc_auc": 0.618,
+        "pr_auc": 0.1999
+      }
+    },
+    "note": "The separate 296-molecule validation file. A third the size of a CV fold and correspondingly noisy; kept out of the headline rather than averaged into it."
+  },
+  "our_tdc_numbers_for_contrast": {
+    "n_molecules": 6143,
+    "random_split_macro_roc_auc": 0.8324,
+    "scaffold_split_macro_roc_auc": 0.7611,
+    "caveat": "Different molecules and a different partitioning scheme, so no difference here is attributable to the model alone.",
+    "reading": "The official folds land within 0.003 ROC-AUC of our scaffold split and about 0.07 below our random split. The challenge's own partitioning therefore behaves like a scaffold split, not like a random one -- which means the scaffold number was the honest summary of this task all along, and the random-split number flatters it."
+  }
+}

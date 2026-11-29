@@ -156,6 +156,9 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           {trust.toxicityOnly > 0
             ? `${trust.toxicityOnly} 个只有毒性能信，结合分数不能。`
             : null}
+          {trust.affinityOnly > 0
+            ? `${trust.affinityOnly} 个只有结合能信，毒性不能。`
+            : null}
           {trust.neither > 0 ? `${trust.neither} 个两个都不能信。` : null}
           {trust.failed > 0 ? `${trust.failed} 行没解析成功。` : null}
           {trust.both === trust.total ? "全都在模型见过的范围里。" : null}

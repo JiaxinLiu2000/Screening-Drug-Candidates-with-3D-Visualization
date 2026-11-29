@@ -46,6 +46,14 @@ export interface BatchTrust {
   both: number;
   /** 只有毒性能信（结合不能）。 */
   toxicityOnly: number;
+  /**
+   * 只有结合能信（毒性不能）。
+   *
+   * 这一类一开始没有，于是它们被归进了 `neither` —— 页面对着三个结合分数
+   * 完全可信的激酶抑制剂说"两个都不能信"。少一个桶不是少一个数字，是把
+   * 一句真话说成了假话。四种状态必须各有各的桶。
+   */
+  affinityOnly: number;
   /** 一个都不能信。 */
   neither: number;
   /** 这一批算没算结合分数。没算的话，标题不该提结合。 */
@@ -56,6 +64,7 @@ export function tallyTrust(rows: ScreenRow[]): BatchTrust {
   let failed = 0;
   let both = 0;
   let toxicityOnly = 0;
+  let affinityOnly = 0;
   let neither = 0;
   let hasAffinity = false;
 
@@ -68,6 +77,8 @@ export function tallyTrust(rows: ScreenRow[]): BatchTrust {
       both++;
     } else if (t.toxicity) {
       toxicityOnly++;
+    } else if (t.affinity === true) {
+      affinityOnly++;
     } else {
       neither++;
     }
@@ -78,6 +89,7 @@ export function tallyTrust(rows: ScreenRow[]): BatchTrust {
     failed,
     both,
     toxicityOnly,
+    affinityOnly,
     neither,
     hasAffinity,
   };

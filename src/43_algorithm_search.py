@@ -6,6 +6,11 @@ is the split the interface needs: it is the only one where a predicted affinity
 is a genuine prediction rather than a lookup of a molecule the model has already
 seen paired with other targets.
 
+`--split cold_both` holds out molecule and protein at once (built by
+src/48_dual_ood_split.py). The literature reports architecture rankings
+reversing there, so running the same grid on it checks whether the shipped
+model was chosen on a split that represents the hardest case it will meet.
+
 Outputs results/algorithm_search.csv and results/algorithm_search.json.
 
 Screening runs seed 0 only. Pass --seeds all to re-run the surviving candidates
@@ -34,11 +39,15 @@ from tox21lib import algosearch, paths
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="cold_drug",
-                    choices=("cold_drug", "random", "cold_target"))
+                    choices=("cold_drug", "random", "cold_target", "cold_both"))
     ap.add_argument("--seeds", default="0",
                     help="'0', 'all', or a comma-separated list")
     ap.add_argument("--algorithms", default=",".join(algosearch.ALGORITHMS))
     ap.add_argument("--representations", default=",".join(algosearch.REPRESENTATIONS))
+    ap.add_argument("--drug-fp", default="bits", choices=("bits", "counts"),
+                    dest="drug_fp",
+                    help="molecule featurisation. 'counts' is count-ECFP, what "
+                         "the published benchmark used; esm2 only")
     ap.add_argument("--score-on", default="valid", choices=("valid", "test"),
                     dest="score_on",
                     help="valid screens candidates; test confirms the winner "
@@ -71,8 +80,11 @@ def main() -> int:
           f"scored on the {args.score_on} fold", flush=True)
 
     out_csv = paths.RESULTS / "algorithm_search.csv"
-    keys = ["dataset", "split", "representation", "algorithm", "seed",
-            "scored_on"]
+    # drug_fp is part of the key. Without it a counts run overwrites the bits
+    # run for the same algorithm and split, and the table silently reports one
+    # featurisation under the other's history.
+    keys = ["dataset", "split", "representation", "algorithm", "drug_fp",
+            "seed", "scored_on"]
 
     def persist(rows: list[dict]) -> pd.DataFrame:
         """Merge `rows` into the CSV and return the whole table.
@@ -99,14 +111,16 @@ def main() -> int:
 
     merged = pd.read_csv(out_csv) if out_csv.exists() else pd.DataFrame()
     for representation in representations:
-        X = algosearch.features(pairs, clean, representation)
-        print(f"\n[{representation}] feature matrix {X.shape} "
+        X = algosearch.features(pairs, clean, representation,
+                                drug_counts=args.drug_fp == "counts")
+        print(f"\n[{representation} / {args.drug_fp}] feature matrix {X.shape} "
               f"({X.nbytes / 1e9:.2f} GB)", flush=True)
         for seed in seeds:
             subset = algosearch.subsets_for(args.split, seed, len(pairs))
             for algorithm in algorithms:
                 row = {"dataset": "KIBA", "split": args.split,
                        "representation": representation,
+                       "drug_fp": args.drug_fp,
                        **algosearch.run_one(X, y, subset, algorithm, seed,
                                             score_on=args.score_on)}
                 merged = persist([row])
@@ -120,8 +134,15 @@ def main() -> int:
         print("no rows produced", file=sys.stderr)
         return 1
 
+    # Rows written before --drug-fp existed have no value for it; they were all
+    # binary bits, so say so rather than letting them group under NaN and
+    # disappear from the summary.
+    if "drug_fp" in merged.columns:
+        merged["drug_fp"] = merged["drug_fp"].fillna("bits")
+    else:
+        merged["drug_fp"] = "bits"
     summary = (merged.groupby(["split", "scored_on", "representation",
-                               "algorithm"])["pearson_r"]
+                               "algorithm", "drug_fp"])["pearson_r"]
                .agg(["mean", "std", "count"]).reset_index())
     # Selection reads the valid fold only. Test rows are recorded but never
     # ranked here, so a confirmation run cannot quietly become a selection.

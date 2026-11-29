@@ -343,13 +343,23 @@ Stated plainly, because the proposal committed to each of these.
 
 ## 7. Future work
 
-Ordered by expected value, not by effort.
+Ordered by expected value, not by effort. Items 1 and 2 were taken off this list
+after the report was first written; what they found is recorded here rather than
+left as a promise.
 
-1. **Rebuild the toxicity results on the original Tox21 challenge data**
-   (🤗 `ml-jku/tox21`, with official CV folds). This is the only item that would
-   change an existing conclusion rather than add one: it makes our toxicity
-   numbers comparable with a decade of published work, and the same group hosts
-   GIN and random-forest baselines on that data for direct comparison.
+1. ~~**Rebuild the toxicity results on the original Tox21 challenge data**~~
+   — **done**, `src/49_tox21_original.py`. The identical pipeline on 🤗
+   `ml-jku/tox21` with the release's own `CVfold` column scores macro ROC-AUC
+   **0.7635 ± 0.0231** over 8,337 molecules. That is **0.0024** from our scaffold
+   split (0.7611) and **0.0689** below our random split (0.8324): the challenge's
+   own partitioning behaves like a scaffold split, so the scaffold number was the
+   honest summary of this task all along and the random-split number flatters it.
+   The affinity side reached the same conclusion independently via the cold-drug
+   split, which is the strongest thing either result says — two different datasets,
+   two different tasks, the same failure of random partitioning.
+   Caveat that the number does not survive without: the release publishes train
+   and validation only, so these are cross-validation means and **not** comparable
+   with a published leaderboard figure. Full table in `RESULTS.md` §1.
 2. **A dual-OOD split** (cold-drug ∧ cold-target). The literature finds
    architecture rankings *reverse* there, and our modality ablation already
    points the same way on cold-target alone. Two hours of work on an existing

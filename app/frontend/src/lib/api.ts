@@ -110,6 +110,8 @@ export interface ModelEntry {
   sha256: string;
   bytes: number;
   loaded: boolean;
+  /** 评测所在的折。注册表里有的条目记在顶层，有的记在 metrics 里，有的没有。 */
+  split: string | null;
   metrics: Record<string, unknown>;
 }
 
@@ -373,6 +375,7 @@ function checkModels(v: unknown): ModelsResponse {
         sha256: str(r.sha256),
         bytes: numOrNull(r.bytes) ?? 0,
         loaded: r.loaded === true,
+        split: typeof r.split === "string" && r.split ? r.split : null,
         metrics: (typeof r.metrics === "object" && r.metrics !== null
           ? r.metrics
           : {}) as Record<string, unknown>,

@@ -116,15 +116,25 @@ def protein_standardiser() -> dict:
 
 
 def features(pairs: pd.DataFrame, clean: pd.DataFrame,
-             representation: str) -> np.ndarray:
+             representation: str, *, drug_counts: bool = False) -> np.ndarray:
     """Pair matrix for one protein representation.
 
     `aac_dpc` reuses `dti.feature_matrix` verbatim so the random-forest row is
     comparable with the committed baseline. `esm2` standardises the embedding
     exactly as `src/27_frozen_baseline.py` does, because an un-normalised
     1280-d block otherwise dominates 2048 binary bits.
+
+    `drug_counts` switches the molecule side from binary Morgan bits to
+    occurrence counts. It is only available on the `esm2` path: `aac_dpc` goes
+    through `dti.feature_matrix`, whose output is what the committed baseline
+    was fitted on, and changing that silently would make the baseline row
+    incomparable with the table it already appears in.
     """
     if representation == "aac_dpc":
+        if drug_counts:
+            raise ValueError(
+                "drug_counts is not available on aac_dpc: that path reproduces "
+                "the committed baseline's feature matrix exactly. Use esm2.")
         smiles_by_key = dict(zip(clean["inchikey"], clean["canonical_smiles"]))
         return dti.feature_matrix(pairs, smiles_by_key)
 
@@ -137,7 +147,8 @@ def features(pairs: pd.DataFrame, clean: pd.DataFrame,
     smiles_by_key = dict(zip(clean["inchikey"], clean["canonical_smiles"]))
     drug_keys = sorted(pairs["inchikey"].unique())
     drug_fp = featurize.featurize_smiles(
-        [smiles_by_key[k] for k in drug_keys]).astype(np.float32)
+        [smiles_by_key[k] for k in drug_keys],
+        counts=drug_counts).astype(np.float32)
     drug_row = {k: i for i, k in enumerate(drug_keys)}
 
     X = np.empty((len(pairs), drug_fp.shape[1] + prot.shape[1]),

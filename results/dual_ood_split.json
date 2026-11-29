@@ -1,0 +1,61 @@
+{
+  "split": "cold_both",
+  "description": "Drugs and proteins are partitioned independently 80/10/10; a pair is kept only when both of its entities landed in the same fold. Off-diagonal pairs are dropped rather than reassigned: putting them in train leaks the test molecules, putting them in test reports two difficulties as one number.",
+  "n_pairs": 117193,
+  "n_molecules": 2030,
+  "n_proteins": 229,
+  "folds": [
+    {
+      "seed": 0,
+      "n_train": 72768,
+      "n_valid": 1053,
+      "n_test": 1597,
+      "n_drop": 41775,
+      "dropped_fraction": 0.3565,
+      "n_test_drugs": 184,
+      "n_test_targets": 23
+    },
+    {
+      "seed": 1,
+      "n_train": 79715,
+      "n_valid": 821,
+      "n_test": 1016,
+      "n_drop": 35641,
+      "dropped_fraction": 0.3041,
+      "n_test_drugs": 176,
+      "n_test_targets": 23
+    },
+    {
+      "seed": 2,
+      "n_train": 75535,
+      "n_valid": 1070,
+      "n_test": 1276,
+      "n_drop": 39312,
+      "dropped_fraction": 0.3354,
+      "n_test_drugs": 201,
+      "n_test_targets": 23
+    },
+    {
+      "seed": 3,
+      "n_train": 72329,
+      "n_valid": 1102,
+      "n_test": 1589,
+      "n_drop": 42173,
+      "dropped_fraction": 0.3599,
+      "n_test_drugs": 177,
+      "n_test_targets": 23
+    },
+    {
+      "seed": 4,
+      "n_train": 72545,
+      "n_valid": 1305,
+      "n_test": 1349,
+      "n_drop": 41994,
+      "dropped_fraction": 0.3583,
+      "n_test_drugs": 172,
+      "n_test_targets": 23
+    }
+  ],
+  "median_test_pairs": 1349,
+  "mean_dropped_fraction": 0.3428
+}

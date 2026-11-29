@@ -244,6 +244,14 @@ def export_affinity(device: str) -> dict:
         "state_dict": best["state"],
         "metadata": {
             "trained_on": "KIBA random split seed 0 (splits/kiba_random_seed0.csv)",
+            # Which fold the numbers below came from, named rather than
+            # implied. "pearson_r: 0.8487" beside "trained_on: random split"
+            # reads as a training-set score to anyone who has not read this
+            # file, and the one thing this project keeps saying is that the
+            # split a number came from decides what the number means.
+            "evaluated_on": "held-out test fold of the same split "
+                            "(splits/kiba_random_seed0.csv, subset == 'test')",
+            "split": "kiba_random_seed0",
             "protein_encoder": "ESM-2 esm2_t33_650M_UR50D, frozen, mean-pooled",
             "metrics": {"pearson_r": test["pearson_r"], "ci": test["ci"],
                         "rmse": test["rmse"],

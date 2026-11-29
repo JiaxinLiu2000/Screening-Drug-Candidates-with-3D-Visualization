@@ -21,6 +21,46 @@ Scaffold-split penalty: **0.0713** ROC-AUC. PR-AUC: random 0.4926 ± 0.0460, sca
 
 `±` is the **sample standard deviation over the 5 seeds** (pandas `.std()`, ddof = 1, n = 5) of the per-seed macro average across the 12 endpoints — seed-to-seed variability, not endpoint spread.
 
+### External check: the original Tox21 Challenge data
+
+`src/49_tox21_original.py`, added after the four values above were settled, re-runs
+the identical pipeline — same standardiser, same Morgan r=2 2048-bit fingerprint,
+same random forest, same metrics — on 🤗 `ml-jku/tox21`, the release from the group
+that won the challenge, using **its own `CVfold` column** rather than a split of ours.
+Only the molecules and the partitioning change.
+
+| data and partitioning | molecules | macro ROC-AUC |
+| --- | ---: | --- |
+| ours, TDC, random split | 6,143 | 0.8324 ± 0.0181 |
+| ours, TDC, scaffold split | 6,143 | 0.7611 ± 0.0227 |
+| **original challenge, official CV folds 0–4** | **8,337** | **0.7635 ± 0.0231** |
+| original challenge, validation file (fold 5) | 296 | 0.6490 |
+
+**The official folds land 0.0024 from our scaffold number and 0.0689 below our
+random one.** The challenge's own partitioning therefore behaves like a scaffold
+split, not like a random one. Read against row 2 of the table above, that says the
+scaffold figure was the honest summary of this task all along and the random-split
+figure flatters it — which is the same lesson the affinity side learned from the
+cold-drug split, arrived at independently.
+
+Three caveats, none of which the number survives without:
+
+- **These are not leaderboard scores.** The release publishes train and validation
+  only; the challenge test set is not in it. A 5-fold CV mean is not comparable with
+  a published leaderboard figure.
+- **Not like-for-like.** Different molecules *and* different partitioning, so the
+  gap is not attributable to the model alone.
+- Fold 5 is the separate 296-molecule validation file, a third the size of a CV fold
+  and correspondingly noisy. It is reported beside the headline, not averaged into
+  it; doing so would have moved the mean to 0.7444 on the strength of the smallest,
+  noisiest fold.
+
+Standardising the release: 12,060 rows in, **3 dropped** as unparsable (platinum
+coordination complexes such as `[Cl-][Pt]1([Cl-])[NH]CC[NH]1`, which RDKit rejects
+on valence), **3,720 collapsed** as duplicate InChIKeys, leaving 8,337 molecules.
+The duplicates are real: the release stores one row per assay record, not per
+compound. Per-endpoint figures are in `results/tox21_original.csv`.
+
 ---
 
 ## 2. Dataset — Tox21 via TDC

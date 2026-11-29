@@ -41,14 +41,30 @@ def featurize_smiles(
     *,
     radius: int = MORGAN_RADIUS,
     n_bits: int = MORGAN_N_BITS,
+    counts: bool = False,
 ) -> np.ndarray:
-    """Stack fingerprints for a list of SMILES into an (n_mols, n_bits) matrix."""
+    """Stack fingerprints for a list of SMILES into an (n_mols, n_bits) matrix.
+
+    `counts=True` returns occurrence counts instead of presence bits
+    (count-ECFP). Binary bits discard how many times a substructure occurs,
+    which is the difference between one aromatic ring and four. The published
+    benchmark that reproduced this project's negative toxicity result used
+    counts, so comparing against it on binary bits compares two different
+    featurisations and attributes the difference to the model.
+
+    Counts need a wider dtype: uint8 saturates at 255. No Morgan bucket on a
+    drug-sized molecule comes near that, but a silently wrapped count is a
+    wrong feature rather than a loud failure, so the width is chosen to make
+    the question moot instead of relying on the assumption.
+    """
     smiles_list = list(smiles_list)
-    out = np.empty((len(smiles_list), n_bits), dtype=np.uint8)
+    out = np.empty((len(smiles_list), n_bits),
+                   dtype=np.uint32 if counts else np.uint8)
     gen = _generator(radius, n_bits)
     for i, smi in enumerate(smiles_list):
         mol = Chem.MolFromSmiles(smi)
         if mol is None:
             raise ValueError(f"unparsable SMILES at row {i}: {smi!r}")
-        out[i] = gen.GetFingerprintAsNumPy(mol)
+        out[i] = (gen.GetCountFingerprintAsNumPy(mol) if counts
+                  else gen.GetFingerprintAsNumPy(mol))
     return out
