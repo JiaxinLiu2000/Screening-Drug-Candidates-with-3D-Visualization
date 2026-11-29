@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light" data-palette="journal">
+<head>
+<meta charset="utf-8">
+<title>设计方案预览 · 挑一个方向</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../palettes.css">
+<style>
+/* ---------------------------------------------------------------
+   The shell only. Every selector here is prefixed `shell-` or sits
+   inside `.shell-bar`, so a direction's CSS can never collide with it
+   and the shell can never leak into a direction.
+   Colours come from the semantic layer only, like everything else.
+   --------------------------------------------------------------- */
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-sunken);
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  /* The mockup itself must obey the rule it is demonstrating: the page
+     never scrolls vertically. Only the stage scrolls, and only if a
+     direction overflows -- which is itself a finding worth seeing. */
+  overflow: hidden;
+}
+.shell-bar {
+  display: flex; align-items: center; gap: var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-surface);
+  border-bottom: var(--border-w-hair) solid var(--border-subtle);
+  position: relative; z-index: var(--z-sticky);
+  flex-wrap: wrap;
+}
+.shell-bar h1 {
+  margin: 0; font-family: var(--font-display);
+  font-size: var(--fs-md); font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-tight);
+}
+.shell-group { display: flex; align-items: center; gap: var(--space-2); }
+.shell-group > label {
+  font-size: var(--fs-xs); color: var(--fg-muted);
+  text-transform: uppercase; letter-spacing: var(--ls-caps);
+}
+.shell-bar select, .shell-bar button {
+  font: inherit; font-size: var(--fs-xs);
+  color: var(--fg-default); background: var(--bg-page);
+  border: var(--border-w-hair) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.shell-bar button[aria-pressed="true"] {
+  background: var(--accent); color: var(--fg-on-accent);
+  border-color: var(--accent);
+}
+.shell-seg { display: flex; }
+.shell-seg button { border-radius: 0; margin-left: -1px; }
+.shell-seg button:first-child {
+  border-top-left-radius: var(--radius-sm);
+  border-bottom-left-radius: var(--radius-sm); margin-left: 0;
+}
+.shell-seg button:last-child {
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+}
+.shell-note {
+  margin-left: auto; font-size: var(--fs-xs); color: var(--fg-muted);
+  max-width: 34ch; line-height: var(--lh-snug);
+}
+.shell-stage {
+  position: absolute; inset: 0; top: auto; bottom: 0;
+  height: calc(100% - var(--shell-bar-h, 56px));
+  /* Without this the 24px of padding is added *outside* the computed
+     height, so the stage is 48px taller than the space left by the bar and
+     its top slides underneath it. */
+  box-sizing: border-box;
+  overflow: hidden;
+  display: grid;
+  /* minmax(0, 1fr), not auto: an auto column is sized to the frame's
+     max-content width, so at the 1440 setting the grid area itself became
+     1440 wide and the frame's `max-width: 100%` resolved against that and
+     clamped nothing. The right-hand columns were then cut off on a narrower
+     screen, which is the one thing a layout preview must not do. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start; justify-items: center;
+  padding: var(--space-5);
+}
+.shell-scaler {
+  /* The frame keeps its true pixel width, so each direction is laid out at
+     the width being previewed; the whole thing is then scaled down to fit
+     the window. Scrolling sideways to reach the last column would defeat
+     the point of a layout preview. */
+  transform: scale(var(--shell-scale, 1));
+  transform-origin: top center;
+}
+.shell-frame {
+  width: var(--shell-w, 1440px);
+  background: var(--bg-page);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.shell-empty {
+  padding: var(--space-8); text-align: center; color: var(--fg-muted);
+}
+.shell-empty code { font-family: var(--font-mono); }
+@media (prefers-reduced-motion: reduce) {
+  .shell-frame { transition: none; }
+}
+/* Slide-in, used for both page changes and the in-page scene switch, so the
+   whole thing reads as one deck. Durations and easing come from the motion
+   tokens; the reduced-motion block drops the travel entirely rather than
+   relying on a zeroed duration still painting a transform. */
+@keyframes shell-slide-fwd {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes shell-slide-back {
+  from { opacity: 0; transform: translateX(-28px); }
+  to   { opacity: 1; transform: none; }
+}
+.shell-in-fwd  { animation: shell-slide-fwd  var(--dur-view) var(--ease-out) both; }
+.shell-in-back { animation: shell-slide-back var(--dur-view) var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes shell-slide-fwd  { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes shell-slide-back { from { opacity: 0 } to { opacity: 1 } }
+}
+/* Shown only when a direction's caption disagrees with the axis it drew.
+   Uses the reserved danger colour because it is exactly that: a number on
+   screen contradicting another number on screen. */
+.shell-audit {
+  margin: 0; padding: var(--space-3) var(--space-4);
+  background: var(--sem-danger-bg); color: var(--sem-danger);
+  border-left: var(--border-w-flag) solid var(--sem-danger);
+  font-size: var(--fs-xs); font-family: var(--font-mono);
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 99;
+}
+</style>
+</head>
+<body>
+
+<div class="shell-bar">
+  <h1>设计方案预览</h1>
+
+  <div class="shell-group">
+    <label for="sel-dir">方向</label>
+    <select id="sel-dir"></select>
+  </div>
+
+  <div class="shell-group">
+    <label>页面</label>
+    <div class="shell-seg" id="seg-page">
+      <button data-page="submit" aria-pressed="true">投入</button>
+      <button data-page="results" aria-pressed="false">结果</button>
+      <button data-page="molecule" aria-pressed="false">单体</button>
+    </div>
+  </div>
+
+  <div class="shell-group">
+    <label for="sel-pal">配色</label>
+    <select id="sel-pal"></select>
+  </div>
+
+  <div class="shell-group">
+    <label>主题</label>
+    <div class="shell-seg" id="seg-theme">
+      <button data-theme="light" aria-pressed="true">浅</button>
+      <button data-theme="dark" aria-pressed="false">深</button>
+    </div>
+  </div>
+
+  <div class="shell-group">
+    <label>宽度</label>
+    <div class="shell-seg" id="seg-width">
+      <button data-w="1440" aria-pressed="true">1440</button>
+      <button data-w="1024" aria-pressed="false">1024</button>
+      <button data-w="768" aria-pressed="false">768</button>
+    </div>
+  </div>
+
+  <p class="shell-note" id="blurb"></p>
+</div>
+
+<div class="shell-stage">
+  <div class="shell-scaler" id="scaler">
+    <div class="shell-frame" id="frame">
+      <div class="shell-empty">
+        <p>还没有载入任何方向。</p>
+        <p>把方向文件放进 <code>directions/</code>,并在本文件底部用
+           <code>&lt;script src&gt;</code> 引入。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Directions self-register into window.DIRECTIONS. Loaded with plain
+     script tags rather than fetch() because this file is opened over
+     file://, where fetch is blocked by CORS and would silently show an
+     empty shell. -->
+<!-- geometry.js first: it only assigns window.GEOM, and directions/index.js
+     reads it while computing the shared per-endpoint bar values. -->
+<script src="geometry.js"></script>
+<script src="directions/index.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = { dir: null, page: "submit" };
+  var frame = document.getElementById("frame");
+  var blurb = document.getElementById("blurb");
+  var root = document.documentElement;
+
+  // palettes.css declares its own list in `--palette-list`, so the shell
+  // does not keep a second copy. Reading `cssRules` would have been the
+  // obvious way, but Chrome forbids a `file://` page from reading its own
+  // stylesheet rules, which left the switcher silently empty; computed
+  // custom properties are readable everywhere.
+  function discoverPalettes() {
+    var cs = getComputedStyle(root);
+    var raw = (cs.getPropertyValue("--palette-list") || "").trim();
+    var labels = (cs.getPropertyValue("--palette-names") || "").trim();
+    var strip = function (s) { return s.replace(/^["']|["']$/g, ""); };
+    var ids = strip(raw).split(/\s+/).filter(Boolean);
+    var names = strip(labels).split("|");
+    return ids.map(function (id, i) {
+      return { id: id, label: names[i] ? names[i] + " " + id : id };
+    });
+  }
+
+  function fillSelect(el, items, labelOf) {
+    el.innerHTML = "";
+    items.forEach(function (it) {
+      var o = document.createElement("option");
+      o.value = typeof it === "string" ? it : it.id;
+      o.textContent = labelOf(it);
+      el.appendChild(o);
+    });
+  }
+
+  function loadFonts(dir) {
+    (dir.fonts || []).forEach(function (href) {
+      if (document.querySelector('link[href="' + href + '"]')) return;
+      var l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = href;
+      document.head.appendChild(l);
+    });
+  }
+
+  function injectCss(dir) {
+    var id = "css-" + dir.id;
+    if (document.getElementById(id)) return;
+    var s = document.createElement("style");
+    s.id = id; s.textContent = dir.css || "";
+    document.head.appendChild(s);
+  }
+
+  // Page order, so a transition knows whether it is moving forward or back.
+  var ORDER = ["submit", "results", "molecule"];
+
+  function render(fromPage) {
+    var dir = state.dir;
+    if (!dir) return;
+    loadFonts(dir);
+    injectCss(dir);
+    var html = (dir.pages || {})[state.page];
+    frame.innerHTML = html ||
+      '<div class="shell-empty"><p>这个方向还没有画「' + state.page + '」这一页。</p></div>';
+    blurb.textContent = dir.blurb || "";
+
+    // Slide the new page in from the side it logically came from, so moving
+    // through the app reads as one continuous deck rather than as three
+    // unrelated screens. Direction, not just presence, is the whole point:
+    // going back must feel like going back.
+    var back = fromPage != null &&
+               ORDER.indexOf(state.page) < ORDER.indexOf(fromPage);
+    var page = frame.firstElementChild;
+    if (page && fromPage != null) {
+      page.classList.add(back ? "shell-in-back" : "shell-in-fwd");
+    }
+    wireScenes();
+    wireReveal();
+    trimRows();
+    auditScale();
+    // The page just rendered may be a different height, so the fit has to be
+    // recomputed before the reader sees it.
+    fit();
+  }
+
+  /* Drop list rows until the page fits its own frame, and keep the "N more"
+     note truthful as they go.
+
+     Each direction used to carry a hand-tuned row count. Those numbers were
+     guesses, they went stale the moment the real 53-row batch replaced six
+     hand-copied rows, and tuning them by eye gave either an overflowing table
+     or a three-row one that looks unfinished. The budget is measured here
+     instead: render the list in full, then remove from the end while the page
+     overflows. The reader gets a table that reaches the bottom of its panel
+     and an honest count of what follows. */
+  function trimRows() {
+    var page = frame.firstElementChild;
+    if (!page) return;
+    var M = window.MOCK;
+    var isControl = {};
+    if (M && M.controls) M.controls.forEach(function (c) { isControl[c.id] = 1; });
+
+    var lists = page.querySelectorAll("tbody, ol, .cards");
+    for (var i = 0; i < lists.length; i++) {
+      var list = lists[i];
+      if (/ctl|sec/.test(list.className)) continue;
+      var guard = 0;
+      while (overflows(page) && guard++ < 80) {
+        var victim = lastTrimmable(list, isControl);
+        if (!victim) break;
+        victim.remove();
+      }
+    }
+    writeRest(page);
+  }
+
+  /* The last row that may be removed: a ranking row, not a control and not a
+     caption.
+
+     The controls live in the same `tbody` as the ranking in some directions
+     (ledger puts a `seg` caption row between them), so skipping by the list's
+     own class was not enough -- ledger lost all three controls, leaving
+     12 rows plus a remainder of 32 against a total of 50. The controls are the
+     planted out-of-domain examples; removing them removes the one thing that
+     guarantees the "untrustworthy" state appears at all. */
+  function lastTrimmable(list, isControl) {
+    var rows = list.children;
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var row = rows[i];
+      if (/gap|more|el|elide|seg|sec/.test(row.className)) continue;
+      var id = (row.textContent || "").match(/MOL-\d{3}/);
+      if (id && isControl[id[0]]) continue;
+      if (!id) continue;                 // headers, spacers, notes
+      return row;
+    }
+    return null;
+  }
+
+  /* The "reveal measured" switch. Its label went live when the cold-drug
+     model shipped, but nothing listened to it, so clicking did nothing -- the
+     same residue in better wording. It toggles a class on the page; each
+     direction decides what that class reveals.
+
+     Disabled outright when no row carries a measured value, rather than
+     looking live and doing nothing. */
+  function wireReveal() {
+    var page = frame.firstElementChild;
+    if (!page) return;
+    var sw = page.querySelector(".rev, .switch, .sw");
+    if (!sw) return;
+    if (!(window.MOCK && window.MOCK.revealable)) {
+      sw.setAttribute("aria-disabled", "true");
+      sw.style.opacity = ".45";
+      return;
+    }
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", "false");
+    sw.addEventListener("click", function () {
+      var on = page.classList.toggle("reveal");
+      sw.setAttribute("aria-checked", String(on));
+      // Revealing adds columns, which can push the page past its frame.
+      trimRows();
+      fit();
+    });
+  }
+
+  function overflows(page) {
+    var fr = frame.getBoundingClientRect();
+    var kids = page.querySelectorAll("*");
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el.ownerSVGElement) continue;                 // clipped by its viewBox
+      if (el.tagName === "I" && el.closest(".orbit")) continue;
+      var q = el.getBoundingClientRect();
+      if (q.width > 0 && q.bottom > fr.bottom + 2) return true;
+    }
+    return false;
+  }
+
+  /* Rewrite the "其余 N 行" notes from what is actually on screen.
+
+     The first version incremented each note once per removed row. It was
+     wrong twice over: a page can hold more than one note, so each removal was
+     counted several times, and a note whose number sits at the very start of
+     its markup ("+5同样排好了") did not match the pattern at all. Measured:
+     ledger printed 32 against 12 shown rows (6 short of 50) and deck printed
+     42 against 9 (one over).
+
+     Counting the rendered rows instead cannot drift: the remainder is defined
+     as everything in the ranking that is not on screen, so it is derived, not
+     accumulated. Rows are identified by the MOL-xxx label they print, which is
+     the same string the reader sees. */
+  function writeRest(page) {
+    var M = window.MOCK;
+    if (!M || !M.main) return;
+    var control = {};
+    M.controls.forEach(function (c) { control[c.id] = 1; });
+
+    var seen = {}, shown = 0;
+    var cells = page.querySelectorAll("tr, li, .mc, .card");
+    for (var i = 0; i < cells.length; i++) {
+      var hit = (cells[i].textContent || "").match(/MOL-\d{3}/);
+      if (!hit || control[hit[0]] || seen[hit[0]]) continue;
+      seen[hit[0]] = 1;
+      shown++;
+    }
+    var rest = Math.max(0, M.main.length - shown);
+
+    /* Only text nodes are rewritten. Running the pattern over innerHTML hit
+       `colspan="8"` first and turned it into `colspan="46"`, leaving the
+       count the reader sees untouched -- a markup attribute is not prose. */
+    var notes = page.querySelectorAll(".el, .gap, .elide, .more");
+    for (var j = 0; j < notes.length; j++) {
+      var walker = document.createTreeWalker(notes[j], NodeFilter.SHOW_TEXT);
+      var node, done = false;
+      while (!done && (node = walker.nextNode())) {
+        if (!/\d/.test(node.nodeValue)) continue;
+        node.nodeValue = node.nodeValue.replace(/\d+/, String(rest));
+        done = true;
+      }
+    }
+  }
+
+  /* Captions name the quartile band in prose while the band itself is drawn
+     from MOCK.scale. Those two disagreed once -- the plot showed
+     11.2000-11.9000 under a caption reading 11.2000-11.9539 -- because the
+     reference fold changed and the prose did not follow. Rather than trusting
+     five direction files to stay in step, the shell checks the rendered text
+     against the numbers the figure was actually drawn with, and says so on
+     screen if they differ. A console warning would not be read. */
+  function auditScale() {
+    var s = window.MOCK && window.MOCK.scale;
+    var old = frame.querySelector(".shell-audit");
+    if (old) old.remove();
+    if (!s) return;
+    var quoted = (frame.textContent || "")
+      .match(/1[0-9]\.\d{4}\s*[\u2013-]\s*1[0-9]\.\d{4}/g) || [];
+    var expected = s.q1.toFixed(4) + "\u2013" + s.q3.toFixed(4);
+    var wrong = quoted.filter(function (q) {
+      return q.replace(/[\s-]/g, "\u2013") !== expected;
+    });
+    if (!wrong.length) return;
+    var warn = document.createElement("p");
+    warn.className = "shell-audit";
+    warn.textContent = "图注与坐标轴不一致:文字写 " + wrong[0] +
+      ",色带却按 " + expected + " 画。改 MOCK.scale 或改图注。";
+    frame.appendChild(warn);
+  }
+
+  // The segmented controls inside a direction are markup, not components, so
+  // the shell wires the one that actually has to work for the design review:
+  // "why it binds" versus "why it is flagged".
+  function wireScenes() {
+    var seg = frame.querySelector(".seg");
+    var scenes = frame.querySelectorAll(".scene");
+    if (!seg || !scenes.length) return;
+    var opts = seg.querySelectorAll("span");
+    Array.prototype.forEach.call(opts, function (opt, i) {
+      opt.addEventListener("click", function () {
+        Array.prototype.forEach.call(opts, function (o, j) {
+          o.classList.toggle("on", i === j);
+        });
+        Array.prototype.forEach.call(scenes, function (s, j) {
+          s.hidden = i !== j;
+          if (i === j) {
+            s.classList.remove("shell-in-fwd");
+            void s.offsetWidth;            // restart the animation
+            s.classList.add("shell-in-fwd");
+          }
+        });
+      });
+    });
+  }
+
+  function press(container, attr, value) {
+    Array.prototype.forEach.call(container.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
+    });
+  }
+
+  var dirs = window.DIRECTIONS || [];
+  var sel = document.getElementById("sel-dir");
+  if (dirs.length) {
+    fillSelect(sel, dirs, function (d) { return d.name || d.id; });
+    // Default to the direction that was chosen for the real build, so the
+    // mockup opens on the thing being refined rather than on whichever file
+    // happened to load first.
+    var preferred = dirs.filter(function (d) { return d.id === "atlas"; })[0];
+    state.dir = preferred || dirs[0];
+    sel.value = state.dir.id;
+    sel.addEventListener("change", function () {
+      state.dir = dirs.filter(function (d) { return d.id === sel.value; })[0];
+      render();
+    });
+    render();
+  } else {
+    sel.disabled = true;
+  }
+
+  var palettes = discoverPalettes();
+  var pal = document.getElementById("sel-pal");
+  if (palettes.length) {
+    fillSelect(pal, palettes, function (p) { return p.label; });
+    // journal was the palette chosen for the real build.
+    var wanted = palettes.filter(function (p) { return p.id === "journal"; })[0]
+                 || palettes[0];
+    pal.value = wanted.id;
+    root.setAttribute("data-palette", wanted.id);
+    pal.addEventListener("change", function () {
+      root.setAttribute("data-palette", pal.value);
+      // A dark palette hard-codes its own surfaces, so the light/dark toggle
+      // has nothing left to switch. Reflect that rather than leaving a
+      // control that looks live and does nothing.
+      var fixed = pal.value === "darkroom" || pal.value === "observatory";
+      document.getElementById("seg-theme").style.opacity = fixed ? ".45" : "";
+      document.getElementById("seg-theme").title =
+        fixed ? "这套配色自带固定明暗,主题开关不起作用" : "";
+    });
+  } else {
+    pal.disabled = true;
+  }
+
+  document.getElementById("seg-page").addEventListener("click", function (e) {
+    var p = e.target.getAttribute && e.target.getAttribute("data-page");
+    if (!p || p === state.page) return;
+    var from = state.page;
+    state.page = p;
+    press(this, "data-page", p);
+    render(from);
+  });
+
+  document.getElementById("seg-theme").addEventListener("click", function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-theme");
+    if (!t) return;
+    root.setAttribute("data-theme", t);
+    press(this, "data-theme", t);
+  });
+
+  document.getElementById("seg-width").addEventListener("click", function (e) {
+    var w = e.target.getAttribute && e.target.getAttribute("data-w");
+    if (!w) return;
+    root.style.setProperty("--shell-w", w + "px");
+    press(this, "data-w", w);
+    fit();
+  });
+
+  // The stage is positioned against the bar's real height, which depends on
+  // how many controls wrap at the current window width.
+  function measureBar() {
+    var h = document.querySelector(".shell-bar").offsetHeight;
+    root.style.setProperty("--shell-bar-h", h + "px");
+  }
+
+  // Shrink the frame until the whole page fits, width *and* height. Never
+  // enlarge: a 768 layout blown up to 1365 would misrepresent it.
+  //
+  // Height matters as much as width, and missing that clipped every page.
+  // `transform: scale` paints smaller but leaves the layout box at its full
+  // 820px, so with the stage only ~640px tall the bottom of each page was cut
+  // off with no way to scroll to it. The scaler is therefore given an
+  // explicit height of the *scaled* size, which is what the stage actually
+  // has to accommodate.
+  function fit() {
+    var stage = document.querySelector(".shell-stage");
+    var scaler = document.getElementById("scaler");
+    var frame = document.getElementById("frame");
+    var pad = 2 * 24;                       // --space-5 on each side
+    var wantW = parseInt(getComputedStyle(root).getPropertyValue("--shell-w"), 10)
+                || 1440;
+    // Read the page's own height rather than assuming 820: a direction is
+    // free to be a different height, and guessing would clip it again.
+    var wantH = frame.firstElementChild
+      ? frame.firstElementChild.offsetHeight || frame.offsetHeight
+      : frame.offsetHeight;
+    var scale = Math.min(1,
+                         (stage.clientWidth - pad) / wantW,
+                         (stage.clientHeight - pad) / Math.max(wantH, 1));
+    root.style.setProperty("--shell-scale", String(scale));
+    scaler.style.width = (wantW * scale) + "px";
+    scaler.style.height = (wantH * scale) + "px";
+  }
+
+  measureBar();
+  fit();
+  window.addEventListener("resize", function () { measureBar(); fit(); });
+})();
+</script>
+</body>
+</html>

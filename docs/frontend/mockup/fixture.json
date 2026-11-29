@@ -1,0 +1,3392 @@
+{
+ "generated_by": "docs/frontend/mockup/make_fixture.py",
+ "api_health": {
+  "ok": true,
+  "models": 4,
+  "targets": 229,
+  "endpoints": 12,
+  "calibrated_endpoints": 12,
+  "applicability_reference_sizes": {
+   "toxicity": 4915,
+   "affinity": 1624
+  }
+ },
+ "served_affinity_model": "affinity_extra_trees_cold",
+ "target_id": "P00533",
+ "split": "kiba_cold_drug_seed0:test",
+ "seed": 0,
+ "n_requested": 50,
+ "sample_meta": [
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.986582248,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.543697499,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.200015437,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.466531544,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 12.199999035,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 12.799991797,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.884318118,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.401029996,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.1,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 13.01195437,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.1,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.401029996,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 12.499996913,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.401029996,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.1,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 12.1,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.969666232,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.619993057,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.953871964,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 12.599996932,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.800000069,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.006578315,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.983501945,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.437242168,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.401029996,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.869551079,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 10.1,
+   "note": null
+  },
+  {
+   "origin": "measured",
+   "measured_affinity": 11.800000504000002,
+   "note": null
+  },
+  {
+   "origin": "control",
+   "measured_affinity": null,
+   "note": "ethanol"
+  },
+  {
+   "origin": "control",
+   "measured_affinity": null,
+   "note": "a dipeptide"
+  },
+  {
+   "origin": "control",
+   "measured_affinity": null,
+   "note": "water"
+  }
+ ],
+ "screen": {
+  "job_id": "460d1b0ed450",
+  "status": "done",
+  "n_input": 53,
+  "submitted_at": 1795870323.5869246,
+  "result": {
+   "n_input": 53,
+   "n_scored": 53,
+   "n_in_domain": 7,
+   "target_id": "P00533",
+   "domain_threshold": 0.4,
+   "affinity_unit": "KIBA score; NOT pKd. Over the kiba_cold_drug_seed0 test fold the median is 11.5000, the interquartile range 11.2000-11.9000, and 73.6% of measured values lie within +-0.6 of the median, so a difference of ~0.5 is large for this target variable",
+   "toxicity_primary": "calibrated",
+   "endpoints": [
+    "NR-AR",
+    "NR-AR-LBD",
+    "NR-AhR",
+    "NR-Aromatase",
+    "NR-ER",
+    "NR-ER-LBD",
+    "NR-PPAR-gamma",
+    "SR-ARE",
+    "SR-ATAD5",
+    "SR-HSE",
+    "SR-MMP",
+    "SR-p53"
+   ],
+   "rows": [
+    {
+     "input_index": 0,
+     "smiles": "O=C(c1cccc(-c2cnc3[nH]ccc3c2)c1)N1CCOCC1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1849,
+      "NR-AR-LBD": 0.0026,
+      "NR-AhR": 0.5485,
+      "NR-Aromatase": 0.4255,
+      "NR-ER": 0.4937,
+      "NR-ER-LBD": 0.4371,
+      "NR-PPAR-gamma": 0.0,
+      "SR-ARE": 0.3366,
+      "SR-ATAD5": 0.0002,
+      "SR-HSE": 0.0004,
+      "SR-MMP": 0.127,
+      "SR-p53": 0.0003
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.1111,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0043,
+      "SR-ARE": 0.1429,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.039,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0136
+     },
+     "toxicity_risk_max": 0.25,
+     "affinity_kiba_score": 11.5379,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3077,
+      "nn_index": 2942,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.62,
+      "nn_index": 489,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 307.353,
+      "clogp": 2.7023,
+      "tpsa": 58.22,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.2222,
+      "qed": 0.7917,
+      "heavy_atoms": 23
+     }
+    },
+    {
+     "input_index": 1,
+     "smiles": "O=C(Cc1ccccc1)Nc1cccc(-c2nc3sccn3c2-c2ccnc(Nc3cccc(N4CCOCC4)c3)n2)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.2899,
+      "NR-AR-LBD": 0.1532,
+      "NR-AhR": 0.9241,
+      "NR-Aromatase": 0.79,
+      "NR-ER": 0.4558,
+      "NR-ER-LBD": 0.2931,
+      "NR-PPAR-gamma": 0.4329,
+      "SR-ARE": 0.7477,
+      "SR-ATAD5": 0.2934,
+      "SR-HSE": 0.1121,
+      "SR-MMP": 0.7666,
+      "SR-p53": 0.2754
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0385,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 13.3053,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3113,
+      "nn_index": 1967,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.9091,
+      "nn_index": 73,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 587.709,
+      "clogp": 6.2812,
+      "tpsa": 96.68,
+      "ring_count": 7.0,
+      "aromatic_ring_count": 6.0,
+      "rotatable_bonds": 8.0,
+      "fraction_csp3": 0.1515,
+      "qed": 0.2163,
+      "heavy_atoms": 43
+     }
+    },
+    {
+     "input_index": 2,
+     "smiles": "O=C(NCCO)C1=Cc2c(ncnc2Nc2ccc(Oc3cccc4sccc34)c(Cl)c2)NCC1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.018,
+      "NR-AR-LBD": 0.0161,
+      "NR-AhR": 0.8294,
+      "NR-Aromatase": 0.6418,
+      "NR-ER": 0.3825,
+      "NR-ER-LBD": 0.2126,
+      "NR-PPAR-gamma": 0.1981,
+      "SR-ARE": 0.6786,
+      "SR-ATAD5": 0.8096,
+      "SR-HSE": 0.3745,
+      "SR-MMP": 0.8501,
+      "SR-p53": 0.8138
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 12.5838,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2299,
+      "nn_index": 1429,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.23 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4078,
+      "nn_index": 49,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 508.003,
+      "clogp": 5.1881,
+      "tpsa": 108.4,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 7.0,
+      "fraction_csp3": 0.16,
+      "qed": 0.2725,
+      "heavy_atoms": 35
+     }
+    },
+    {
+     "input_index": 3,
+     "smiles": "NC(COc1cncc(-c2ccc3[nH]c(=O)oc3c2)c1)Cc1c[nH]c2ccccc12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.4646,
+      "NR-AR-LBD": 0.013,
+      "NR-AhR": 0.7543,
+      "NR-Aromatase": 0.1644,
+      "NR-ER": 0.4163,
+      "NR-ER-LBD": 0.0313,
+      "NR-PPAR-gamma": 0.028,
+      "SR-ARE": 0.4994,
+      "SR-ATAD5": 0.4732,
+      "SR-HSE": 0.2399,
+      "SR-MMP": 0.1486,
+      "SR-p53": 0.0586
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.4074,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1332,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.2667,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.1429
+     },
+     "toxicity_risk_max": 0.4074,
+     "affinity_kiba_score": 11.792,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3906,
+      "nn_index": 4892,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.39 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6769,
+      "nn_index": 1351,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 400.438,
+      "clogp": 3.6132,
+      "tpsa": 109.93,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 5.0,
+      "rotatable_bonds": 6.0,
+      "fraction_csp3": 0.1304,
+      "qed": 0.4033,
+      "heavy_atoms": 30
+     }
+    },
+    {
+     "input_index": 4,
+     "smiles": "Cc1cccc(NC(=O)Nc2ccc(-c3csc4c(C#CCN5CCCC5)cnc(N)c34)cc2)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.3169,
+      "NR-AR-LBD": 0.968,
+      "NR-AhR": 0.9261,
+      "NR-Aromatase": 0.982,
+      "NR-ER": 0.7492,
+      "NR-ER-LBD": 0.7437,
+      "NR-PPAR-gamma": 0.7193,
+      "SR-ARE": 0.9411,
+      "SR-ATAD5": 0.4739,
+      "SR-HSE": 0.5002,
+      "SR-MMP": 0.9721,
+      "SR-p53": 0.955
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0385,
+      "NR-AR-LBD": 0.3333,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.4286,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.129,
+      "NR-PPAR-gamma": 0.1667,
+      "SR-ARE": 0.6927,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.625
+     },
+     "toxicity_risk_max": 0.6927,
+     "affinity_kiba_score": 11.8071,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2857,
+      "nn_index": 87,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.29 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7857,
+      "nn_index": 1162,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 481.625,
+      "clogp": 5.9452,
+      "tpsa": 83.28,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 4.0,
+      "fraction_csp3": 0.2143,
+      "qed": 0.3148,
+      "heavy_atoms": 35
+     }
+    },
+    {
+     "input_index": 5,
+     "smiles": "CNS(=O)(=O)c1ccccc1Nc1nc(Nc2cc(OC)c(OC)c(OC)c2)ncc1Cl",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0007,
+      "NR-AR-LBD": 0.0139,
+      "NR-AhR": 0.7962,
+      "NR-Aromatase": 0.2735,
+      "NR-ER": 0.0563,
+      "NR-ER-LBD": 0.0446,
+      "NR-PPAR-gamma": 0.5107,
+      "SR-ARE": 0.8635,
+      "SR-ATAD5": 0.1158,
+      "SR-HSE": 0.7642,
+      "SR-MMP": 0.9086,
+      "SR-p53": 0.5147
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0167,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.4286,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.2258,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 12.256,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3151,
+      "nn_index": 3921,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.32 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4937,
+      "nn_index": 1498,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 479.946,
+      "clogp": 3.5511,
+      "tpsa": 123.7,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 9.0,
+      "fraction_csp3": 0.2,
+      "qed": 0.4222,
+      "heavy_atoms": 32
+     }
+    },
+    {
+     "input_index": 6,
+     "smiles": "Cc1cc(Nc2cc(N3CCN(C)CC3)nc(C=Cc3ccccc3)n2)n[nH]1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1804,
+      "NR-AR-LBD": 0.0027,
+      "NR-AhR": 0.5064,
+      "NR-Aromatase": 0.1669,
+      "NR-ER": 0.1344,
+      "NR-ER-LBD": 0.0319,
+      "NR-PPAR-gamma": 0.0013,
+      "SR-ARE": 0.4761,
+      "SR-ATAD5": 0.0007,
+      "SR-HSE": 0.0098,
+      "SR-MMP": 0.0983,
+      "SR-p53": 0.0075
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.2523,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.2523,
+     "affinity_kiba_score": 11.3755,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2676,
+      "nn_index": 3167,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.27 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.3433,
+      "nn_index": 1052,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.34 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 375.48,
+      "clogp": 3.1739,
+      "tpsa": 72.97,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.2857,
+      "qed": 0.7136,
+      "heavy_atoms": 28
+     }
+    },
+    {
+     "input_index": 7,
+     "smiles": "CC[N+](C)(C)C1CC2OC(C)(C1OC)n1c3ccccc3c3c4c(c5c6ccccc6n2c5c31)C(=O)NC4",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0129,
+      "NR-AR-LBD": 0.0396,
+      "NR-AhR": 0.3203,
+      "NR-Aromatase": 0.9395,
+      "NR-ER": 0.5413,
+      "NR-ER-LBD": 0.5079,
+      "NR-PPAR-gamma": 0.0111,
+      "SR-ARE": 0.797,
+      "SR-ATAD5": 0.0008,
+      "SR-HSE": 0.0294,
+      "SR-MMP": 0.7999,
+      "SR-p53": 0.1347
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.0909,
+      "NR-Aromatase": 0.3,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.129,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 13.3769,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2024,
+      "nn_index": 4803,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.20 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8551,
+      "nn_index": 806,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 509.63,
+      "clogp": 5.2309,
+      "tpsa": 57.42,
+      "ring_count": 8.0,
+      "aromatic_ring_count": 5.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.3871,
+      "qed": 0.339,
+      "heavy_atoms": 38
+     }
+    },
+    {
+     "input_index": 8,
+     "smiles": "CC(C)c1nnc2ccc(-c3c(-c4ccc(F)cc4F)nc4n3CCC4)nn12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0933,
+      "NR-AR-LBD": 0.0165,
+      "NR-AhR": 0.4581,
+      "NR-Aromatase": 0.1296,
+      "NR-ER": 0.6945,
+      "NR-ER-LBD": 0.9651,
+      "NR-PPAR-gamma": 0.0002,
+      "SR-ARE": 0.7047,
+      "SR-ATAD5": 0.0348,
+      "SR-HSE": 0.1042,
+      "SR-MMP": 0.4059,
+      "SR-p53": 0.0284
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.235,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.4,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.0952,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2273,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.4359,
+     "affinity_kiba_score": 11.7118,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2366,
+      "nn_index": 3185,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.24 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7188,
+      "nn_index": 1244,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 380.402,
+      "clogp": 4.0026,
+      "tpsa": 60.9,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.3,
+      "qed": 0.539,
+      "heavy_atoms": 28
+     }
+    },
+    {
+     "input_index": 9,
+     "smiles": "Nc1ncc(C=CC(=O)NCCCn2ccnc2)c2scc(-c3ccc(Br)cc3)c12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0382,
+      "NR-AR-LBD": 0.004,
+      "NR-AhR": 0.9792,
+      "NR-Aromatase": 0.9913,
+      "NR-ER": 0.3816,
+      "NR-ER-LBD": 0.5168,
+      "NR-PPAR-gamma": 0.2036,
+      "SR-ARE": 0.9422,
+      "SR-ATAD5": 0.6618,
+      "SR-HSE": 0.4125,
+      "SR-MMP": 0.8522,
+      "SR-p53": 0.638
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.4286,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.129,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.7483,
+      "SR-ATAD5": 0.1433,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.7483,
+     "affinity_kiba_score": 11.7965,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2727,
+      "nn_index": 3466,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.27 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.5,
+      "nn_index": 1445,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 482.407,
+      "clogp": 4.7242,
+      "tpsa": 85.83,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 7.0,
+      "fraction_csp3": 0.1364,
+      "qed": 0.2948,
+      "heavy_atoms": 30
+     }
+    },
+    {
+     "input_index": 10,
+     "smiles": "CCC(N)(C#Cc1cnc(N)c2c(-c3ccc(NC(=O)Nc4cccc(C)c4)cc3)csc12)CC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0512,
+      "NR-AR-LBD": 0.0869,
+      "NR-AhR": 0.9798,
+      "NR-Aromatase": 0.8945,
+      "NR-ER": 0.6035,
+      "NR-ER-LBD": 0.2557,
+      "NR-PPAR-gamma": 0.9055,
+      "SR-ARE": 0.9629,
+      "SR-ATAD5": 0.79,
+      "SR-HSE": 0.9764,
+      "SR-MMP": 0.9845,
+      "SR-p53": 0.9689
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.3,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.3382,
+      "SR-ARE": 1.0,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.6246,
+      "SR-MMP": 0.7143,
+      "SR-p53": 0.625
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 11.8172,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3077,
+      "nn_index": 87,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8308,
+      "nn_index": 379,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 483.641,
+      "clogp": 6.3669,
+      "tpsa": 106.06,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.2143,
+      "qed": 0.2476,
+      "heavy_atoms": 35
+     }
+    },
+    {
+     "input_index": 11,
+     "smiles": "Nc1nnc(-c2cc3c(Oc4ccc(Cl)cc4)cncc3s2)o1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.8469,
+      "NR-AR-LBD": 0.6201,
+      "NR-AhR": 0.9729,
+      "NR-Aromatase": 0.2556,
+      "NR-ER": 0.7434,
+      "NR-ER-LBD": 0.2536,
+      "NR-PPAR-gamma": 0.8376,
+      "SR-ARE": 0.8408,
+      "SR-ATAD5": 0.9782,
+      "SR-HSE": 0.831,
+      "SR-MMP": 0.6435,
+      "SR-p53": 0.9453
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.1667,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.2,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.2258,
+      "SR-MMP": 0.3333,
+      "SR-p53": 0.25
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 11.9,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3061,
+      "nn_index": 4672,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6034,
+      "nn_index": 496,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 344.783,
+      "clogp": 4.3742,
+      "tpsa": 87.06,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.5933,
+      "heavy_atoms": 23
+     }
+    },
+    {
+     "input_index": 12,
+     "smiles": "COCCN1CC(C(N)=O)(N(C)Cc2cc3c(Nc4cccc(Cl)c4F)ncnc3cc2OC)C1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0078,
+      "NR-AR-LBD": 0.1479,
+      "NR-AhR": 0.4796,
+      "NR-Aromatase": 0.3442,
+      "NR-ER": 0.1637,
+      "NR-ER-LBD": 0.1404,
+      "NR-PPAR-gamma": 0.6521,
+      "SR-ARE": 0.8137,
+      "SR-ATAD5": 0.1724,
+      "SR-HSE": 0.5608,
+      "SR-MMP": 0.6762,
+      "SR-p53": 0.7183
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.1372,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1601,
+      "SR-MMP": 0.3333,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.4737,
+     "affinity_kiba_score": 13.7878,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2844,
+      "nn_index": 3823,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.28 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8553,
+      "nn_index": 1164,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 502.978,
+      "clogp": 2.7924,
+      "tpsa": 105.84,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 10.0,
+      "fraction_csp3": 0.375,
+      "qed": 0.4358,
+      "heavy_atoms": 35
+     }
+    },
+    {
+     "input_index": 13,
+     "smiles": "O=C1NC(=O)C(c2c[nH]c3ccccc23)=C1c1c[nH]c2ccccc12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0252,
+      "NR-AR-LBD": 0.0019,
+      "NR-AhR": 0.9335,
+      "NR-Aromatase": 0.3215,
+      "NR-ER": 0.5686,
+      "NR-ER-LBD": 0.3339,
+      "NR-PPAR-gamma": 0.0024,
+      "SR-ARE": 0.8671,
+      "SR-ATAD5": 0.036,
+      "SR-HSE": 0.0344,
+      "SR-MMP": 0.9497,
+      "SR-p53": 0.1561
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1999,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.0952,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 11.2274,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.4375,
+      "nn_index": 4765,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6341,
+      "nn_index": 180,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 327.343,
+      "clogp": 3.2164,
+      "tpsa": 77.75,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.4944,
+      "heavy_atoms": 25
+     }
+    },
+    {
+     "input_index": 14,
+     "smiles": "COc1cc2ncnc(N3CCN(C(=S)NCc4ccc5c(c4)OCO5)CC3)c2cc1OC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0382,
+      "NR-AR-LBD": 0.0043,
+      "NR-AhR": 0.5515,
+      "NR-Aromatase": 0.056,
+      "NR-ER": 0.4479,
+      "NR-ER-LBD": 0.1053,
+      "NR-PPAR-gamma": 0.0009,
+      "SR-ARE": 0.473,
+      "SR-ATAD5": 0.0028,
+      "SR-HSE": 0.1045,
+      "SR-MMP": 0.1455,
+      "SR-p53": 0.2616
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.222,
+      "SR-ATAD5": 0.0385,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.25,
+     "affinity_kiba_score": 10.3311,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.4045,
+      "nn_index": 3823,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7302,
+      "nn_index": 359,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 467.551,
+      "clogp": 2.5724,
+      "tpsa": 81.21,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.3478,
+      "qed": 0.5656,
+      "heavy_atoms": 33
+     }
+    },
+    {
+     "input_index": 15,
+     "smiles": "COc1cc2ncnc(Nc3cccc(Cl)c3F)c2cc1CN1CC(C(N)=O)C1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.6217,
+      "NR-AR-LBD": 0.8007,
+      "NR-AhR": 0.7558,
+      "NR-Aromatase": 0.4479,
+      "NR-ER": 0.4607,
+      "NR-ER-LBD": 0.4773,
+      "NR-PPAR-gamma": 0.5164,
+      "SR-ARE": 0.5807,
+      "SR-ATAD5": 0.5662,
+      "SR-HSE": 0.0841,
+      "SR-MMP": 0.6152,
+      "SR-p53": 0.5076
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.25,
+      "NR-AhR": 0.4192,
+      "NR-Aromatase": 0.1111,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.2727,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2917,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.4192,
+     "affinity_kiba_score": 13.1796,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.303,
+      "nn_index": 3823,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.30 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8824,
+      "nn_index": 706,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 415.856,
+      "clogp": 3.0916,
+      "tpsa": 93.37,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 6.0,
+      "fraction_csp3": 0.25,
+      "qed": 0.6422,
+      "heavy_atoms": 29
+     }
+    },
+    {
+     "input_index": 16,
+     "smiles": "COc1ccc(-c2ccc(NC(=O)Nc3ccc(F)c(C)c3)cc2)c2c(N)noc12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.5509,
+      "NR-AR-LBD": 0.0061,
+      "NR-AhR": 0.9936,
+      "NR-Aromatase": 0.3382,
+      "NR-ER": 0.8734,
+      "NR-ER-LBD": 0.4754,
+      "NR-PPAR-gamma": 0.0336,
+      "SR-ARE": 0.9196,
+      "SR-ATAD5": 0.9516,
+      "SR-HSE": 0.5847,
+      "SR-MMP": 0.9639,
+      "SR-p53": 0.6732
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 1.0,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.5882,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.619,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.1818,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 11.3503,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3443,
+      "nn_index": 3478,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.34 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7759,
+      "nn_index": 798,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 406.417,
+      "clogp": 5.1771,
+      "tpsa": 102.41,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 4.0,
+      "fraction_csp3": 0.0909,
+      "qed": 0.4335,
+      "heavy_atoms": 30
+     }
+    },
+    {
+     "input_index": 17,
+     "smiles": "Nc1ncnc2c1c(-c1ccc(F)c(O)c1)nn2CC1CCNCC1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.5019,
+      "NR-AR-LBD": 0.165,
+      "NR-AhR": 0.2662,
+      "NR-Aromatase": 0.0479,
+      "NR-ER": 0.439,
+      "NR-ER-LBD": 0.2301,
+      "NR-PPAR-gamma": 0.0007,
+      "SR-ARE": 0.4482,
+      "SR-ATAD5": 0.0012,
+      "SR-HSE": 0.0458,
+      "SR-MMP": 0.1117,
+      "SR-p53": 0.0264
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.0909,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.1515,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.197,
+     "affinity_kiba_score": 11.1909,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2639,
+      "nn_index": 4236,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.26 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7097,
+      "nn_index": 1518,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 342.378,
+      "clogp": 1.9198,
+      "tpsa": 101.88,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.3529,
+      "qed": 0.672,
+      "heavy_atoms": 25
+     }
+    },
+    {
+     "input_index": 18,
+     "smiles": "Cc1ccc(C(=O)Nc2ccon2)cc1Nc1ncnc(NC2CCCC2)c1C#N",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1994,
+      "NR-AR-LBD": 0.0422,
+      "NR-AhR": 0.9809,
+      "NR-Aromatase": 0.7566,
+      "NR-ER": 0.8435,
+      "NR-ER-LBD": 0.1762,
+      "NR-PPAR-gamma": 0.5469,
+      "SR-ARE": 0.9234,
+      "SR-ATAD5": 0.9852,
+      "SR-HSE": 0.9658,
+      "SR-MMP": 0.8966,
+      "SR-p53": 0.9676
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.5608,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.619,
+      "SR-ATAD5": 0.2938,
+      "SR-HSE": 0.5,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.625
+     },
+     "toxicity_risk_max": 0.625,
+     "affinity_kiba_score": 11.4493,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2626,
+      "nn_index": 1967,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.26 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.519,
+      "nn_index": 1334,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 403.446,
+      "clogp": 3.9951,
+      "tpsa": 128.76,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 6.0,
+      "fraction_csp3": 0.2857,
+      "qed": 0.5633,
+      "heavy_atoms": 30
+     }
+    },
+    {
+     "input_index": 19,
+     "smiles": "COc1cc(Nc2nccc(Nc3cc(C4CCCCC4)no3)n2)cc(OC)c1OC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0163,
+      "NR-AR-LBD": 0.0007,
+      "NR-AhR": 0.9318,
+      "NR-Aromatase": 0.4938,
+      "NR-ER": 0.2489,
+      "NR-ER-LBD": 0.0185,
+      "NR-PPAR-gamma": 0.039,
+      "SR-ARE": 0.8097,
+      "SR-ATAD5": 0.7027,
+      "SR-HSE": 0.9517,
+      "SR-MMP": 0.777,
+      "SR-p53": 0.8816
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.4071,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 11.5995,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.25,
+      "nn_index": 4665,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.25 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4531,
+      "nn_index": 1041,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 425.489,
+      "clogp": 5.0253,
+      "tpsa": 103.56,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 8.0,
+      "fraction_csp3": 0.4091,
+      "qed": 0.5143,
+      "heavy_atoms": 31
+     }
+    },
+    {
+     "input_index": 20,
+     "smiles": "Nc1nccc2scc(-c3ccc(NC(=O)Nc4ccccc4C(F)(F)F)cc3)c12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0414,
+      "NR-AR-LBD": 0.0027,
+      "NR-AhR": 0.9939,
+      "NR-Aromatase": 0.9147,
+      "NR-ER": 0.5315,
+      "NR-ER-LBD": 0.0478,
+      "NR-PPAR-gamma": 0.4096,
+      "SR-ARE": 0.9655,
+      "SR-ATAD5": 0.9088,
+      "SR-HSE": 0.9848,
+      "SR-MMP": 0.9636,
+      "SR-p53": 0.9822
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 1.0,
+      "NR-Aromatase": 0.3,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 1.0,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.7997,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.625
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 11.8028,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3333,
+      "nn_index": 4766,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.33 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6393,
+      "nn_index": 1304,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 428.439,
+      "clogp": 6.2083,
+      "tpsa": 80.04,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0476,
+      "qed": 0.363,
+      "heavy_atoms": 30
+     }
+    },
+    {
+     "input_index": 21,
+     "smiles": "Nc1n[nH]c2cccc(-c3ccc(NC(=O)Nc4ccccc4)cc3)c12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0997,
+      "NR-AR-LBD": 0.0001,
+      "NR-AhR": 0.9908,
+      "NR-Aromatase": 0.4139,
+      "NR-ER": 0.8177,
+      "NR-ER-LBD": 0.044,
+      "NR-PPAR-gamma": 0.0184,
+      "SR-ARE": 0.9027,
+      "SR-ATAD5": 0.6746,
+      "SR-HSE": 0.3726,
+      "SR-MMP": 0.9272,
+      "SR-p53": 0.2092
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.5714,
+      "NR-Aromatase": 0.1111,
+      "NR-ER": 0.3333,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.619,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.619,
+     "affinity_kiba_score": 11.817,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.425,
+      "nn_index": 1166,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7917,
+      "nn_index": 214,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 343.39,
+      "clogp": 4.4561,
+      "tpsa": 95.83,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.4422,
+      "heavy_atoms": 26
+     }
+    },
+    {
+     "input_index": 22,
+     "smiles": "CN1CCN(Cc2ccc3c(c2)-c2[nH]nc(-c4ccsc4)c2C3)CC1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.7696,
+      "NR-AR-LBD": 0.0875,
+      "NR-AhR": 0.0471,
+      "NR-Aromatase": 0.0429,
+      "NR-ER": 0.4007,
+      "NR-ER-LBD": 0.0207,
+      "NR-PPAR-gamma": 0.0,
+      "SR-ARE": 0.2476,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0,
+      "SR-MMP": 0.0255,
+      "SR-p53": 0.0001
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.0429,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0043,
+      "SR-ARE": 0.0734,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0,
+      "SR-MMP": 0.0755,
+      "SR-p53": 0.0136
+     },
+     "toxicity_risk_max": 0.1,
+     "affinity_kiba_score": 11.2465,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2429,
+      "nn_index": 2634,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.24 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6949,
+      "nn_index": 34,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 350.491,
+      "clogp": 3.4568,
+      "tpsa": 35.16,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.35,
+      "qed": 0.6145,
+      "heavy_atoms": 25
+     }
+    },
+    {
+     "input_index": 23,
+     "smiles": "CCn1c2cc(Cl)c(F)cc2c(=O)c2c(=O)o[nH]c21",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.3007,
+      "NR-AR-LBD": 0.0143,
+      "NR-AhR": 0.3253,
+      "NR-Aromatase": 0.0503,
+      "NR-ER": 0.1739,
+      "NR-ER-LBD": 0.1687,
+      "NR-PPAR-gamma": 0.0126,
+      "SR-ARE": 0.577,
+      "SR-ATAD5": 0.0044,
+      "SR-HSE": 0.2168,
+      "SR-MMP": 0.1386,
+      "SR-p53": 0.0574
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0385,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.0909,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.0811,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.2727,
+      "SR-ATAD5": 0.0385,
+      "SR-HSE": 0.1447,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.1429
+     },
+     "toxicity_risk_max": 0.2727,
+     "affinity_kiba_score": 11.7313,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2794,
+      "nn_index": 2682,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.28 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7447,
+      "nn_index": 437,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 282.658,
+      "clogp": 2.2484,
+      "tpsa": 68.0,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.1667,
+      "qed": 0.7441,
+      "heavy_atoms": 19
+     }
+    },
+    {
+     "input_index": 24,
+     "smiles": "O=C(Nc1n[nH]c2cc(C(=O)NC(CN3CCCC3)c3ccccc3)sc12)c1ccc(N2CCOCC2)cc1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0305,
+      "NR-AR-LBD": 0.0266,
+      "NR-AhR": 0.8804,
+      "NR-Aromatase": 0.2631,
+      "NR-ER": 0.2181,
+      "NR-ER-LBD": 0.0134,
+      "NR-PPAR-gamma": 0.0093,
+      "SR-ARE": 0.7154,
+      "SR-ATAD5": 0.0056,
+      "SR-HSE": 0.04,
+      "SR-MMP": 0.5734,
+      "SR-p53": 0.1379
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.05,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2857,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 11.6644,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2667,
+      "nn_index": 2955,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.27 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.3696,
+      "nn_index": 1446,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.37 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 544.681,
+      "clogp": 4.2802,
+      "tpsa": 102.59,
+      "ring_count": 6.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 8.0,
+      "fraction_csp3": 0.3448,
+      "qed": 0.3061,
+      "heavy_atoms": 39
+     }
+    },
+    {
+     "input_index": 25,
+     "smiles": "COc1cc(Nc2ncc([N+](=O)[O-])c(Nc3ccccc3C(N)=O)n2)cc(OC)c1OC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0044,
+      "NR-AR-LBD": 0.0118,
+      "NR-AhR": 0.8287,
+      "NR-Aromatase": 0.0549,
+      "NR-ER": 0.3034,
+      "NR-ER-LBD": 0.0788,
+      "NR-PPAR-gamma": 0.1399,
+      "SR-ARE": 0.8282,
+      "SR-ATAD5": 0.5124,
+      "SR-HSE": 0.7807,
+      "SR-MMP": 0.9218,
+      "SR-p53": 0.7254
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.2258,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 12.165,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3676,
+      "nn_index": 4592,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.37 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4648,
+      "nn_index": 619,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 440.416,
+      "clogp": 2.9967,
+      "tpsa": 163.76,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 9.0,
+      "fraction_csp3": 0.15,
+      "qed": 0.3326,
+      "heavy_atoms": 32
+     }
+    },
+    {
+     "input_index": 26,
+     "smiles": "COC1C(N(C)C(=O)OC(C)(C)C)CC2OC1(C)n1c3ccccc3c3c4c(c5c6ccccc6n2c5c31)C(=O)NC4",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1199,
+      "NR-AR-LBD": 0.3545,
+      "NR-AhR": 0.835,
+      "NR-Aromatase": 0.9605,
+      "NR-ER": 0.7289,
+      "NR-ER-LBD": 0.9142,
+      "NR-PPAR-gamma": 0.328,
+      "SR-ARE": 0.9177,
+      "SR-ATAD5": 0.2264,
+      "SR-HSE": 0.7864,
+      "SR-MMP": 0.9659,
+      "SR-p53": 0.9015
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0357,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.4286,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.4,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.619,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.2258,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.6667,
+     "affinity_kiba_score": 11.7801,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2247,
+      "nn_index": 3450,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.22 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8667,
+      "nn_index": 920,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 566.658,
+      "clogp": 6.0015,
+      "tpsa": 86.96,
+      "ring_count": 8.0,
+      "aromatic_ring_count": 5.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.3939,
+      "qed": 0.2832,
+      "heavy_atoms": 42
+     }
+    },
+    {
+     "input_index": 27,
+     "smiles": "COc1ccc(CNC(=O)Nc2ncc([N+](=O)[O-])s2)cc1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.2005,
+      "NR-AR-LBD": 0.0007,
+      "NR-AhR": 0.9542,
+      "NR-Aromatase": 0.0106,
+      "NR-ER": 0.8574,
+      "NR-ER-LBD": 0.0124,
+      "NR-PPAR-gamma": 0.0001,
+      "SR-ARE": 0.7993,
+      "SR-ATAD5": 0.3808,
+      "SR-HSE": 0.1384,
+      "SR-MMP": 0.7447,
+      "SR-p53": 0.0808
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.027,
+      "NR-ER": 0.5882,
+      "NR-ER-LBD": 0.0063,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.3846,
+      "SR-p53": 0.1429
+     },
+     "toxicity_risk_max": 0.5882,
+     "affinity_kiba_score": 11.7332,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.5306,
+      "nn_index": 3716,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7347,
+      "nn_index": 146,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 308.319,
+      "clogp": 2.3816,
+      "tpsa": 106.39,
+      "ring_count": 2.0,
+      "aromatic_ring_count": 2.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.1667,
+      "qed": 0.6512,
+      "heavy_atoms": 21
+     }
+    },
+    {
+     "input_index": 28,
+     "smiles": "COc1ccc(-c2nn(C(C)C)c3ncnc(N)c23)cc1OC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0019,
+      "NR-AR-LBD": 0.0009,
+      "NR-AhR": 0.6555,
+      "NR-Aromatase": 0.0824,
+      "NR-ER": 0.2753,
+      "NR-ER-LBD": 0.3597,
+      "NR-PPAR-gamma": 0.0009,
+      "SR-ARE": 0.5177,
+      "SR-ATAD5": 0.0079,
+      "SR-HSE": 0.2922,
+      "SR-MMP": 0.2017,
+      "SR-p53": 0.0087
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.4074,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.2727,
+      "SR-ATAD5": 0.05,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.4074,
+     "affinity_kiba_score": 11.4227,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3191,
+      "nn_index": 1730,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.32 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8125,
+      "nn_index": 664,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 313.361,
+      "clogp": 2.6736,
+      "tpsa": 88.08,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 4.0,
+      "fraction_csp3": 0.3125,
+      "qed": 0.7964,
+      "heavy_atoms": 23
+     }
+    },
+    {
+     "input_index": 29,
+     "smiles": "Brc1cnc2[nH]cc(-c3ccccc3)c2c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0733,
+      "NR-AR-LBD": 0.0001,
+      "NR-AhR": 0.5591,
+      "NR-Aromatase": 0.0867,
+      "NR-ER": 0.338,
+      "NR-ER-LBD": 0.0446,
+      "NR-PPAR-gamma": 0.0179,
+      "SR-ARE": 0.2253,
+      "SR-ATAD5": 0.1579,
+      "SR-HSE": 0.0112,
+      "SR-MMP": 0.1292,
+      "SR-p53": 0.0084
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.0734,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.25,
+     "affinity_kiba_score": 11.9249,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3333,
+      "nn_index": 1962,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.33 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.5435,
+      "nn_index": 955,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 273.133,
+      "clogp": 3.9924,
+      "tpsa": 28.68,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.713,
+      "heavy_atoms": 16
+     }
+    },
+    {
+     "input_index": 30,
+     "smiles": "Cc1cccc(Nc2nccc(Nc3c(NC(C)C(C)(C)C)c(=O)c3=O)n2)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0027,
+      "NR-AR-LBD": 0.0003,
+      "NR-AhR": 0.9326,
+      "NR-Aromatase": 0.2933,
+      "NR-ER": 0.3564,
+      "NR-ER-LBD": 0.0738,
+      "NR-PPAR-gamma": 0.1872,
+      "SR-ARE": 0.8386,
+      "SR-ATAD5": 0.3398,
+      "SR-HSE": 0.8616,
+      "SR-MMP": 0.9577,
+      "SR-p53": 0.4215
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.2258,
+      "SR-MMP": 0.6102,
+      "SR-p53": 0.2065
+     },
+     "toxicity_risk_max": 0.6102,
+     "affinity_kiba_score": 11.7513,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3269,
+      "nn_index": 3617,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.33 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4815,
+      "nn_index": 509,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 379.464,
+      "clogp": 3.7147,
+      "tpsa": 96.01,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 6.0,
+      "fraction_csp3": 0.3333,
+      "qed": 0.5618,
+      "heavy_atoms": 28
+     }
+    },
+    {
+     "input_index": 31,
+     "smiles": "COc1cccc(C(C)NC(=O)c2ccc(-c3ccncc3)c(F)c2)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0003,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.8219,
+      "NR-Aromatase": 0.0937,
+      "NR-ER": 0.1476,
+      "NR-ER-LBD": 0.001,
+      "NR-PPAR-gamma": 0.0001,
+      "SR-ARE": 0.164,
+      "SR-ATAD5": 0.0022,
+      "SR-HSE": 0.0196,
+      "SR-MMP": 0.1441,
+      "SR-p53": 0.0001
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0167,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.4286,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.0063,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.0734,
+      "SR-ATAD5": 0.0385,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0136
+     },
+     "toxicity_risk_max": 0.4286,
+     "affinity_kiba_score": 11.8168,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3559,
+      "nn_index": 3591,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.36 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7963,
+      "nn_index": 1561,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 350.393,
+      "clogp": 4.3873,
+      "tpsa": 51.22,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.1429,
+      "qed": 0.7425,
+      "heavy_atoms": 26
+     }
+    },
+    {
+     "input_index": 32,
+     "smiles": "CCOc1ccc(-c2nn(C3CCCC3)c3ncnc(N)c23)cc1OC",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0131,
+      "NR-AR-LBD": 0.0348,
+      "NR-AhR": 0.6057,
+      "NR-Aromatase": 0.6085,
+      "NR-ER": 0.3716,
+      "NR-ER-LBD": 0.3118,
+      "NR-PPAR-gamma": 0.0041,
+      "SR-ARE": 0.7288,
+      "SR-ATAD5": 0.0346,
+      "SR-HSE": 0.3416,
+      "SR-MMP": 0.3701,
+      "SR-p53": 0.1201
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.4074,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.0952,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.2193,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.4359,
+     "affinity_kiba_score": 11.9476,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3134,
+      "nn_index": 2464,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8302,
+      "nn_index": 519,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 353.426,
+      "clogp": 3.5979,
+      "tpsa": 88.08,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 5.0,
+      "fraction_csp3": 0.4211,
+      "qed": 0.7539,
+      "heavy_atoms": 26
+     }
+    },
+    {
+     "input_index": 33,
+     "smiles": "NCCCOc1cc2c(c(-c3ccc(Nc4nc5ccccc5o4)cc3)c1)CNC2=O",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1744,
+      "NR-AR-LBD": 0.1675,
+      "NR-AhR": 0.9626,
+      "NR-Aromatase": 0.7318,
+      "NR-ER": 0.6537,
+      "NR-ER-LBD": 0.0602,
+      "NR-PPAR-gamma": 0.5809,
+      "SR-ARE": 0.8466,
+      "SR-ATAD5": 0.966,
+      "SR-HSE": 0.6135,
+      "SR-MMP": 0.8285,
+      "SR-p53": 0.9181
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.1818,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 11.8363,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2169,
+      "nn_index": 1495,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.22 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.803,
+      "nn_index": 247,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 414.465,
+      "clogp": 4.2094,
+      "tpsa": 102.41,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 7.0,
+      "fraction_csp3": 0.1667,
+      "qed": 0.3916,
+      "heavy_atoms": 31
+     }
+    },
+    {
+     "input_index": 34,
+     "smiles": "NC(=O)c1ccc(-c2c[nH]c3nccc(Cl)c23)cc1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1217,
+      "NR-AR-LBD": 0.0242,
+      "NR-AhR": 0.3289,
+      "NR-Aromatase": 0.0119,
+      "NR-ER": 0.3156,
+      "NR-ER-LBD": 0.2441,
+      "NR-PPAR-gamma": 0.0031,
+      "SR-ARE": 0.5379,
+      "SR-ATAD5": 0.1128,
+      "SR-HSE": 0.1153,
+      "SR-MMP": 0.2652,
+      "SR-p53": 0.0319
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.0909,
+      "NR-Aromatase": 0.027,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.2727,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.2727,
+     "affinity_kiba_score": 11.8806,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3171,
+      "nn_index": 3061,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.32 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4,
+      "nn_index": 955,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 271.707,
+      "clogp": 2.9822,
+      "tpsa": 71.77,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.752,
+      "heavy_atoms": 19
+     }
+    },
+    {
+     "input_index": 35,
+     "smiles": "NC(=O)c1cc(-c2cccc(N)c2)cc2cccnc12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1045,
+      "NR-AR-LBD": 0.0189,
+      "NR-AhR": 0.5343,
+      "NR-Aromatase": 0.0441,
+      "NR-ER": 0.3706,
+      "NR-ER-LBD": 0.146,
+      "NR-PPAR-gamma": 0.0147,
+      "SR-ARE": 0.4672,
+      "SR-ATAD5": 0.0943,
+      "SR-HSE": 0.093,
+      "SR-MMP": 0.3126,
+      "SR-p53": 0.035
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.25,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.1654,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.25,
+     "affinity_kiba_score": 11.6139,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3488,
+      "nn_index": 2234,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.35 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.3509,
+      "nn_index": 1342,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.35 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 263.3,
+      "clogp": 2.5829,
+      "tpsa": 82.0,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.697,
+      "heavy_atoms": 20
+     }
+    },
+    {
+     "input_index": 36,
+     "smiles": "Cc1nn(C)c2sc(C(N)=O)c(N)c12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0622,
+      "NR-AR-LBD": 0.0073,
+      "NR-AhR": 0.3114,
+      "NR-Aromatase": 0.0005,
+      "NR-ER": 0.2422,
+      "NR-ER-LBD": 0.0142,
+      "NR-PPAR-gamma": 0.0,
+      "SR-ARE": 0.6755,
+      "SR-ATAD5": 0.001,
+      "SR-HSE": 0.0399,
+      "SR-MMP": 0.0406,
+      "SR-p53": 0.0032
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.0909,
+      "NR-Aromatase": 0.0118,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0043,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.0755,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.4359,
+     "affinity_kiba_score": 11.8926,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2683,
+      "nn_index": 288,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.27 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.4762,
+      "nn_index": 335,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 210.262,
+      "clogp": 0.6243,
+      "tpsa": 86.93,
+      "ring_count": 2.0,
+      "aromatic_ring_count": 2.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.25,
+      "qed": 0.7231,
+      "heavy_atoms": 14
+     }
+    },
+    {
+     "input_index": 37,
+     "smiles": "Cc1ccc(-c2[nH]nc3ncnc(N)c23)cc1O",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.5997,
+      "NR-AR-LBD": 0.1287,
+      "NR-AhR": 0.7655,
+      "NR-Aromatase": 0.0446,
+      "NR-ER": 0.909,
+      "NR-ER-LBD": 0.961,
+      "NR-PPAR-gamma": 0.0046,
+      "SR-ARE": 0.6474,
+      "SR-ATAD5": 0.9813,
+      "SR-HSE": 0.1971,
+      "SR-MMP": 0.8138,
+      "SR-p53": 0.5377
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.4286,
+      "NR-Aromatase": 0.0727,
+      "NR-ER": 0.5882,
+      "NR-ER-LBD": 0.4,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.3846,
+      "SR-ATAD5": 0.2474,
+      "SR-HSE": 0.125,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.5882,
+     "affinity_kiba_score": 10.7025,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2826,
+      "nn_index": 3210,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.28 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7174,
+      "nn_index": 1070,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 241.254,
+      "clogp": 1.6161,
+      "tpsa": 100.71,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.0833,
+      "qed": 0.6006,
+      "heavy_atoms": 18
+     }
+    },
+    {
+     "input_index": 38,
+     "smiles": "NC(=O)Cn1cc(-c2cc(-c3cc4ccccc4s3)c3[nH]ncc3c2)c2nc(N)ncc21",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.5268,
+      "NR-AR-LBD": 0.3347,
+      "NR-AhR": 0.9057,
+      "NR-Aromatase": 0.2538,
+      "NR-ER": 0.7355,
+      "NR-ER-LBD": 0.4956,
+      "NR-PPAR-gamma": 0.4826,
+      "SR-ARE": 0.6071,
+      "SR-ATAD5": 0.3187,
+      "SR-HSE": 0.1118,
+      "SR-MMP": 0.4051,
+      "SR-p53": 0.1651
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0357,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.2292,
+      "NR-ER-LBD": 0.0876,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.3333,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2273,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 12.1327,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.25,
+      "nn_index": 2386,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.25 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7761,
+      "nn_index": 568,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 439.504,
+      "clogp": 3.9238,
+      "tpsa": 128.5,
+      "ring_count": 6.0,
+      "aromatic_ring_count": 6.0,
+      "rotatable_bonds": 4.0,
+      "fraction_csp3": 0.0435,
+      "qed": 0.3834,
+      "heavy_atoms": 32
+     }
+    },
+    {
+     "input_index": 39,
+     "smiles": "O=c1c(O)c(-c2ccc(O)c(O)c2)oc2cc(O)cc(O)c12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.2044,
+      "NR-AR-LBD": 0.0007,
+      "NR-AhR": 0.9593,
+      "NR-Aromatase": 0.1152,
+      "NR-ER": 0.8385,
+      "NR-ER-LBD": 0.8251,
+      "NR-PPAR-gamma": 0.0034,
+      "SR-ARE": 0.9739,
+      "SR-ATAD5": 0.1288,
+      "SR-HSE": 0.5079,
+      "SR-MMP": 0.9915,
+      "SR-p53": 0.5802
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.4744,
+      "NR-ER-LBD": 0.129,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 1.0,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.7143,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 12.5266,
+     "applicability_toxicity": {
+      "nn_tanimoto": 1.0,
+      "nn_index": 3213,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.383,
+      "nn_index": 133,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.38 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 302.238,
+      "clogp": 1.988,
+      "tpsa": 131.36,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.4342,
+      "heavy_atoms": 22
+     }
+    },
+    {
+     "input_index": 40,
+     "smiles": "Nc1ccc(-c2cncc(OCC(N)Cc3c[nH]c4ccccc34)c2)cc1C(=O)c1cccc(Cl)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.164,
+      "NR-AR-LBD": 0.0114,
+      "NR-AhR": 0.9173,
+      "NR-Aromatase": 0.9235,
+      "NR-ER": 0.3143,
+      "NR-ER-LBD": 0.3201,
+      "NR-PPAR-gamma": 0.3542,
+      "SR-ARE": 0.8439,
+      "SR-ATAD5": 0.4588,
+      "SR-HSE": 0.4492,
+      "SR-MMP": 0.6307,
+      "SR-p53": 0.1054
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.3,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0769,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.3276,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 11.7426,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3611,
+      "nn_index": 3068,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.36 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8529,
+      "nn_index": 859,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 496.998,
+      "clogp": 5.6453,
+      "tpsa": 107.02,
+      "ring_count": 5.0,
+      "aromatic_ring_count": 5.0,
+      "rotatable_bonds": 8.0,
+      "fraction_csp3": 0.1034,
+      "qed": 0.1901,
+      "heavy_atoms": 36
+     }
+    },
+    {
+     "input_index": 41,
+     "smiles": "N#CC1=C(N)n2c(sc(=Cc3ccco3)c2=O)=C(C(N)=O)C1c1ccco1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0142,
+      "NR-AR-LBD": 0.0009,
+      "NR-AhR": 0.7564,
+      "NR-Aromatase": 0.0143,
+      "NR-ER": 0.2404,
+      "NR-ER-LBD": 0.0097,
+      "NR-PPAR-gamma": 0.0003,
+      "SR-ARE": 0.7346,
+      "SR-ATAD5": 0.0722,
+      "SR-HSE": 0.0202,
+      "SR-MMP": 0.8765,
+      "SR-p53": 0.1058
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.4286,
+      "NR-Aromatase": 0.027,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0063,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.5098,
+     "affinity_kiba_score": 11.7678,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2581,
+      "nn_index": 996,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.26 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7656,
+      "nn_index": 861,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 380.385,
+      "clogp": 0.0089,
+      "tpsa": 141.18,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0556,
+      "qed": 0.6555,
+      "heavy_atoms": 27
+     }
+    },
+    {
+     "input_index": 42,
+     "smiles": "O=C(O)c1c2c(nc3ccccc13)C(=C1CCCC1)CC2",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1702,
+      "NR-AR-LBD": 0.0026,
+      "NR-AhR": 0.3942,
+      "NR-Aromatase": 0.0166,
+      "NR-ER": 0.2602,
+      "NR-ER-LBD": 0.0553,
+      "NR-PPAR-gamma": 0.0478,
+      "SR-ARE": 0.4314,
+      "SR-ATAD5": 0.0021,
+      "SR-HSE": 0.1353,
+      "SR-MMP": 0.0649,
+      "SR-p53": 0.0051
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.2,
+      "NR-Aromatase": 0.027,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.1515,
+      "SR-ATAD5": 0.0385,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.2,
+     "affinity_kiba_score": 11.8943,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.4773,
+      "nn_index": 4286,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.2462,
+      "nn_index": 1398,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.25 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 279.339,
+      "clogp": 4.2068,
+      "tpsa": 50.19,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 2.0,
+      "rotatable_bonds": 1.0,
+      "fraction_csp3": 0.3333,
+      "qed": 0.8504,
+      "heavy_atoms": 21
+     }
+    },
+    {
+     "input_index": 43,
+     "smiles": "CC(C)n1nc(-c2cccc3[nH]ccc23)c2c(N)ncnc21",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0245,
+      "NR-AR-LBD": 0.044,
+      "NR-AhR": 0.8871,
+      "NR-Aromatase": 0.3779,
+      "NR-ER": 0.5459,
+      "NR-ER-LBD": 0.8791,
+      "NR-PPAR-gamma": 0.0197,
+      "SR-ARE": 0.7527,
+      "SR-ATAD5": 0.1558,
+      "SR-HSE": 0.3393,
+      "SR-MMP": 0.6727,
+      "SR-p53": 0.1616
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.3278,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4359,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.3333,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 12.0204,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2941,
+      "nn_index": 2510,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.29 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.6316,
+      "nn_index": 744,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 292.346,
+      "clogp": 3.1377,
+      "tpsa": 85.41,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 2.0,
+      "fraction_csp3": 0.1875,
+      "qed": 0.5941,
+      "heavy_atoms": 22
+     }
+    },
+    {
+     "input_index": 44,
+     "smiles": "CCCC(=O)Nc1n[nH]c2ccc(-c3cccc(F)c3F)cc12",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1585,
+      "NR-AR-LBD": 0.0004,
+      "NR-AhR": 0.969,
+      "NR-Aromatase": 0.1119,
+      "NR-ER": 0.4578,
+      "NR-ER-LBD": 0.0168,
+      "NR-PPAR-gamma": 0.0056,
+      "SR-ARE": 0.4901,
+      "SR-ATAD5": 0.5464,
+      "SR-HSE": 0.0698,
+      "SR-MMP": 0.4649,
+      "SR-p53": 0.1497
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1667,
+      "NR-ER-LBD": 0.013,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.2667,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.2273,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 11.8704,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2951,
+      "nn_index": 863,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.30 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.5303,
+      "nn_index": 1135,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 315.323,
+      "clogp": 4.2467,
+      "tpsa": 57.78,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 4.0,
+      "fraction_csp3": 0.1765,
+      "qed": 0.7561,
+      "heavy_atoms": 23
+     }
+    },
+    {
+     "input_index": 45,
+     "smiles": "Cc1cccc(NC(=O)Nc2ccc(-c3cncc4c3c(N)nn4C)cc2)c1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.3301,
+      "NR-AR-LBD": 0.0007,
+      "NR-AhR": 0.9918,
+      "NR-Aromatase": 0.1971,
+      "NR-ER": 0.8765,
+      "NR-ER-LBD": 0.1564,
+      "NR-PPAR-gamma": 0.0059,
+      "SR-ARE": 0.8551,
+      "SR-ATAD5": 0.9128,
+      "SR-HSE": 0.3718,
+      "SR-MMP": 0.8681,
+      "SR-p53": 0.2912
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0385,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 1.0,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.5882,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.2188,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.5098,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 12.3511,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3704,
+      "nn_index": 87,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.37 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8036,
+      "nn_index": 1294,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 372.432,
+      "clogp": 4.1699,
+      "tpsa": 97.86,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0952,
+      "qed": 0.5026,
+      "heavy_atoms": 28
+     }
+    },
+    {
+     "input_index": 46,
+     "smiles": "COc1cc(C)c(Sc2cnc(NC(=O)c3ccc(CNC(C)C(C)(C)C)cc3)s2)cc1C(=O)N1CCN(C(C)=O)CC1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.2835,
+      "NR-AR-LBD": 0.0315,
+      "NR-AhR": 0.9639,
+      "NR-Aromatase": 0.8054,
+      "NR-ER": 0.3585,
+      "NR-ER-LBD": 0.1937,
+      "NR-PPAR-gamma": 0.2983,
+      "SR-ARE": 0.9594,
+      "SR-ATAD5": 0.6653,
+      "SR-HSE": 0.645,
+      "SR-MMP": 0.964,
+      "SR-p53": 0.3511
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0385,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.15,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 1.0,
+      "SR-ATAD5": 0.1835,
+      "SR-HSE": 0.1972,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 1.0,
+     "affinity_kiba_score": 11.4038,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2421,
+      "nn_index": 3115,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.24 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.3069,
+      "nn_index": 259,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.31 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 623.845,
+      "clogp": 5.6921,
+      "tpsa": 103.87,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 9.0,
+      "fraction_csp3": 0.4375,
+      "qed": 0.3156,
+      "heavy_atoms": 43
+     }
+    },
+    {
+     "input_index": 47,
+     "smiles": "CC(C)n1nc(-c2cccc(CC#N)c2)c2c(N)ncnc21",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0521,
+      "NR-AR-LBD": 0.0123,
+      "NR-AhR": 0.6792,
+      "NR-Aromatase": 0.1107,
+      "NR-ER": 0.3754,
+      "NR-ER-LBD": 0.3438,
+      "NR-PPAR-gamma": 0.0021,
+      "SR-ARE": 0.6415,
+      "SR-ATAD5": 0.0011,
+      "SR-HSE": 0.03,
+      "SR-MMP": 0.1986,
+      "SR-p53": 0.0071
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.4074,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.0488,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.3846,
+      "SR-ATAD5": 0.0326,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.197,
+      "SR-p53": 0.0537
+     },
+     "toxicity_risk_max": 0.4074,
+     "affinity_kiba_score": 10.6715,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3036,
+      "nn_index": 1714,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.30 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.7647,
+      "nn_index": 973,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 292.346,
+      "clogp": 2.7225,
+      "tpsa": 93.41,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.25,
+      "qed": 0.8007,
+      "heavy_atoms": 22
+     }
+    },
+    {
+     "input_index": 48,
+     "smiles": "CC(C)n1nc(-c2cc3cc(C=O)ccc3s2)c2c(N)ncnc21",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0479,
+      "NR-AR-LBD": 0.1652,
+      "NR-AhR": 0.8924,
+      "NR-Aromatase": 0.3929,
+      "NR-ER": 0.4127,
+      "NR-ER-LBD": 0.6087,
+      "NR-PPAR-gamma": 0.1884,
+      "SR-ARE": 0.8033,
+      "SR-ATAD5": 0.1189,
+      "SR-HSE": 0.5431,
+      "SR-MMP": 0.5842,
+      "SR-p53": 0.2123
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.1111,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.129,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.4737,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1509,
+      "SR-MMP": 0.2857,
+      "SR-p53": 0.1972
+     },
+     "toxicity_risk_max": 0.48,
+     "affinity_kiba_score": 11.2924,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.2542,
+      "nn_index": 4040,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.25 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.5667,
+      "nn_index": 127,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 337.408,
+      "clogp": 3.6836,
+      "tpsa": 86.69,
+      "ring_count": 4.0,
+      "aromatic_ring_count": 4.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.1765,
+      "qed": 0.5762,
+      "heavy_atoms": 24
+     }
+    },
+    {
+     "input_index": 49,
+     "smiles": "Cc1ccc(C(=O)Nc2c(C(N)=O)sc3ccc(Cl)c(Cl)c23)cc1",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.1072,
+      "NR-AR-LBD": 0.1317,
+      "NR-AhR": 0.9699,
+      "NR-Aromatase": 0.3174,
+      "NR-ER": 0.242,
+      "NR-ER-LBD": 0.0517,
+      "NR-PPAR-gamma": 0.324,
+      "SR-ARE": 0.9119,
+      "SR-ATAD5": 0.2746,
+      "SR-HSE": 0.6423,
+      "SR-MMP": 0.9804,
+      "SR-p53": 0.7508
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0261,
+      "NR-AR-LBD": 0.0296,
+      "NR-AhR": 0.48,
+      "NR-Aromatase": 0.0758,
+      "NR-ER": 0.1,
+      "NR-ER-LBD": 0.02,
+      "NR-PPAR-gamma": 0.0698,
+      "SR-ARE": 0.619,
+      "SR-ATAD5": 0.1186,
+      "SR-HSE": 0.1862,
+      "SR-MMP": 0.6667,
+      "SR-p53": 0.2115
+     },
+     "toxicity_risk_max": 0.6667,
+     "affinity_kiba_score": 11.81,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3462,
+      "nn_index": 1387,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.35 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.8222,
+      "nn_index": 1522,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "descriptors": {
+      "mol_weight": 379.268,
+      "clogp": 4.8677,
+      "tpsa": 72.19,
+      "ring_count": 3.0,
+      "aromatic_ring_count": 3.0,
+      "rotatable_bonds": 3.0,
+      "fraction_csp3": 0.0588,
+      "qed": 0.6817,
+      "heavy_atoms": 24
+     }
+    },
+    {
+     "input_index": 50,
+     "smiles": "CCO",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.0003,
+      "NR-Aromatase": 0.0,
+      "NR-ER": 0.0455,
+      "NR-ER-LBD": 0.0,
+      "NR-PPAR-gamma": 0.0,
+      "SR-ARE": 0.0068,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0,
+      "SR-MMP": 0.0,
+      "SR-p53": 0.0
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.0192,
+      "NR-Aromatase": 0.0118,
+      "NR-ER": 0.0385,
+      "NR-ER-LBD": 0.0,
+      "NR-PPAR-gamma": 0.0043,
+      "SR-ARE": 0.0,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0,
+      "SR-MMP": 0.0,
+      "SR-p53": 0.0
+     },
+     "toxicity_risk_max": 0.0385,
+     "affinity_kiba_score": 11.746,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.3571,
+      "nn_index": 372,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.36 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.1515,
+      "nn_index": 805,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.15 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 46.069,
+      "clogp": -0.0014,
+      "tpsa": 20.23,
+      "ring_count": 0.0,
+      "aromatic_ring_count": 0.0,
+      "rotatable_bonds": 0.0,
+      "fraction_csp3": 1.0,
+      "qed": 0.4068,
+      "heavy_atoms": 3
+     }
+    },
+    {
+     "input_index": 51,
+     "smiles": "CC(C)C[C@H](N)C(=O)N[C@@H](Cc1ccccc1)C(=O)O",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.8011,
+      "NR-AR-LBD": 0.0013,
+      "NR-AhR": 0.069,
+      "NR-Aromatase": 0.0,
+      "NR-ER": 0.0779,
+      "NR-ER-LBD": 0.0003,
+      "NR-PPAR-gamma": 0.0001,
+      "SR-ARE": 0.0466,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0188,
+      "SR-MMP": 0.0026,
+      "SR-p53": 0.0
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.042,
+      "NR-AR-LBD": 0.0058,
+      "NR-AhR": 0.0429,
+      "NR-Aromatase": 0.0118,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.0,
+      "NR-PPAR-gamma": 0.0213,
+      "SR-ARE": 0.0682,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0588,
+      "SR-MMP": 0.0,
+      "SR-p53": 0.0
+     },
+     "toxicity_risk_max": 0.0682,
+     "affinity_kiba_score": 12.0165,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.6591,
+      "nn_index": 3883,
+      "in_domain": true,
+      "advice": "within the training distribution"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.3036,
+      "nn_index": 1550,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.30 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 278.352,
+      "clogp": 1.1719,
+      "tpsa": 92.42,
+      "ring_count": 1.0,
+      "aromatic_ring_count": 1.0,
+      "rotatable_bonds": 7.0,
+      "fraction_csp3": 0.4667,
+      "qed": 0.6978,
+      "heavy_atoms": 20
+     }
+    },
+    {
+     "input_index": 52,
+     "smiles": "O",
+     "error": null,
+     "toxicity_raw": {
+      "NR-AR": 0.0,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.0182,
+      "NR-Aromatase": 0.0,
+      "NR-ER": 0.0863,
+      "NR-ER-LBD": 0.0,
+      "NR-PPAR-gamma": 0.0,
+      "SR-ARE": 0.0394,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0001,
+      "SR-MMP": 0.0,
+      "SR-p53": 0.0
+     },
+     "toxicity_calibrated": {
+      "NR-AR": 0.0,
+      "NR-AR-LBD": 0.0,
+      "NR-AhR": 0.0323,
+      "NR-Aromatase": 0.0118,
+      "NR-ER": 0.0661,
+      "NR-ER-LBD": 0.0,
+      "NR-PPAR-gamma": 0.0043,
+      "SR-ARE": 0.0,
+      "SR-ATAD5": 0.0,
+      "SR-HSE": 0.0,
+      "SR-MMP": 0.0,
+      "SR-p53": 0.0
+     },
+     "toxicity_risk_max": 0.0661,
+     "affinity_kiba_score": 11.7342,
+     "applicability_toxicity": {
+      "nn_tanimoto": 0.125,
+      "nn_index": 2509,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.12 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "applicability_affinity": {
+      "nn_tanimoto": 0.0417,
+      "nn_index": 1350,
+      "in_domain": false,
+      "advice": "nearest training molecule is only 0.04 similar; the model's own confidence does not detect this, so the prediction should not be trusted"
+     },
+     "descriptors": {
+      "mol_weight": 18.015,
+      "clogp": -0.8247,
+      "tpsa": 31.5,
+      "ring_count": 0.0,
+      "aromatic_ring_count": 0.0,
+      "rotatable_bonds": 0.0,
+      "fraction_csp3": 0.0,
+      "qed": 0.3277,
+      "heavy_atoms": 1
+     }
+    }
+   ]
+  },
+  "seconds": 0.64
+ }
+}

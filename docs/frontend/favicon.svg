@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .p{fill:#FAF8F4}.i{stroke:#1A1916}.w{fill:#A3540A}
+    @media (prefers-color-scheme:dark){.p{fill:#14130F}.i{stroke:#EDEAE3}.w{fill:#F2A93B}}
+  </style>
+  <rect class="p" width="32" height="32" rx="7"/>
+  <polygon class="i" points="14,5 23,10.2 23,20.6 14,25.8 5,20.6 5,10.2" fill="none" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle class="w" cx="24.5" cy="24.5" r="5.5"/>
+</svg>

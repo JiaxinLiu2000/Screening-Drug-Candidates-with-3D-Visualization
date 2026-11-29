@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light" data-palette="journal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出错了</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="palettes.css">
+<style>
+/* ---------------------------------------------------------------
+   One template for every HTTP error. The status code and the two
+   lines of copy are the only things that change, so there is one
+   file to restyle rather than four that drift apart.
+   No illustration: the product's mood is a research publication,
+   and a cartoon here would be the only cartoon in the whole app.
+   --------------------------------------------------------------- */
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg-page);
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  /* The app never scrolls vertically; an error page must not be the
+     one screen that breaks that rule. */
+  overflow: hidden;
+}
+.err {
+  text-align: center;
+  padding: var(--space-6);
+  /* Prose wants a short measure, but the 503 command is a single
+     unbreakable 52-character line. Constraining the whole block to 44ch
+     clipped it, which is the one thing this page exists to avoid: the
+     command is the entire remedy. The measure now applies to the prose
+     only, and the block grows to whatever the command needs. */
+  max-width: min(68ch, 100%);
+}
+.err-code {
+  font-family: var(--font-display);
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  letter-spacing: var(--ls-tight);
+  /* Severity colour, from the reserved semantic layer only. 4xx is the
+     reader's problem and stays neutral; 5xx is ours and is danger. */
+  color: var(--fg-muted);
+  margin: 0 0 var(--space-5);
+}
+body[data-severity="danger"] .err-code { color: var(--sem-danger); }
+
+.err-zh {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-snug);
+  /* The measure lives here, not on .err, so the command block below can
+     use the full width. Auto side margins must sit in the same shorthand
+     or the shorthand resets them. */
+  max-width: 44ch;
+  margin: 0 auto var(--space-2);
+}
+.err-en {
+  font-size: var(--fs-sm);
+  color: var(--fg-muted);
+  line-height: var(--lh-snug);
+  max-width: 44ch;
+  margin: 0 auto var(--space-6);
+}
+.err-fix {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-align: left;
+  background: var(--bg-sunken);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  border-left: var(--border-w-thick) solid var(--sem-danger);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-6);
+  overflow-x: auto;
+  white-space: pre;
+}
+body[data-has-fix="1"] .err-fix { display: block; }
+
+.err-back {
+  display: inline-block;
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: var(--border-w-hair) solid var(--accent);
+  padding-bottom: 2px;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.err-back:hover { opacity: .7; }
+.err-back:focus-visible {
+  outline: var(--border-w-thick) solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .err-back { transition: none; }
+}
+</style>
+</head>
+<body data-severity="muted">
+
+<main class="err">
+  <p class="err-code" id="code">404</p>
+  <p class="err-zh" id="zh">这个页面不存在。</p>
+  <p class="err-en" id="en">This page doesn't exist.</p>
+  <pre class="err-fix" id="fix"></pre>
+  <a class="err-back" href="/" id="back">← 回到投入 · Back to start</a>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // Copy lives here, not in the markup, so a translation pass touches one
+  // object. Each entry is: Chinese, English, optional command to run.
+  // Blunt and short on purpose: the reader is not a developer and the
+  // 503 case is the one they will actually hit, because the most likely
+  // mistake is starting the interface without the backend.
+  var MESSAGES = {
+    "400": ["这个请求不对。", "That request was malformed.", null, "muted"],
+    "403": ["没有权限看这个。", "You can't view this.", null, "muted"],
+    "404": ["这个页面不存在。", "This page doesn't exist.", null, "muted"],
+    "413": ["一次最多 2000 个。这批没有被截断。",
+            "2000 at most per batch. Nothing was truncated.", null, "danger"],
+    "500": ["出了点问题。刷新试试。",
+            "Something broke. Try refreshing.", null, "danger"],
+    "503": ["后端没启动。先运行下面这行。",
+            "The backend isn't running. Run this first.",
+            "python -m uvicorn app.backend.main:app --port 8000", "danger"]
+  };
+
+  // The status comes from the server's rewrite (?code=503) or, failing
+  // that, stays at the 404 already in the markup. Guessing from the URL
+  // would be worse than showing one honest default.
+  var code = new URLSearchParams(location.search).get("code") || "404";
+  var m = MESSAGES[code];
+  if (!m) { m = MESSAGES["500"]; code = code.replace(/\D/g, "") || "500"; }
+
+  document.getElementById("code").textContent = code;
+  document.getElementById("zh").textContent = m[0];
+  document.getElementById("en").textContent = m[1];
+  document.title = code + " · " + m[1];
+  document.body.setAttribute("data-severity", m[3]);
+
+  if (m[2]) {
+    document.getElementById("fix").textContent = m[2];
+    document.body.setAttribute("data-has-fix", "1");
+  }
+
+  // Keep whichever palette and theme the reader had chosen, so an error
+  // does not also look like a different product.
+  try {
+    var saved = localStorage.getItem("palette");
+    if (saved) document.documentElement.setAttribute("data-palette", saved);
+    var theme = localStorage.getItem("theme");
+    if (theme) document.documentElement.setAttribute("data-theme", theme);
+  } catch (e) { /* private mode: the defaults above are fine */ }
+})();
+</script>
+</body>
+</html>
