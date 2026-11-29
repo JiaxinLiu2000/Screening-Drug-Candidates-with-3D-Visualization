@@ -1,0 +1,215 @@
+/**
+ * 应用状态。
+ *
+ * 一个 context，不是 Redux/Zustand：这个应用的状态是"当前批次、选中哪一行、
+ * 偏好、提示窗"四件事，上一个库换来的是一层间接和一个依赖。
+ *
+ * 批次结果只放内存 + sessionStorage 的摘要，不整份落盘：一批 500 个分子的
+ * 完整结果是几 MB，而 SMILES 是用户正在研究的结构，不该留在磁盘上。
+ */
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { ScreenResult } from "./api";
+import {
+  clearAll,
+  clearHistory,
+  loadHistory,
+  loadPrefs,
+  pushHistory,
+  savePrefs,
+  type HistoryEntry,
+  type Prefs,
+} from "./storage";
+
+export type ToastKind = "ok" | "warn" | "error" | "info";
+
+export interface Toast {
+  id: number;
+  kind: ToastKind;
+  text: string;
+  /** 毫秒后自动消失；0 表示要用户自己关。 */
+  ttl: number;
+}
+
+/** 一次提交的产物，连同它当时的问题一起 —— 结果和它的靶点不能分家。 */
+export interface Batch {
+  id: string;
+  at: number;
+  targetId: string | null;
+  targetGene: string | null;
+  seconds: number | null;
+  result: ScreenResult;
+}
+
+interface Store {
+  prefs: Prefs;
+  setPrefs: (patch: Partial<Prefs>) => void;
+
+  batch: Batch | null;
+  setBatch: (batch: Batch) => void;
+  clearBatch: () => void;
+
+  /** 选中的输入序号（ScreenRow.input_index）。单体页读它。 */
+  focus: number | null;
+  setFocus: (index: number | null) => void;
+
+  history: HistoryEntry[];
+  forgetHistory: () => void;
+  forgetEverything: () => void;
+
+  toasts: Toast[];
+  toast: (kind: ToastKind, text: string, ttl?: number) => void;
+  dismiss: (id: number) => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const [batch, setBatchState] = useState<Batch | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const nextToastId = useRef(1);
+  // `ReturnType<typeof setTimeout>`：@types/node 在 devDependencies 里，所以
+  // setTimeout 可能解析成 Node 的 Timeout 而不是浏览器的 number。写死任一个
+  // 都会在另一种解析下报错。
+  const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+
+  // 主题与配色写到 <html> 上，CSS 自己接管。写 DOM 属性而不是切 class，
+  // 是为了和令牌库的 [data-theme] / [data-palette] 选择器对齐。
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = prefs.theme;
+    root.dataset.palette = prefs.palette;
+  }, [prefs.theme, prefs.palette]);
+
+  useEffect(() => {
+    // 卸载时清掉所有待触发的定时器，否则热更新会堆出一串幽灵提示。
+    const map = timers.current;
+    return () => {
+      map.forEach(clearTimeout);
+      map.clear();
+    };
+  }, []);
+
+  const setPrefs = useCallback((patch: Partial<Prefs>) => {
+    setPrefsState((prev) => {
+      const next = { ...prev, ...patch };
+      savePrefs(next);
+      return next;
+    });
+  }, []);
+
+  const dismiss = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timers.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const toast = useCallback(
+    (kind: ToastKind, text: string, ttl = kind === "error" ? 0 : 6000) => {
+      const id = nextToastId.current++;
+      // 最多四条。再多就不是提示而是一面墙，读者会整片忽略。
+      setToasts((prev) => [...prev.slice(-3), { id, kind, text, ttl }]);
+      if (ttl > 0) {
+        timers.current.set(
+          id,
+          setTimeout(() => dismiss(id), ttl),
+        );
+      }
+      return id;
+    },
+    [dismiss],
+  );
+
+  const setBatch = useCallback((next: Batch) => {
+    setBatchState(next);
+    // 第一行就是默认焦点：进单体页总得有东西可看。
+    const first = next.result.rows.find((r) => r.error === null);
+    setFocus(first ? first.input_index : null);
+    setHistory(
+      pushHistory({
+        id: next.id,
+        at: next.at,
+        targetId: next.targetId,
+        targetGene: next.targetGene,
+        nInput: next.result.n_input,
+        nScored: next.result.n_scored,
+        nInDomain: next.result.n_in_domain,
+        seconds: next.seconds,
+        preview: next.result.rows.slice(0, 3).map((r) => r.smiles),
+      }),
+    );
+  }, []);
+
+  const clearBatch = useCallback(() => {
+    setBatchState(null);
+    setFocus(null);
+  }, []);
+
+  const forgetHistory = useCallback(() => {
+    clearHistory();
+    setHistory([]);
+  }, []);
+
+  const forgetEverything = useCallback(() => {
+    clearAll();
+    setHistory([]);
+    setPrefsState(loadPrefs());
+  }, []);
+
+  const value = useMemo<Store>(
+    () => ({
+      prefs,
+      setPrefs,
+      batch,
+      setBatch,
+      clearBatch,
+      focus,
+      setFocus,
+      history,
+      forgetHistory,
+      forgetEverything,
+      toasts,
+      toast,
+      dismiss,
+    }),
+    [
+      prefs,
+      setPrefs,
+      batch,
+      setBatch,
+      clearBatch,
+      focus,
+      history,
+      forgetHistory,
+      forgetEverything,
+      toasts,
+      toast,
+      dismiss,
+    ],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const ctx = useContext(Ctx);
+  // 抛错而不是返回兜底值：没有 Provider 是接线错误，返回一个假的 store 会让
+  // 界面看起来正常但所有写入都丢掉。
+  if (!ctx) throw new Error("useStore 必须在 StoreProvider 里用");
+  return ctx;
+}

@@ -1,0 +1,644 @@
+/**
+ * 打分服务的类型化客户端。
+ *
+ * `applicability` 在每一行上都是必填，不是可选。项目的弃答研究测出来：模型
+ * 在训练分布之外会自信地答错，而且它自己的置信度检测不到这一点。所以一个
+ * 可以"忘记渲染"这个字段的接口，迟早会把一个自信的错答案当成普通答案端出来。
+ *
+ * 这一版相对初版加了四件上线才需要的事：
+ *   1. 每个请求都带超时与 AbortSignal —— 没有超时的 fetch 会一直挂着，
+ *      界面就一直转圈，用户以为卡死。
+ *   2. 只对幂等的 GET 做退避重试。POST /api/screen 不重试：它会起一个新
+ *      任务，网络抖一下就重试会凭空多算一批。
+ *   3. 响应体先校验再交给界面。后端是自己人，但"自己人"不是安全边界 ——
+ *      反代配错、缓存串台、或者有人把 VITE_API_BASE 指到别处，都会让这里
+ *      收到任意 JSON；界面随后会把它当数字去 toFixed()，直接崩。
+ *   4. 基址只允许 http/https，防止把 `javascript:` 之类塞进 URL。
+ */
+
+/** 后端地址。构建期注入，运行期不可改。 */
+const BASE = resolveBase(import.meta.env?.VITE_API_BASE);
+
+/**
+ * 校验基址。
+ *
+ * VITE_API_BASE 是构建期的字符串，但它会被拼进每一个 fetch 的 URL 里，
+ * 并且会原样显示在"连不上服务"那一页上。只放行 http/https：一个
+ * `javascript:` 基址在 fetch 里不会执行，但它会以文本形式到达用户眼前，
+ * 而且 structureUrl() 的返回值将来一旦被放进某个元素的 src/href，就会执行。
+ * 在边界上收窄一次，比在每个使用点各判一次可靠。
+ */
+function resolveBase(raw: string | undefined): string {
+  const fallback = "http://127.0.0.1:8000";
+  if (!raw) return fallback;
+  try {
+    const u = new URL(raw, window.location.href);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return fallback;
+    return u.origin + u.pathname.replace(/\/$/, "");
+  } catch {
+    return fallback;
+  }
+}
+
+export const apiBase = BASE;
+
+/* ------------------------------------------------------------- 类型 */
+
+export interface Applicability {
+  nn_tanimoto: number | null;
+  nn_index: number | null;
+  in_domain: boolean;
+  advice: string;
+}
+
+export interface Descriptors {
+  mol_weight: number | null;
+  clogp: number | null;
+  tpsa: number | null;
+  ring_count: number | null;
+  aromatic_ring_count: number | null;
+  rotatable_bonds: number | null;
+  fraction_csp3: number | null;
+  qed: number | null;
+  heavy_atoms: number | null;
+}
+
+export interface ScreenRow {
+  input_index: number;
+  smiles: string;
+  error: string | null;
+  toxicity_raw: Record<string, number | null>;
+  toxicity_calibrated: Record<string, number | null>;
+  toxicity_risk_max: number | null;
+  affinity_kiba_score: number | null;
+  applicability_toxicity: Applicability;
+  applicability_affinity: Applicability | null;
+  descriptors: Descriptors;
+}
+
+export interface ScreenResult {
+  n_input: number;
+  n_scored: number;
+  n_in_domain: number;
+  target_id: string | null;
+  domain_threshold: number;
+  affinity_unit: string | null;
+  toxicity_primary: "calibrated" | "raw";
+  endpoints: string[];
+  rows: ScreenRow[];
+}
+
+export interface Job {
+  job_id: string;
+  status: "running" | "done" | "error";
+  n_input: number;
+  seconds?: number;
+  error?: string;
+  result?: ScreenResult;
+}
+
+export interface TargetInfo {
+  target_id: string;
+  dim: number;
+}
+
+export interface ModelEntry {
+  name: string;
+  file: string;
+  task: string;
+  description: string;
+  sha256: string;
+  bytes: number;
+  loaded: boolean;
+  metrics: Record<string, unknown>;
+}
+
+export interface ModelsResponse {
+  format_version: number;
+  models: ModelEntry[];
+  protein_embeddings: Record<string, unknown>;
+  applicability_reference: Record<string, unknown> | null;
+  calibration: {
+    available: boolean;
+    method: string;
+    n_endpoints_calibrated: number;
+    note: string;
+  };
+}
+
+export interface MoleculeDetail {
+  smiles: string;
+  n_atoms: number;
+  svg: string;
+  /**
+   * 带三维坐标的 MOL/SDF 文本。
+   *
+   * 目前 `/api/molecule` **不返回**这个字段，所以它是 null，单体页会如实说
+   * "这个分子还没有立体形状"。字段先留着：后端一旦开始返回（见
+   * docs/frontend/BACKEND_GAPS.md），前端不用再改。
+   */
+  molblock: string | null;
+  structural_alerts: Record<string, number[]>;
+  attribution:
+    | {
+        endpoints: string[];
+        per_atom: number[][];
+        max_per_atom: number[];
+        method: string;
+      }
+    | { error: string };
+  nearest_training_neighbour: {
+    tanimoto: number | null;
+    reference_index: number;
+    reference_split: string;
+    reference_size: number;
+    note: string;
+  };
+}
+
+export interface HealthResponse {
+  ok: boolean;
+  error?: string;
+  models?: number;
+  targets?: number;
+  endpoints?: number;
+  [k: string]: unknown;
+}
+
+/* ------------------------------------------------------------- 错误 */
+
+/** 界面要按类别决定怎么说话，所以错误带上类别而不是只有一句话。 */
+export type FailKind = "offline" | "timeout" | "aborted" | "server" | "bad-data";
+
+export class ApiError extends Error {
+  readonly kind: FailKind;
+  readonly status: number | null;
+
+  constructor(kind: FailKind, message: string, status: number | null = null) {
+    super(message);
+    this.name = "ApiError";
+    this.kind = kind;
+    this.status = status;
+  }
+
+  /** 给用户看的一句话。不道歉，直接说发生了什么、怎么办。 */
+  get advice(): string {
+    switch (this.kind) {
+      case "offline":
+        return "连不上打分服务。确认它在跑，然后重试。";
+      case "timeout":
+        return "服务太久没回应。可能在算大批次，稍等再试。";
+      case "aborted":
+        return "已取消。";
+      case "bad-data":
+        return "服务返回的数据对不上，已拦下。不显示半截结果，免得你读到错的数。";
+      case "server":
+        return this.message;
+    }
+  }
+}
+
+/* ------------------------------------------------------------- 取数 */
+
+const DEFAULT_TIMEOUT = 15_000;
+
+interface GetOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  /** 重试次数。只有幂等请求才该给。 */
+  retries?: number;
+}
+
+/** 可取消的等待。轮询间隔用；取消时立刻抛，不会白等满一拍。 */
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  if (signal?.aborted) {
+    reject(new ApiError("aborted", "已取消"));
+    return promise;
+  }
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener(
+    "abort",
+    () => {
+      clearTimeout(timer);
+      reject(new ApiError("aborted", "已取消"));
+    },
+    { once: true },
+  );
+  return promise;
+}
+
+/** 把 fetch 的各种抛错归一成 ApiError。 */
+async function request(
+  path: string,
+  init: RequestInit,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<Response> {
+  // 两个信号合一：调用方的取消，和我们自己的超时。
+  const timer = new AbortController();
+  const timeout = setTimeout(() => timer.abort(), timeoutMs);
+  const onAbort = () => timer.abort();
+  signal?.addEventListener("abort", onAbort, { once: true });
+
+  try {
+    const response = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: timer.signal,
+      // 不带凭据。这个 API 没有会话，带上 cookie 只会扩大 CORS 面。
+      credentials: "omit",
+      // 不要中间缓存。打分结果必须和当前模型一致。
+      cache: "no-store",
+      headers: { Accept: "application/json", ...init.headers },
+    });
+    if (!response.ok) {
+      const detail = await readDetail(response);
+      throw new ApiError("server", detail, response.status);
+    }
+    return response;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (signal?.aborted) throw new ApiError("aborted", "已取消");
+    // fetch 对超时和断网都抛 AbortError/TypeError，靠我们自己的计时器区分。
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError("timeout", `${path} 超过 ${timeoutMs} 毫秒没有回应`);
+    }
+    throw new ApiError("offline", `连不上 ${BASE}`);
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+/** 从错误响应里取后端自己写的那句话；取不到就退回状态码。 */
+async function readDetail(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    // `in` 收窄，不是断言：错误体来自网络，断言一个形状只会把"没有 detail"
+    // 变成读到 undefined 再拼进字符串，用户看到 "undefined"。
+    if (typeof body === "object" && body !== null && "detail" in body) {
+      if (typeof body.detail === "string") return body.detail;
+    }
+  } catch {
+    /* 不是 JSON，往下走 */
+  }
+  return `请求失败：HTTP ${response.status}`;
+}
+
+async function get<T>(
+  path: string,
+  check: (v: unknown) => T,
+  options: GetOptions = {},
+): Promise<T> {
+  const { signal, timeoutMs = DEFAULT_TIMEOUT, retries = 0 } = options;
+  let lastError: ApiError | null = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await request(path, { method: "GET" }, timeoutMs, signal);
+      return check(await response.json());
+    } catch (err) {
+      const error =
+        err instanceof ApiError
+          ? err
+          : new ApiError("bad-data", String((err as Error)?.message ?? err));
+      // 取消不重试；4xx 也不重试 —— 请求本身就不对，再发一次还是不对。
+      if (error.kind === "aborted") throw error;
+      if (error.status !== null && error.status < 500) throw error;
+      lastError = error;
+      if (attempt < retries) {
+        await delay(250 * 2 ** attempt, signal);
+      }
+    }
+  }
+  throw lastError ?? new ApiError("offline", "请求失败");
+}
+
+/* ------------------------------------------- 响应校验（最小必要） */
+
+function obj(v: unknown, what: string): Record<string, unknown> {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) {
+    throw new ApiError("bad-data", `${what}：不是一个对象`);
+  }
+  return v as Record<string, unknown>;
+}
+
+function arr(v: unknown, what: string): unknown[] {
+  if (!Array.isArray(v)) throw new ApiError("bad-data", `${what}：不是一个数组`);
+  return v;
+}
+
+/** 数字或 null。NaN 当成 null：NaN 会让每个 toFixed() 吐出 "NaN"。 */
+function numOrNull(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+function str(v: unknown, fallback = ""): string {
+  return typeof v === "string" ? v : fallback;
+}
+
+function checkHealth(v: unknown): HealthResponse {
+  const o = obj(v, "/api/health");
+  return { ...o, ok: o.ok === true } as HealthResponse;
+}
+
+function checkTargets(v: unknown): {
+  n_targets: number;
+  embedding_model: string;
+  targets: TargetInfo[];
+} {
+  const o = obj(v, "/api/targets");
+  return {
+    n_targets: numOrNull(o.n_targets) ?? 0,
+    embedding_model: str(o.embedding_model),
+    targets: arr(o.targets, "targets").map((t) => {
+      const r = obj(t, "target");
+      return { target_id: str(r.target_id), dim: numOrNull(r.dim) ?? 0 };
+    }),
+  };
+}
+
+function checkModels(v: unknown): ModelsResponse {
+  const o = obj(v, "/api/models");
+  const cal = obj(o.calibration ?? {}, "calibration");
+  return {
+    format_version: numOrNull(o.format_version) ?? 0,
+    models: arr(o.models, "models").map((m) => {
+      const r = obj(m, "model");
+      return {
+        name: str(r.name),
+        file: str(r.file),
+        task: str(r.task),
+        description: str(r.description),
+        sha256: str(r.sha256),
+        bytes: numOrNull(r.bytes) ?? 0,
+        loaded: r.loaded === true,
+        metrics: (typeof r.metrics === "object" && r.metrics !== null
+          ? r.metrics
+          : {}) as Record<string, unknown>,
+      };
+    }),
+    protein_embeddings: (typeof o.protein_embeddings === "object" &&
+    o.protein_embeddings !== null
+      ? o.protein_embeddings
+      : {}) as Record<string, unknown>,
+    applicability_reference: (typeof o.applicability_reference === "object"
+      ? o.applicability_reference
+      : null) as Record<string, unknown> | null,
+    calibration: {
+      available: cal.available === true,
+      method: str(cal.method),
+      n_endpoints_calibrated: numOrNull(cal.n_endpoints_calibrated) ?? 0,
+      note: str(cal.note),
+    },
+  };
+}
+
+function checkApplicability(v: unknown): Applicability {
+  const o = obj(v, "applicability");
+  return {
+    nn_tanimoto: numOrNull(o.nn_tanimoto),
+    nn_index: numOrNull(o.nn_index),
+    in_domain: o.in_domain === true,
+    advice: str(o.advice),
+  };
+}
+
+function checkNumberMap(v: unknown): Record<string, number | null> {
+  if (typeof v !== "object" || v === null) return {};
+  const out: Record<string, number | null> = {};
+  for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    out[k] = numOrNull(raw);
+  }
+  return out;
+}
+
+function checkRow(v: unknown): ScreenRow {
+  const o = obj(v, "row");
+  const d = obj(o.descriptors ?? {}, "descriptors");
+  return {
+    input_index: numOrNull(o.input_index) ?? 0,
+    smiles: str(o.smiles),
+    error: typeof o.error === "string" ? o.error : null,
+    toxicity_raw: checkNumberMap(o.toxicity_raw),
+    toxicity_calibrated: checkNumberMap(o.toxicity_calibrated),
+    toxicity_risk_max: numOrNull(o.toxicity_risk_max),
+    affinity_kiba_score: numOrNull(o.affinity_kiba_score),
+    applicability_toxicity: checkApplicability(o.applicability_toxicity),
+    applicability_affinity:
+      o.applicability_affinity == null
+        ? null
+        : checkApplicability(o.applicability_affinity),
+    descriptors: {
+      mol_weight: numOrNull(d.mol_weight),
+      clogp: numOrNull(d.clogp),
+      tpsa: numOrNull(d.tpsa),
+      ring_count: numOrNull(d.ring_count),
+      aromatic_ring_count: numOrNull(d.aromatic_ring_count),
+      rotatable_bonds: numOrNull(d.rotatable_bonds),
+      fraction_csp3: numOrNull(d.fraction_csp3),
+      qed: numOrNull(d.qed),
+      heavy_atoms: numOrNull(d.heavy_atoms),
+    },
+  };
+}
+
+function checkResult(v: unknown): ScreenResult {
+  const o = obj(v, "result");
+  return {
+    n_input: numOrNull(o.n_input) ?? 0,
+    n_scored: numOrNull(o.n_scored) ?? 0,
+    n_in_domain: numOrNull(o.n_in_domain) ?? 0,
+    target_id: typeof o.target_id === "string" ? o.target_id : null,
+    domain_threshold: numOrNull(o.domain_threshold) ?? 0,
+    affinity_unit: typeof o.affinity_unit === "string" ? o.affinity_unit : null,
+    toxicity_primary: o.toxicity_primary === "raw" ? "raw" : "calibrated",
+    endpoints: arr(o.endpoints, "endpoints").map((e) => str(e)),
+    rows: arr(o.rows, "rows").map(checkRow),
+  };
+}
+
+function checkJob(v: unknown): Job {
+  const o = obj(v, "job");
+  const status = o.status;
+  return {
+    job_id: str(o.job_id),
+    status:
+      status === "done" || status === "error" || status === "running"
+        ? status
+        : "error",
+    n_input: numOrNull(o.n_input) ?? 0,
+    seconds: numOrNull(o.seconds) ?? undefined,
+    error: typeof o.error === "string" ? o.error : undefined,
+    result: o.result == null ? undefined : checkResult(o.result),
+  };
+}
+
+function checkMolecule(v: unknown): MoleculeDetail {
+  const o = obj(v, "/api/molecule");
+  const nn = obj(o.nearest_training_neighbour ?? {}, "nearest_training_neighbour");
+  // 归因有两种合法形状：带 max_per_atom 的结果，或者带 error 的说明。
+  // 用 `in` 分辨，不用断言 —— 断言会把"两种都不是"（比如后端换了字段名）
+  // 悄悄读成 undefined，然后半径全成 NaN，而 3Dmol 对 NaN 半径是静默退回
+  // 默认值的：图看起来没问题，却不再携带任何归因。
+  const attributionRaw = o.attribution;
+  const attributionObj =
+    typeof attributionRaw === "object" && attributionRaw !== null
+      ? attributionRaw
+      : null;
+  let attribution: MoleculeDetail["attribution"];
+  if (
+    attributionObj !== null &&
+    "max_per_atom" in attributionObj &&
+    Array.isArray(attributionObj.max_per_atom)
+  ) {
+    const a = attributionObj as Record<string, unknown>;
+    attribution = {
+      endpoints: arr(a.endpoints ?? [], "attribution.endpoints").map((e) => str(e)),
+      per_atom: arr(a.per_atom ?? [], "attribution.per_atom").map((row) =>
+        arr(row, "attribution.per_atom row").map((n) => numOrNull(n) ?? 0),
+      ),
+      max_per_atom: arr(a.max_per_atom, "attribution.max_per_atom").map(
+        (n) => numOrNull(n) ?? 0,
+      ),
+      method: str(a.method),
+    };
+  } else {
+    const reason =
+      attributionObj !== null && "error" in attributionObj
+        ? attributionObj.error
+        : undefined;
+    attribution = { error: str(reason, "这个分子没有归因") };
+  }
+
+  const alerts: Record<string, number[]> = {};
+  if (typeof o.structural_alerts === "object" && o.structural_alerts !== null) {
+    for (const [k, idx] of Object.entries(
+      o.structural_alerts as Record<string, unknown>,
+    )) {
+      if (Array.isArray(idx)) alerts[k] = idx.map((n) => numOrNull(n) ?? 0);
+    }
+  }
+
+  return {
+    smiles: str(o.smiles),
+    n_atoms: numOrNull(o.n_atoms) ?? 0,
+    // SVG 由后端的 RDKit 生成，但它仍然要过消毒才能进 DOM，见 lib/svg.ts。
+    svg: str(o.svg),
+    molblock: typeof o.molblock === "string" && o.molblock.length > 0
+      ? o.molblock
+      : null,
+    structural_alerts: alerts,
+    attribution,
+    nearest_training_neighbour: {
+      tanimoto: numOrNull(nn.tanimoto),
+      reference_index: numOrNull(nn.reference_index) ?? -1,
+      reference_split: str(nn.reference_split),
+      reference_size: numOrNull(nn.reference_size) ?? 0,
+      note: str(nn.note),
+    },
+  };
+}
+
+function checkStructures(v: unknown): {
+  n_structures: number;
+  structures: { pdb_id: string; receptor: string; ligand: string }[];
+} {
+  const o = obj(v, "/api/structures");
+  return {
+    n_structures: numOrNull(o.n_structures) ?? 0,
+    structures: arr(o.structures, "structures").map((s) => {
+      const r = obj(s, "structure");
+      return {
+        pdb_id: str(r.pdb_id),
+        receptor: str(r.receptor),
+        ligand: str(r.ligand),
+      };
+    }),
+  };
+}
+
+/* ------------------------------------------------------------- 接口 */
+
+export const getHealth = (o?: GetOptions) =>
+  get("/api/health", checkHealth, { timeoutMs: 6_000, ...o });
+
+export const getTargets = (o?: GetOptions) =>
+  get("/api/targets", checkTargets, { retries: 2, ...o });
+
+export const getModels = (o?: GetOptions) =>
+  get("/api/models", checkModels, { retries: 2, ...o });
+
+export const getStructures = (o?: GetOptions) =>
+  get("/api/structures", checkStructures, { retries: 2, ...o });
+
+export const getMolecule = (smiles: string, o?: GetOptions) =>
+  get(
+    `/api/molecule?smiles=${encodeURIComponent(smiles)}`,
+    checkMolecule,
+    // 这个要跑 RDKit 的构象与归因，比其他接口慢。
+    { timeoutMs: 30_000, ...o },
+  );
+
+export const getJob = (jobId: string, o?: GetOptions) =>
+  get(`/api/screen/${encodeURIComponent(jobId)}`, checkJob, o);
+
+/** 结构文件的直链。只用于 fetch 文本，不往 src 里放。 */
+export const structureUrl = (pdbId: string, kind: "receptor" | "ligand") =>
+  `${BASE}/api/structures/${encodeURIComponent(pdbId)}/${kind}`;
+
+/**
+ * 提交一批分子。不重试 —— 重试会凭空多起一个任务。
+ */
+export async function submitScreen(
+  smiles: string[],
+  targetId: string | null,
+  domainThreshold: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<Job> {
+  const response = await request(
+    "/api/screen",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        smiles,
+        target_id: targetId,
+        domain_threshold: domainThreshold,
+      }),
+    },
+    30_000,
+    options.signal,
+  );
+  return checkJob(await response.json());
+}
+
+/**
+ * 轮询到任务结束。
+ *
+ * 每一拍都回调，界面才有东西可显示 —— 一个只在结束时才动的进度条，和没有
+ * 进度条是一回事。超时按批次大小给：53 个分子要几秒，500 个要几分钟，
+ * 用一个固定值要么杀掉大批次，要么让坏掉的小批次吊着。
+ */
+export async function waitForJob(
+  jobId: string,
+  onTick: (job: Job, elapsedMs: number) => void,
+  options: { signal?: AbortSignal; timeoutMs?: number; intervalMs?: number } = {},
+): Promise<Job> {
+  const { signal, timeoutMs = 300_000, intervalMs = 700 } = options;
+  const started = Date.now();
+
+  for (;;) {
+    const job = await getJob(jobId, { signal, retries: 2 });
+    const elapsed = Date.now() - started;
+    onTick(job, elapsed);
+    if (job.status !== "running") return job;
+    if (elapsed > timeoutMs) {
+      throw new ApiError(
+        "timeout",
+        `任务 ${jobId} 跑了 ${Math.round(elapsed / 1000)} 秒还没结束`,
+      );
+    }
+    await delay(intervalMs, signal);
+  }
+}

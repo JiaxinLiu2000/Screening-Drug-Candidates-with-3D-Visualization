@@ -1,0 +1,84 @@
+/**
+ * 一行的两个"能不能信"。
+ *
+ * **毒性和结合是两个模型，两套训练集，所以是两个独立的判断。** 一个分子可以
+ * 很像 Tox21 里的东西（毒性可信）却完全不像 KIBA 里的东西（结合不可信）。
+ *
+ * 这件事一开始被我折叠成了一个布尔值，于是页面同时显示"6 / 10 个可以信"
+ * 和十行里只有一行标着可信 —— 因为标题读的是后端的 `n_in_domain`（**只数
+ * 毒性**，service.py:255），而行上的记号要求两个都在域内。两个数字量的不是
+ * 同一件事，谁对谁错都不重要，重要的是页面不能同时说两种话。
+ *
+ * 现在不折叠：每一行带两个判断，页面要说哪一个就说哪一个，并且说清楚在说谁。
+ */
+
+import type { ScreenRow } from "./api";
+
+export interface RowTrust {
+  /** 这一行解析失败，两个数字都不存在。 */
+  failed: boolean;
+  /** 毒性那组数字能不能信。 */
+  toxicity: boolean;
+  /** 结合分数能不能信。没选靶点时为 null —— 没算，就谈不上能不能信。 */
+  affinity: boolean | null;
+  /** 两个都能信。环图上的点要用这个：点的位置是两个轴合起来定的。 */
+  both: boolean;
+}
+
+export function trustOf(row: ScreenRow): RowTrust {
+  const failed = row.error !== null;
+  const toxicity = row.applicability_toxicity.in_domain;
+  const affinity = row.applicability_affinity
+    ? row.applicability_affinity.in_domain
+    : null;
+  return {
+    failed,
+    toxicity,
+    affinity,
+    both: !failed && toxicity && affinity !== false,
+  };
+}
+
+export interface BatchTrust {
+  total: number;
+  failed: number;
+  /** 两个数字都能信的行数。页面标题用这个，并写明是"两个都"。 */
+  both: number;
+  /** 只有毒性能信（结合不能）。 */
+  toxicityOnly: number;
+  /** 一个都不能信。 */
+  neither: number;
+  /** 这一批算没算结合分数。没算的话，标题不该提结合。 */
+  hasAffinity: boolean;
+}
+
+export function tallyTrust(rows: ScreenRow[]): BatchTrust {
+  let failed = 0;
+  let both = 0;
+  let toxicityOnly = 0;
+  let neither = 0;
+  let hasAffinity = false;
+
+  for (const row of rows) {
+    const t = trustOf(row);
+    if (t.affinity !== null) hasAffinity = true;
+    if (t.failed) {
+      failed++;
+    } else if (t.both) {
+      both++;
+    } else if (t.toxicity) {
+      toxicityOnly++;
+    } else {
+      neither++;
+    }
+  }
+
+  return {
+    total: rows.length,
+    failed,
+    both,
+    toxicityOnly,
+    neither,
+    hasAffinity,
+  };
+}

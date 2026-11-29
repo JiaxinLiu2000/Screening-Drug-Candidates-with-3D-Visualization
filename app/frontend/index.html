@@ -1,13 +1,81 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN" data-theme="light" data-palette="journal">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>星轨 · 分子筛选</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="给一批分子打结合分数和毒性风险，并标出哪些数字不该信。"
+    />
+
+    <!--
+      内容安全策略。
+
+      这是最后一道防线，不是第一道：第一道是 src/lib/svg.ts 的白名单和整个
+      应用不碰 innerHTML。CSP 的作用是"万一我们漏了一处，它也跑不起来"。
+
+      逐条的理由：
+        default-src 'none'  —— 默认全拒，下面逐项放行。任何我们没想到的加载
+            类型（object、frame、worker…）都被拒，而不是默认允许。
+        script-src 'self'   —— 只跑自己的包。没有 'unsafe-inline'，也没有
+            'unsafe-eval'：前者让注入的 <script> 能执行，后者让 eval 能执行。
+            Vite 生产构建不需要任何一个。
+        style-src 'self' 'unsafe-inline' —— React 的 style 属性（进度条宽度、
+            环图坐标）是行内样式，必须放行。这是已知的松口：CSS 注入能做的
+            最坏的事是改外观和用背景图外发请求，而 img-src 已经锁死了。
+        img-src 'self' data: blob: —— data: 给内联图标，blob: 给导出 CSV 时
+            的 URL.createObjectURL。
+        font-src 'self'     —— 字体自托管，所以不需要放行任何外部域。
+        connect-src         —— 构建时注入打分服务的地址，见 vite.config.ts。
+            写死 'self' 不行：后端在另一个端口上。
+        base-uri 'none'     —— 不许注入 <base>，否则所有相对 URL 都会被改道。
+        form-action 'none'  —— 这个应用没有表单提交，任何 action 都是注入。
+        object-src 'none'   —— 没有 Flash/applet，这里是历史遗留的 XSS 面。
+
+      **frame-ancestors 刻意不写在这里**：规范规定它在 meta 里会被忽略，写了
+      只会在每次加载时刷一条控制台错误，把真正的问题淹掉。防嵌套必须由服务器
+      响应头下发（`frame-ancestors 'none'` 或 `X-Frame-Options: DENY`），
+      app/README.md 里有一份 nginx 样例。
+
+      这份 meta 是兜底：生产部署应该由服务器下发同一份策略的响应头，
+      因为响应头支持 frame-ancestors 与 report-to，而且不会被注入在它前面的
+      标记绕过。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <!-- 外链不把来源地址泄露出去。这个界面没有外链，但策略应该先于链接存在。 -->
+    <meta name="referrer" content="no-referrer" />
+
+    <!--
+      字体预载。
+      woff2 是渲染首屏文字的阻塞资源，但浏览器要先解析完 CSS 才知道要它。
+      preload 让它和 CSS 并行下载，省掉一个往返。crossorigin 是必须的 ——
+      字体请求一律按 CORS 模式发，少了这个属性会下载两次。
+    -->
+    <link
+      rel="preload"
+      href="/fonts/outfit-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="padding: 2rem; font: 16px/1.6 system-ui">
+        <h1 style="margin: 0 0 0.5rem">这个界面需要 JavaScript</h1>
+        <p style="margin: 0; max-width: 40em">
+          它要在浏览器里画三维结构和交互图表。打开 JavaScript 后刷新即可。
+          不想开的话，后端的 <code>/api/screen</code> 可以直接用命令行调。
+        </p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

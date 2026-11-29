@@ -1,371 +1,397 @@
 /**
- * Screening workbench.
+ * 外壳：顶栏、页面切换、底栏状态、提示窗。
  *
- * The column order is the argument this project is making: applicability sits
- * next to the predictions, not in a tooltip. Rows outside the training
- * distribution are struck through and sorted last, because the abstention study
- * showed the model's own confidence does not detect those cases at all.
+ * 不用 react-router：这个应用是五个页面加一个线性流程，一个联合类型的 state
+ * 就够了，而路由库换来的是 10 KB 和一层间接。代价是没有可分享的链接 ——
+ * 这个界面的结果本来就只在内存里，链接分享出去也打不开。
+ *
+ * 页面是 `lazy()` 的。首屏只需要投入页；结果页带着环图，单体页带着 3Dmol
+ * （约 500 KB），把它们塞进首屏包等于让每个用户为还没点开的页面付钱。
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { useStore } from "./lib/store";
+import type { Prefs } from "./lib/storage";
+import { COLD_HINT_MS, useBoot, type Boot } from "./lib/useBoot";
+import { Icon, type IconName } from "./ui/Icon";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { Empty, Progress } from "./ui/bits";
 import {
-  getModels,
-  getTargets,
-  submitScreen,
-  waitForJob,
-  type ModelsResponse,
-  type ScreenResult,
-  type ScreenRow,
-  type TargetInfo,
-} from "./api";
-import { ScatterPlot } from "./ScatterPlot";
-import { MoleculeDetail } from "./MoleculeDetail";
-import "./App.css";
+  MoleculeSkeleton,
+  PlainSkeleton,
+  ResultsSkeleton,
+  SubmitSkeleton,
+} from "./ui/skeletons";
+import { SCALE_NOTE } from "./lib/scale";
+import { apiBase } from "./lib/api";
 
+const SubmitPage = lazy(() =>
+  import("./pages/Submit").then((m) => ({ default: m.SubmitPage })),
+);
+const ResultsPage = lazy(() =>
+  import("./pages/Results").then((m) => ({ default: m.ResultsPage })),
+);
+const MoleculePage = lazy(() =>
+  import("./pages/Molecule").then((m) => ({ default: m.MoleculePage })),
+);
+const HistoryPage = lazy(() =>
+  import("./pages/History").then((m) => ({ default: m.HistoryPage })),
+);
+const ProvenancePage = lazy(() =>
+  import("./pages/Provenance").then((m) => ({ default: m.ProvenancePage })),
+);
+const HelpPage = lazy(() =>
+  import("./pages/Help").then((m) => ({ default: m.HelpPage })),
+);
 
-// Eight Tox21-like molecules plus three the models should refuse: ethanol is
-// far too small to resemble the training set, the dipeptide is the wrong class
-// of chemistry entirely, and the last string does not parse. Without them a
-// demo would only ever show the happy path, which is the opposite of the point
-// this interface is making.
-const EXAMPLE = [
-  "CC(=O)Oc1ccccc1C(=O)O",
-  "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
-  "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
-  "C1=CC=C(C=C1)[N+](=O)[O-]",
-  "c1ccc2c(c1)cc1ccc3cccc4ccc2c1c34",
-  "CCN(CC)CCNC(=O)c1ccc(N)cc1",
-  "O=C(Nc1ccc(Cl)cc1)Nc1ccccc1",
-  "CC1=C(C(=O)Nc2ccccc2)SC(=N1)N",
-  "CCO",
-  "NC(C)C(=O)NC(CC(=O)O)C(=O)O",
-  "this-is-not-a-molecule",
-].join("\n");
+type PageId = "submit" | "results" | "molecule" | "history" | "models" | "help";
 
-type SortKey = "input" | "affinity" | "toxicity" | "domain";
+const NAV: { id: PageId; label: string; icon: IconName }[] = [
+  { id: "submit", label: "投入", icon: "submit" },
+  { id: "results", label: "结果", icon: "results" },
+  { id: "molecule", label: "单体", icon: "molecule" },
+];
+
+const EXTRA: { id: PageId; label: string; icon: IconName }[] = [
+  { id: "history", label: "跑过的", icon: "history" },
+  { id: "models", label: "数从哪来", icon: "models" },
+  { id: "help", label: "怎么读", icon: "help" },
+];
+
+/** 页面在导航里的顺序，用来决定过渡方向。 */
+const ORDER: PageId[] = ["submit", "results", "molecule", "history", "models", "help"];
 
 export default function App() {
-  const [smilesText, setSmilesText] = useState(EXAMPLE);
-  const [targets, setTargets] = useState<TargetInfo[]>([]);
-  const [targetId, setTargetId] = useState<string>("");
-  const [threshold, setThreshold] = useState(0.4);
-  const [models, setModels] = useState<ModelsResponse | null>(null);
-  const [result, setResult] = useState<ScreenResult | null>(null);
-  const [status, setStatus] = useState<string>("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [focus, setFocus] = useState<ScreenRow | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>("input");
+  const boot = useBoot();
+  const { prefs, setPrefs, batch, focus, toasts, dismiss } = useStore();
+  const [page, setPage] = useState<PageId>("submit");
+  const [back, setBack] = useState(false);
 
-  // One controller per in-flight poll. Aborting on unmount stops the request
-  // loop instead of leaving it to update state on a component that is gone;
-  // aborting on resubmit stops an earlier batch from overwriting a later one.
-  const pollRef = useRef<AbortController | null>(null);
-  useEffect(() => () => pollRef.current?.abort(), []);
+  const go = useCallback(
+    (next: PageId) => {
+      setBack(ORDER.indexOf(next) < ORDER.indexOf(page));
+      setPage(next);
+    },
+    [page],
+  );
 
+  // 键盘快捷键：1/2/3 跳三步，? 到帮助。投影时不用找鼠标。
   useEffect(() => {
-    getTargets()
-      .then((r) => {
-        setTargets(r.targets);
-        if (r.targets.length > 0) setTargetId(r.targets[0].target_id);
-      })
-      .catch((e: Error) => setError(e.message));
-    getModels()
-      .then(setModels)
-      .catch((e: Error) => setError(e.message));
-  }, []);
-
-  const run = async () => {
-    const smiles = smilesText
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (smiles.length === 0) {
-      setError("enter at least one SMILES string");
-      return;
-    }
-    pollRef.current?.abort();
-    const controller = new AbortController();
-    pollRef.current = controller;
-    setBusy(true);
-    setError(null);
-    setResult(null);
-    setFocus(null);
-    setSelected(new Set());
-    try {
-      const jobId = await submitScreen(smiles, targetId || null, threshold);
-      setStatus(`job ${jobId} running on ${smiles.length} molecules…`);
-      const job = await waitForJob(jobId, undefined, 700, {
-        signal: controller.signal,
-      });
-      if (job.status === "error") throw new Error(job.error ?? "job failed");
-      setResult(job.result ?? null);
-      setStatus(`job ${jobId} finished in ${job.seconds ?? "?"}s`);
-    } catch (e) {
-      if (controller.signal.aborted) return;   // superseded or unmounted
-      setError((e as Error).message);
-      setStatus("");
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  };
-
-  const rows = useMemo(() => {
-    if (!result) return [];
-    const copy = [...result.rows];
-    const score = (r: ScreenRow) => {
-      switch (sortKey) {
-        case "affinity":
-          return -(r.affinity_kiba_score ?? -Infinity);
-        case "toxicity":
-          return r.toxicity_risk_max ?? Infinity;
-        case "domain":
-          return -(r.applicability_toxicity.nn_tanimoto ?? -1);
-        default:
-          return r.input_index;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      // 在输入框里打字时不抢键。
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "1") go("submit");
+      else if (e.key === "2") go("results");
+      else if (e.key === "3") go("molecule");
+      else if (e.key === "?") go("help");
     };
-    // Out-of-domain rows sink to the bottom under every sort order: ranking a
-    // molecule the model cannot score into first place is the specific failure
-    // this interface exists to prevent.
-    copy.sort((a, b) => {
-      const da = a.applicability_toxicity.in_domain ? 0 : 1;
-      const db = b.applicability_toxicity.in_domain ? 0 : 1;
-      if (da !== db) return da - db;
-      return score(a) - score(b);
-    });
-    return copy;
-  }, [result, sortKey]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  if (!boot.ready) return <BootScreen boot={boot} />;
+
+  // 服务没起来就不画应用：一个画得出来却什么都算不了的界面，比一句清楚的
+  // "连不上，这样做" 更让人困惑。
+  if (!boot.data.health?.ok) {
+    return (
+      <div className="shell">
+        <TopBar
+          page={page}
+          go={go}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          hasBatch={false}
+          hasFocus={false}
+        />
+        <main className="main" id="main">
+          <div className="page">
+            <Empty
+              icon="error"
+              kind="error"
+              title="连不上打分服务"
+              body={`${apiBase} 没有回应。先把后端跑起来：python -m uvicorn app.backend.main:app --port 8000`}
+              action={
+                <button type="button" className="btn primary" onClick={boot.retry}>
+                  <Icon name="refresh" />
+                  再试一次
+                </button>
+              }
+            />
+          </div>
+        </main>
+        <StatusBar boot={boot} page={page} />
+      </div>
+    );
+  }
+
+  const skeleton =
+    page === "submit" ? (
+      <SubmitSkeleton />
+    ) : page === "results" ? (
+      <ResultsSkeleton />
+    ) : page === "molecule" ? (
+      <MoleculeSkeleton />
+    ) : (
+      <PlainSkeleton />
+    );
 
   return (
     <div className="shell">
-      <header>
-        <h1>Dual-objective screening</h1>
-        <p className="muted">
-          Binding affinity and twelve Tox21 endpoints, with the distance from
-          the training distribution reported for every molecule.
-        </p>
-      </header>
+      <a className="skip" href="#main">
+        跳到主内容
+      </a>
+      <TopBar
+        page={page}
+        go={go}
+        prefs={prefs}
+        setPrefs={setPrefs}
+        hasBatch={batch !== null}
+        hasFocus={focus !== null}
+      />
 
-      <section className="controls">
-        <label className="field">
-          <span>Molecules (one SMILES per line)</span>
-          <textarea
-            value={smilesText}
-            onChange={(e) => setSmilesText(e.target.value)}
-            rows={9}
-            spellCheck={false}
-          />
-        </label>
-
-        <div className="side">
-          <label className="field">
-            <span>Target protein ({targets.length} with embeddings)</span>
-            <select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-              <option value="">— toxicity only —</option>
-              {targets.map((t) => (
-                <option key={t.target_id} value={t.target_id}>
-                  {t.target_id}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>
-              Applicability threshold (nearest-neighbour Tanimoto): {threshold.toFixed(2)}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={0.9}
-              step={0.05}
-              value={threshold}
-              onChange={(e) => setThreshold(Number(e.target.value))}
-            />
-          </label>
-
-          <button onClick={run} disabled={busy}>
-            {busy ? "scoring…" : "Screen"}
-          </button>
-          {status && <p className="muted small">{status}</p>}
-          {error && <p className="error">{error}</p>}
+      <main className="main" id="main">
+        <div className="view" data-back={back} key={page}>
+          <ErrorBoundary where={labelOf(page)} onReset={() => go("submit")}>
+            <Suspense fallback={skeleton}>
+              {page === "submit" ? (
+                <SubmitPage
+                  targets={boot.data.targets}
+                  catalogue={boot.data.catalogue}
+                  onDone={() => go("results")}
+                />
+              ) : page === "results" ? (
+                <ResultsPage onOpenMolecule={() => go("molecule")} />
+              ) : page === "molecule" ? (
+                <MoleculePage onBack={() => go("results")} />
+              ) : page === "history" ? (
+                <HistoryPage
+                  catalogue={boot.data.catalogue}
+                  onGoSubmit={() => go("submit")}
+                />
+              ) : page === "models" ? (
+                <ProvenancePage models={boot.data.models} />
+              ) : (
+                <HelpPage />
+              )}
+            </Suspense>
+          </ErrorBoundary>
         </div>
-      </section>
+      </main>
 
-      {models && <ModelBar models={models} />}
+      <StatusBar boot={boot} page={page} />
 
-      {result && (
-        <>
-          <section className="summary">
-            <Stat label="molecules" value={result.n_input} />
-            <Stat label="scored" value={result.n_scored} />
-            <Stat
-              label="in domain"
-              value={`${result.n_in_domain} / ${result.n_scored}`}
-              warn={result.n_in_domain < result.n_scored}
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map((t) => (
+          <div className="toast" data-k={t.kind} key={t.id}>
+            <Icon
+              name={
+                t.kind === "ok"
+                  ? "check"
+                  : t.kind === "warn"
+                    ? "warn"
+                    : t.kind === "error"
+                      ? "error"
+                      : "info"
+              }
             />
-            <Stat
-              label="toxicity scores"
-              value={result.toxicity_primary}
-            />
-            {result.affinity_unit && (
-              <Stat label="affinity unit" value={result.affinity_unit} wide />
-            )}
-          </section>
-
-          <section className="plot-row">
-            <ScatterPlot
-              rows={result.rows}
-              hasAffinity={Boolean(result.target_id)}
-              selected={selected}
-              onSelect={setSelected}
-              onHover={(r) => r && setFocus(r)}
-            />
-            <MoleculeDetail row={focus} endpoints={result.endpoints} />
-          </section>
-
-          <section className="table-wrap">
-            <div className="table-head">
-              <h2>Results</h2>
-              <label className="inline">
-                sort by{" "}
-                <select
-                  value={sortKey}
-                  onChange={(e) => setSortKey(e.target.value as SortKey)}
-                >
-                  <option value="input">input order</option>
-                  <option value="affinity">strongest binding</option>
-                  <option value="toxicity">lowest toxicity risk</option>
-                  <option value="domain">closest to training set</option>
-                </select>
-              </label>
-              {selected.size > 0 && (
-                <span className="muted small">
-                  {selected.size} selected in plot
-                </span>
-              )}
-            </div>
-            <ResultTable
-              rows={rows}
-              hasAffinity={Boolean(result.target_id)}
-              selected={selected}
-              focus={focus}
-              onFocus={setFocus}
-            />
-          </section>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  warn,
-  wide,
-}: {
-  label: string;
-  value: string | number;
-  warn?: boolean;
-  wide?: boolean;
-}) {
-  return (
-    <div className={`stat${wide ? " wide" : ""}${warn ? " warn" : ""}`}>
-      <span className="stat-value">{value}</span>
-      <span className="stat-label">{label}</span>
-    </div>
-  );
-}
-
-function ModelBar({ models }: { models: ModelsResponse }) {
-  return (
-    <section className="modelbar">
-      {models.models.map((m) => (
-        <span key={m.name} className={m.loaded ? "chip ok" : "chip bad"}>
-          {m.name} · {m.task} · {(m.bytes / 1e6).toFixed(1)} MB ·{" "}
-          {m.sha256.slice(0, 8)}
-        </span>
-      ))}
-      <span className={models.calibration.available ? "chip ok" : "chip warn"}>
-        calibration: {models.calibration.available ? "isotonic" : "unavailable"}
-      </span>
-    </section>
-  );
-}
-
-function ResultTable({
-  rows,
-  hasAffinity,
-  selected,
-  focus,
-  onFocus,
-}: {
-  rows: ScreenRow[];
-  hasAffinity: boolean;
-  selected: Set<number>;
-  focus: ScreenRow | null;
-  onFocus: (row: ScreenRow) => void;
-}) {
-  return (
-    <table className="results">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>SMILES</th>
-          {hasAffinity && <th>affinity (KIBA)</th>}
-          <th>tox risk</th>
-          <th>nn Tanimoto</th>
-          <th>applicability</th>
-          <th>QED</th>
-          <th>MW</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => {
-          const ad = row.applicability_toxicity;
-          const classes = [
-            row.error ? "failed" : "",
-            ad.in_domain ? "" : "out-domain",
-            selected.has(row.input_index) ? "selected" : "",
-            focus?.input_index === row.input_index ? "focused" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <tr
-              key={row.input_index}
-              className={classes}
-              onClick={() => onFocus(row)}
+            <span>{t.text}</span>
+            <button
+              type="button"
+              className="x"
+              onClick={() => dismiss(t.id)}
+              aria-label="关掉这条提示"
             >
-              <td className="num">{row.input_index}</td>
-              <td className="smiles-cell">
-                {row.error ? (
-                  <span className="error small">
-                    {row.smiles} — {row.error}
-                  </span>
-                ) : (
-                  row.smiles
-                )}
-              </td>
-              {hasAffinity && (
-                <td className="num">
-                  {row.affinity_kiba_score?.toFixed(2) ?? "—"}
-                </td>
-              )}
-              <td className="num">{row.toxicity_risk_max?.toFixed(3) ?? "—"}</td>
-              <td className="num">{ad.nn_tanimoto?.toFixed(3) ?? "—"}</td>
-              <td className={ad.in_domain ? "ok small" : "warn small"}>
-                {ad.in_domain ? "in domain" : "do not trust"}
-              </td>
-              <td className="num">{row.descriptors.qed?.toFixed(2) ?? "—"}</td>
-              <td className="num">{row.descriptors.mol_weight?.toFixed(0) ?? "—"}</td>
-            </tr>
+              <Icon name="close" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function labelOf(page: PageId): string {
+  return (
+    [...NAV, ...EXTRA].find((n) => n.id === page)?.label ?? "这一页"
+  );
+}
+
+/* ---------------------------------------------------------------- 顶栏 */
+
+function TopBar({
+  page,
+  go,
+  prefs,
+  setPrefs,
+  hasBatch,
+  hasFocus,
+}: {
+  page: PageId;
+  go: (p: PageId) => void;
+  prefs: Prefs;
+  setPrefs: (patch: Partial<Prefs>) => void;
+  hasBatch: boolean;
+  hasFocus: boolean;
+}) {
+  return (
+    <header className="topbar">
+      <a className="brand" href="#main">
+        <Icon name="orbit" />
+        <b>星轨</b>
+        <span>分子筛选</span>
+      </a>
+
+      <nav className="steps" aria-label="主要步骤">
+        {NAV.map((n) => {
+          // 这一步还没有数据可看就标灰：点了只会看到空状态，先说清楚。
+          const locked =
+            (n.id === "results" && !hasBatch) ||
+            (n.id === "molecule" && (!hasBatch || !hasFocus));
+          return (
+            <a
+              key={n.id}
+              href="#main"
+              aria-current={page === n.id ? "page" : undefined}
+              data-locked={locked}
+              title={locked ? "先跑一批分子" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                go(n.id);
+              }}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+            </a>
           );
         })}
-      </tbody>
-    </table>
+      </nav>
+
+      <div className="right">
+        {EXTRA.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            className="icon-btn"
+            aria-pressed={page === n.id}
+            onClick={() => go(n.id)}
+            title={n.label}
+          >
+            <Icon name={n.icon} />
+            <span className="lbl">{n.label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() =>
+            setPrefs({ theme: prefs.theme === "dark" ? "light" : "dark" })
+          }
+          title={prefs.theme === "dark" ? "切到浅色" : "切到深色"}
+          aria-label={prefs.theme === "dark" ? "切到浅色" : "切到深色"}
+        >
+          <Icon name={prefs.theme === "dark" ? "sun" : "moon"} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/* ---------------------------------------------------------------- 底栏 */
+
+function StatusBar({
+  boot,
+  page,
+}: {
+  boot: Boot;
+  page: PageId;
+}) {
+  const health = boot.data.health;
+  const state = health?.ok ? (boot.failed ? "warn" : "ok") : "down";
+  return (
+    <footer className="statusbar">
+      <span className="key" title={health?.ok ? "打分服务在跑" : "连不上打分服务"}>
+        <i className="dot" data-s={state} />
+        {health?.ok ? "服务在跑" : "连不上服务"}
+      </span>
+      {health?.ok ? (
+        <>
+          <span className="key">{String(health.models ?? "—")} 个模型</span>
+          <span className="key">{String(health.targets ?? "—")} 个蛋白</span>
+        </>
+      ) : null}
+      <span className="sp">
+        {page === "results" ? SCALE_NOTE : "按 1 / 2 / 3 换页，? 看说明"}
+      </span>
+    </footer>
+  );
+}
+
+/* ------------------------------------------------------------ 首屏加载 */
+
+/**
+ * 启动屏。
+ *
+ * 进度是**已完成的步数**，不是编出来的百分比 —— 一个假的进度条在卡住的时候
+ * 还在动，那比没有更坏。每一步都有名字，所以出错能看出是哪一步。
+ */
+function BootScreen({ boot }: { boot: Boot }) {
+  const R = 38;
+  const C = 2 * Math.PI * R;
+  const seconds = Math.floor(boot.elapsed / 1000);
+  // 等过几秒才解释，否则热启动的用户会看到一句他用不上的话一闪而过。
+  const slow = boot.elapsed > COLD_HINT_MS;
+  return (
+    <div className="boot">
+      <svg className="ring" viewBox="0 0 84 84" role="img" aria-label="正在启动">
+        <circle className="track" cx="42" cy="42" r={R} />
+        <circle
+          className="fill"
+          cx="42"
+          cy="42"
+          r={R}
+          strokeDasharray={C}
+          strokeDashoffset={C * (1 - boot.progress)}
+        />
+      </svg>
+      <div className="lbl">
+        {slow ? `正在载入模型，已经 ${seconds} 秒` : "正在连上打分服务…"}
+      </div>
+      <div className="steps-list">
+        {boot.steps.map((s) => (
+          <div key={s.id} data-s={s.state}>
+            <i>
+              {s.state === "done"
+                ? "✓"
+                : s.state === "fail"
+                  ? "!"
+                  : s.state === "run"
+                    ? "·"
+                    : "○"}
+            </i>
+            {s.label}
+            {s.detail ? ` — ${s.detail}` : ""}
+          </div>
+        ))}
+      </div>
+      <div style={{ width: 240 }}>
+        <Progress value={boot.progress} label="启动进度" />
+      </div>
+      {slow ? (
+        <p className="boot-why">
+          第一次打开要把 236 MB 的模型读进内存，大约半分钟。
+          之后每次打分都是几秒。
+        </p>
+      ) : null}
+    </div>
   );
 }

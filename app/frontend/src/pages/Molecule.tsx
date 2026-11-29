@@ -1,0 +1,280 @@
+/**
+ * 单体页：一个分子的三维长相、它为什么会黏住、以及 12 个毒性终点。
+ *
+ * 两个三维视图**同屏**。分子图回答"这是什么"，口袋图回答"为什么会黏住" ——
+ * 两个不同的问题，少一个这一页就只答了一半。
+ *
+ * 口袋里那个小分子**不是**你投入的分子，是晶体里本来就有的配体。这句话写死
+ * 在图注里：把参照配体说成"你投入的分子"是这个面板最容易撒的谎。
+ */
+
+import { useEffect, useState } from "react";
+import { ApiError, getMolecule, type MoleculeDetail, type ScreenRow } from "../lib/api";
+import { useStore } from "../lib/store";
+import { trustOf } from "../lib/trust";
+import { Icon } from "../ui/Icon";
+import { Empty, Hint, Mark, Num, Progress, type MarkKind } from "../ui/bits";
+import { MoleculeView, PocketView } from "../ui/Viewer3D";
+
+function markOf(row: ScreenRow): MarkKind {
+  const t = trustOf(row);
+  if (t.failed) return "err";
+  return t.both ? "ok" : "out";
+}
+
+export function MoleculePage({ onBack }: { onBack: () => void }) {
+  const { batch, focus } = useStore();
+  const row = batch?.result.rows.find((r) => r.input_index === focus) ?? null;
+
+  const [detail, setDetail] = useState<MoleculeDetail | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "ready" | "fail">("idle");
+  const [reason, setReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!row || row.error !== null) {
+      setDetail(null);
+      setState("idle");
+      return;
+    }
+    const controller = new AbortController();
+    setState("loading");
+    setDetail(null);
+    setReason(null);
+    getMolecule(row.smiles, { signal: controller.signal })
+      .then((d) => {
+        setDetail(d);
+        setState("ready");
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.kind === "aborted") return;
+        setState("fail");
+        setReason(err instanceof ApiError ? err.advice : "读不到这个分子的细节");
+      });
+    return () => controller.abort();
+  }, [row]);
+
+  if (!batch) {
+    return (
+      <div className="page">
+        <Empty
+          icon="molecule"
+          title="还没有分子可看"
+          body="先去「投入」打一批分，然后在「结果」里点一个点。"
+        />
+      </div>
+    );
+  }
+
+  if (!row) {
+    return (
+      <div className="page">
+        <Empty
+          icon="molecule"
+          title="还没选中哪一个"
+          body="回「结果」点一个点，或者在排名里点一行。"
+          action={
+            <button type="button" className="btn" onClick={onBack}>
+              <Icon name="results" />
+              去结果页选
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (row.error !== null) {
+    return (
+      <div className="page">
+        <Empty
+          icon="error"
+          kind="error"
+          title="这一行没解析成功"
+          body={`${row.error}。换一行看，或者回去把这一行改对。`}
+          action={
+            <button type="button" className="btn" onClick={onBack}>
+              换一个看
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const endpoints = batch.result.endpoints;
+  const values = endpoints.map(
+    (e) => row.toxicity_calibrated[e] ?? row.toxicity_raw[e] ?? null,
+  );
+  // 风险就是这 12 个里最高的那个，所以把它标出来，读者不用自己比一遍。
+  // 显式给泛型：数组元素是 `number | null`，不给的话累加器会被推成同一个
+  // 联合类型，然后拿它当下标。
+  const topIndex = values.reduce<number>(
+    (best, v, i) => (v !== null && v > (values[best] ?? -1) ? i : best),
+    0,
+  );
+
+  const weights =
+    detail && "max_per_atom" in detail.attribution
+      ? detail.attribution.max_per_atom
+      : null;
+
+  return (
+    <div className="page molecule-page">
+      <header>
+        <h1>#{row.input_index + 1}</h1>
+        <span className="sub mono-smiles" title={row.smiles}>
+          {row.smiles}
+        </span>
+        <div className="sp">
+          <Mark kind={markOf(row)} />
+        </div>
+      </header>
+
+      <dl className="facts">
+        <div>
+          <dt>
+            结合
+            <Hint text="模型算出来的 KIBA 分数，不是实验测的。越大越可能黏得住。" />
+          </dt>
+          <dd className="big">
+            <Num value={row.affinity_kiba_score} />
+          </dd>
+          {trustOf(row).affinity === false ? (
+            <Mark kind="out" />
+          ) : trustOf(row).affinity === null ? (
+            <span className="t-caption">没选靶点，没算</span>
+          ) : null}
+        </div>
+        <div>
+          <dt>
+            风险
+            <Hint text="12 个毒性终点里最高的那一个。" />
+          </dt>
+          <dd className="big">
+            <Num value={row.toxicity_risk_max} />
+          </dd>
+          {trustOf(row).toxicity ? null : <Mark kind="out" />}
+        </div>
+        <div>
+          <dt>
+            距离
+            <Hint text="跟训练集里最像的那个分子有多像。越小越不可信。" />
+          </dt>
+          <dd>
+            <Num value={row.applicability_toxicity.nn_tanimoto} />
+          </dd>
+        </div>
+        <div>
+          <dt>分子量</dt>
+          <dd>
+            <Num value={row.descriptors.mol_weight} digits={3} />
+          </dd>
+        </div>
+        <div>
+          <dt>cLogP</dt>
+          <dd>
+            <Num value={row.descriptors.clogp} />
+          </dd>
+        </div>
+        <div>
+          <dt>TPSA</dt>
+          <dd>
+            <Num value={row.descriptors.tpsa} digits={2} />
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mol-grid">
+        <figure className="port">
+          {state === "loading" ? (
+            <div className="orb">
+              <div className="v3-cover">
+                <div className="v3-load">
+                  <Progress value={null} label="正在算三维构象" />
+                  <span>正在算三维构象…</span>
+                </div>
+              </div>
+            </div>
+          ) : state === "fail" ? (
+            <div className="orb">
+              <div className="v3-cover">
+                <Empty
+                  icon="warn"
+                  kind="warn"
+                  title="这个分子的细节没取到"
+                  body={reason ?? undefined}
+                />
+              </div>
+            </div>
+          ) : detail ? (
+            <MoleculeView
+              svg={detail.svg}
+              weights={weights}
+              nAtoms={detail.n_atoms}
+              molblock={detail.molblock}
+            />
+          ) : null}
+          <figcaption>
+            <b>{detail?.molblock ? "投入的分子 · 三维" : "投入的分子 · 平面"}</b>
+            {detail ? `${detail.n_atoms} 个原子。` : ""}
+            {detail?.molblock
+              ? weights
+                ? "球越大 = 遮住这个原子时，12 个毒性终点里变化最大的那个变得越多；颜色只表示元素。"
+                : "没有归因数据，球大小统一，只表示元素。"
+              : "立体形状还没接进来，这张是真实的平面结构。"}
+          </figcaption>
+        </figure>
+
+        <figure className="port">
+          <PocketView />
+          <figcaption>
+            <b>口袋 · 为什么会黏住</b>
+            实验解出的复合物。里面那个小分子是跟着晶体一起解出来的配体，
+            <strong>不是</strong>你投入的这个 —— 对接要几十秒，没放在这条路上。
+          </figcaption>
+        </figure>
+
+        <div className="panel eps-panel">
+          <h2>
+            12 个毒性终点
+            <Hint text="等渗校准后的概率。风险就是其中最高的那个。" />
+          </h2>
+          <div className="eps">
+            {endpoints.map((e, i) => (
+              <div className="ep" key={e} data-top={i === topIndex}>
+                <span title={e}>{e}</span>
+                <div className="track">
+                  <i style={{ "--v": values[i] ?? 0 } as React.CSSProperties} />
+                </div>
+                <b>
+                  <Num value={values[i]} digits={2} />
+                </b>
+              </div>
+            ))}
+          </div>
+          {batch.result.toxicity_primary === "raw" ? (
+            <p className="t-caption" style={{ margin: 0, color: "var(--sem-warn)" }}>
+              这些是未校准的原始分数，只能比大小，不能当概率读。
+            </p>
+          ) : null}
+
+          {detail && Object.keys(detail.structural_alerts).length > 0 ? (
+            <details>
+              <summary>
+                结构警示 {Object.keys(detail.structural_alerts).length} 条
+              </summary>
+              <ul className="alerts">
+                {Object.entries(detail.structural_alerts).map(([name, idx]) => (
+                  <li key={name}>
+                    {name} <span className="t-caption">{idx.length} 处</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+

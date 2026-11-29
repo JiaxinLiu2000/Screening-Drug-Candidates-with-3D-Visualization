@@ -1,0 +1,359 @@
+/* =====================================================================
+   lab-test 配色方案 · palettes.css
+   用法：<link tokens.css> 之后再 <link palettes.css>，在 <html data-palette="journal"> 上切换。
+   每块只重定义原始层（--c-<配色>-*）+ 语义层映射；组件不感知。数值实测见 PALETTES.md。
+   ===================================================================== */
+
+/* The list of palettes, declared so a page can offer a switcher without
+   keeping a second copy that drifts out of step with the blocks below.
+   It is a custom property rather than something read out of `cssRules`
+   because a page opened over `file://` is not allowed to read its own
+   stylesheet rules in Chrome, which silently left the switcher empty.
+   `getComputedStyle` works everywhere. Add a palette below -> add its id
+   here, in display order. Light palettes first, then dark. */
+:root {
+  --palette-list: "vellum journal blueprint letterpress darkroom observatory";
+  --palette-names: "老片纸张|冷白期刊|蓝图|单色铅字|深色暗房|夜间天文台";
+}
+
+/* 老片纸张 Vellum · 浅色 */
+[data-palette="vellum"] {
+  color-scheme: light;
+  --c-vellum-page: #F4EEDF;
+  --c-vellum-surface: #FBF7EC;
+  --c-vellum-sunken: #EAE2CE;
+  --c-vellum-fg: #2B241A;
+  --c-vellum-muted: #625641;
+  --c-vellum-onacc: #FBF7EC;
+  --c-vellum-bsub: #DED3BA;
+  --c-vellum-bstr: #C4B694;
+  --c-vellum-accent: #3B4A6B;
+  --c-vellum-asoft: #E2E3E4;
+  --c-vellum-danger: #8A1C2B;
+  --c-vellum-dbg: #F6DEDC;
+  --c-vellum-warn: #B03A00;
+  --c-vellum-wbg: #FBE4C8;
+  --c-vellum-ok: #2F6A3B;
+  --c-vellum-obg: #DFEBD8;
+  --c-vellum-chart1: #3B5D8F;
+  --c-vellum-chart2: #6A4B8C;
+  --c-vellum-chart3: #5B6E78;
+  --c-vellum-chart4: #1F6F80;
+  --c-vellum-chart5: #8E4A78;
+  --c-vellum-chart6: #7D6E55;
+  --c-vellum-grid: #E3D9C2;
+  --c-vellum-axis: #625641;
+
+  --bg-page: var(--c-vellum-page);
+  --bg-surface: var(--c-vellum-surface);
+  --bg-sunken: var(--c-vellum-sunken);
+  --fg-default: var(--c-vellum-fg);
+  --fg-muted: var(--c-vellum-muted);
+  --fg-on-accent: var(--c-vellum-onacc);
+  --border-subtle: var(--c-vellum-bsub);
+  --border-strong: var(--c-vellum-bstr);
+  --border-focus: var(--c-vellum-accent);
+  --accent: var(--c-vellum-accent);
+  --accent-soft: var(--c-vellum-asoft);
+  --sem-danger: var(--c-vellum-danger);
+  --sem-danger-bg: var(--c-vellum-dbg);
+  --sem-warn: var(--c-vellum-warn);
+  --sem-warn-bg: var(--c-vellum-wbg);
+  --sem-ok: var(--c-vellum-ok);
+  --sem-ok-bg: var(--c-vellum-obg);
+  --chart-1: var(--c-vellum-chart1);
+  --chart-2: var(--c-vellum-chart2);
+  --chart-3: var(--c-vellum-chart3);
+  --chart-4: var(--c-vellum-chart4);
+  --chart-5: var(--c-vellum-chart5);
+  --chart-6: var(--c-vellum-chart6);
+  --chart-grid: var(--c-vellum-grid);
+  --chart-axis: var(--c-vellum-axis);
+  --bg-overlay: rgb(20 19 15 / 0.32);
+  --shadow-color: 14 12 8;
+}
+
+/* 冷白期刊 Journal · 浅色 */
+[data-palette="journal"] {
+  color-scheme: light;
+  --c-journal-page: #FFFFFF;
+  --c-journal-surface: #FFFFFF;
+  --c-journal-sunken: #F3F5F7;
+  --c-journal-fg: #111418;
+  --c-journal-muted: #525A65;
+  --c-journal-onacc: #FFFFFF;
+  --c-journal-bsub: #E3E7EC;
+  --c-journal-bstr: #C5CCD4;
+  --c-journal-accent: #183A6E;
+  --c-journal-asoft: #E5ECF6;
+  --c-journal-danger: #8C2030;
+  --c-journal-dbg: #FDE8E8;
+  --c-journal-warn: #B23C00;
+  --c-journal-wbg: #FFE9CC;
+  --c-journal-ok: #16683A;
+  --c-journal-obg: #E1F3E7;
+  --c-journal-chart1: #2B5C9E;
+  --c-journal-chart2: #6B4FA0;
+  --c-journal-chart3: #4F6B7A;
+  --c-journal-chart4: #17798F;
+  --c-journal-chart5: #9C4F86;
+  --c-journal-chart6: #3F4A8A;
+  --c-journal-grid: #E8ECF0;
+  --c-journal-axis: #525A65;
+
+  --bg-page: var(--c-journal-page);
+  --bg-surface: var(--c-journal-surface);
+  --bg-sunken: var(--c-journal-sunken);
+  --fg-default: var(--c-journal-fg);
+  --fg-muted: var(--c-journal-muted);
+  --fg-on-accent: var(--c-journal-onacc);
+  --border-subtle: var(--c-journal-bsub);
+  --border-strong: var(--c-journal-bstr);
+  --border-focus: var(--c-journal-accent);
+  --accent: var(--c-journal-accent);
+  --accent-soft: var(--c-journal-asoft);
+  --sem-danger: var(--c-journal-danger);
+  --sem-danger-bg: var(--c-journal-dbg);
+  --sem-warn: var(--c-journal-warn);
+  --sem-warn-bg: var(--c-journal-wbg);
+  --sem-ok: var(--c-journal-ok);
+  --sem-ok-bg: var(--c-journal-obg);
+  --chart-1: var(--c-journal-chart1);
+  --chart-2: var(--c-journal-chart2);
+  --chart-3: var(--c-journal-chart3);
+  --chart-4: var(--c-journal-chart4);
+  --chart-5: var(--c-journal-chart5);
+  --chart-6: var(--c-journal-chart6);
+  --chart-grid: var(--c-journal-grid);
+  --chart-axis: var(--c-journal-axis);
+  --bg-overlay: rgb(20 19 15 / 0.32);
+  --shadow-color: 5 6 8;
+}
+
+/* 蓝图 Blueprint · 浅色 */
+[data-palette="blueprint"] {
+  color-scheme: light;
+  --c-blueprint-page: #E9F0F8;
+  --c-blueprint-surface: #F6F9FD;
+  --c-blueprint-sunken: #DCE6F2;
+  --c-blueprint-fg: #0E2340;
+  --c-blueprint-muted: #3E5675;
+  --c-blueprint-onacc: #FFFFFF;
+  --c-blueprint-bsub: #C9D7E8;
+  --c-blueprint-bstr: #9DB3CF;
+  --c-blueprint-accent: #1A4A9A;
+  --c-blueprint-asoft: #D6E2F5;
+  --c-blueprint-danger: #86183A;
+  --c-blueprint-dbg: #F9DDE3;
+  --c-blueprint-warn: #B03A00;
+  --c-blueprint-wbg: #FFE4C7;
+  --c-blueprint-ok: #0F6B4A;
+  --c-blueprint-obg: #D5EEE3;
+  --c-blueprint-chart1: #1A4A9A;
+  --c-blueprint-chart2: #5A4A96;
+  --c-blueprint-chart3: #0E6E86;
+  --c-blueprint-chart4: #4A607C;
+  --c-blueprint-chart5: #8A4483;
+  --c-blueprint-chart6: #2F84A8;
+  --c-blueprint-grid: #D3E0EF;
+  --c-blueprint-axis: #3E5675;
+
+  --bg-page: var(--c-blueprint-page);
+  --bg-surface: var(--c-blueprint-surface);
+  --bg-sunken: var(--c-blueprint-sunken);
+  --fg-default: var(--c-blueprint-fg);
+  --fg-muted: var(--c-blueprint-muted);
+  --fg-on-accent: var(--c-blueprint-onacc);
+  --border-subtle: var(--c-blueprint-bsub);
+  --border-strong: var(--c-blueprint-bstr);
+  --border-focus: var(--c-blueprint-accent);
+  --accent: var(--c-blueprint-accent);
+  --accent-soft: var(--c-blueprint-asoft);
+  --sem-danger: var(--c-blueprint-danger);
+  --sem-danger-bg: var(--c-blueprint-dbg);
+  --sem-warn: var(--c-blueprint-warn);
+  --sem-warn-bg: var(--c-blueprint-wbg);
+  --sem-ok: var(--c-blueprint-ok);
+  --sem-ok-bg: var(--c-blueprint-obg);
+  --chart-1: var(--c-blueprint-chart1);
+  --chart-2: var(--c-blueprint-chart2);
+  --chart-3: var(--c-blueprint-chart3);
+  --chart-4: var(--c-blueprint-chart4);
+  --chart-5: var(--c-blueprint-chart5);
+  --chart-6: var(--c-blueprint-chart6);
+  --chart-grid: var(--c-blueprint-grid);
+  --chart-axis: var(--c-blueprint-axis);
+  --bg-overlay: rgb(20 19 15 / 0.32);
+  --shadow-color: 4 11 21;
+}
+
+/* 单色铅字 Letterpress · 浅色 */
+[data-palette="letterpress"] {
+  color-scheme: light;
+  --c-letterpress-page: #F7F7F5;
+  --c-letterpress-surface: #FFFFFF;
+  --c-letterpress-sunken: #ECECEA;
+  --c-letterpress-fg: #0A0A0A;
+  --c-letterpress-muted: #555555;
+  --c-letterpress-onacc: #FFFFFF;
+  --c-letterpress-bsub: #DCDCDA;
+  --c-letterpress-bstr: #AFAFAD;
+  --c-letterpress-accent: #111111;
+  --c-letterpress-asoft: #E6E6E4;
+  --c-letterpress-danger: #8E1A22;
+  --c-letterpress-dbg: #FBE3E3;
+  --c-letterpress-warn: #B23C00;
+  --c-letterpress-wbg: #FFE9CF;
+  --c-letterpress-ok: #1D6B34;
+  --c-letterpress-obg: #E0F0E3;
+  --c-letterpress-chart1: #1A1A1A;
+  --c-letterpress-chart2: #4D4D4D;
+  --c-letterpress-chart3: #2C4A7A;
+  --c-letterpress-chart4: #6E6E6E;
+  --c-letterpress-chart5: #5B3F86;
+  --c-letterpress-chart6: #8A8A8A;
+  --c-letterpress-grid: #E4E4E2;
+  --c-letterpress-axis: #555555;
+
+  --bg-page: var(--c-letterpress-page);
+  --bg-surface: var(--c-letterpress-surface);
+  --bg-sunken: var(--c-letterpress-sunken);
+  --fg-default: var(--c-letterpress-fg);
+  --fg-muted: var(--c-letterpress-muted);
+  --fg-on-accent: var(--c-letterpress-onacc);
+  --border-subtle: var(--c-letterpress-bsub);
+  --border-strong: var(--c-letterpress-bstr);
+  --border-focus: var(--c-letterpress-accent);
+  --accent: var(--c-letterpress-accent);
+  --accent-soft: var(--c-letterpress-asoft);
+  --sem-danger: var(--c-letterpress-danger);
+  --sem-danger-bg: var(--c-letterpress-dbg);
+  --sem-warn: var(--c-letterpress-warn);
+  --sem-warn-bg: var(--c-letterpress-wbg);
+  --sem-ok: var(--c-letterpress-ok);
+  --sem-ok-bg: var(--c-letterpress-obg);
+  --chart-1: var(--c-letterpress-chart1);
+  --chart-2: var(--c-letterpress-chart2);
+  --chart-3: var(--c-letterpress-chart3);
+  --chart-4: var(--c-letterpress-chart4);
+  --chart-5: var(--c-letterpress-chart5);
+  --chart-6: var(--c-letterpress-chart6);
+  --chart-grid: var(--c-letterpress-grid);
+  --chart-axis: var(--c-letterpress-axis);
+  --bg-overlay: rgb(20 19 15 / 0.32);
+  --shadow-color: 3 3 3;
+}
+
+/* 深色暗房 Darkroom · 深色 */
+[data-palette="darkroom"] {
+  color-scheme: dark;
+  --c-darkroom-page: #12110F;
+  --c-darkroom-surface: #1C1A17;
+  --c-darkroom-sunken: #0C0B0A;
+  --c-darkroom-fg: #EDE6D8;
+  --c-darkroom-muted: #A69D8C;
+  --c-darkroom-onacc: #12110F;
+  --c-darkroom-bsub: #2E2B26;
+  --c-darkroom-bstr: #4A453D;
+  --c-darkroom-accent: #B9C4D6;
+  --c-darkroom-asoft: #262B33;
+  --c-darkroom-danger: #F26D6D;
+  --c-darkroom-dbg: #3A1717;
+  --c-darkroom-warn: #FFA51F;
+  --c-darkroom-wbg: #3A2508;
+  --c-darkroom-ok: #5FC98A;
+  --c-darkroom-obg: #132D1E;
+  --c-darkroom-chart1: #7FA8E6;
+  --c-darkroom-chart2: #B49CE8;
+  --c-darkroom-chart3: #9FB6C2;
+  --c-darkroom-chart4: #5FC6DE;
+  --c-darkroom-chart5: #E39BCB;
+  --c-darkroom-chart6: #8D96B8;
+  --c-darkroom-grid: #2A2723;
+  --c-darkroom-axis: #A69D8C;
+
+  --bg-page: var(--c-darkroom-page);
+  --bg-surface: var(--c-darkroom-surface);
+  --bg-sunken: var(--c-darkroom-sunken);
+  --fg-default: var(--c-darkroom-fg);
+  --fg-muted: var(--c-darkroom-muted);
+  --fg-on-accent: var(--c-darkroom-onacc);
+  --border-subtle: var(--c-darkroom-bsub);
+  --border-strong: var(--c-darkroom-bstr);
+  --border-focus: var(--c-darkroom-accent);
+  --accent: var(--c-darkroom-accent);
+  --accent-soft: var(--c-darkroom-asoft);
+  --sem-danger: var(--c-darkroom-danger);
+  --sem-danger-bg: var(--c-darkroom-dbg);
+  --sem-warn: var(--c-darkroom-warn);
+  --sem-warn-bg: var(--c-darkroom-wbg);
+  --sem-ok: var(--c-darkroom-ok);
+  --sem-ok-bg: var(--c-darkroom-obg);
+  --chart-1: var(--c-darkroom-chart1);
+  --chart-2: var(--c-darkroom-chart2);
+  --chart-3: var(--c-darkroom-chart3);
+  --chart-4: var(--c-darkroom-chart4);
+  --chart-5: var(--c-darkroom-chart5);
+  --chart-6: var(--c-darkroom-chart6);
+  --chart-grid: var(--c-darkroom-grid);
+  --chart-axis: var(--c-darkroom-axis);
+  --bg-overlay: rgb(0 0 0 / 0.55);
+  --shadow-color: 0 0 0;
+}
+
+/* 夜间天文台 Observatory · 深色 */
+[data-palette="observatory"] {
+  color-scheme: dark;
+  --c-observatory-page: #0A1020;
+  --c-observatory-surface: #111A2E;
+  --c-observatory-sunken: #070B16;
+  --c-observatory-fg: #E4EAF5;
+  --c-observatory-muted: #97A3BA;
+  --c-observatory-onacc: #0A1020;
+  --c-observatory-bsub: #1E2A44;
+  --c-observatory-bstr: #33425F;
+  --c-observatory-accent: #82A8F5;
+  --c-observatory-asoft: #1A2A4D;
+  --c-observatory-danger: #FF7A85;
+  --c-observatory-dbg: #3B1520;
+  --c-observatory-warn: #FFB224;
+  --c-observatory-wbg: #3A2808;
+  --c-observatory-ok: #4FD69A;
+  --c-observatory-obg: #0F2E22;
+  --c-observatory-chart1: #6E9BF0;
+  --c-observatory-chart2: #B79AF2;
+  --c-observatory-chart3: #5AC8E0;
+  --c-observatory-chart4: #9AA9C7;
+  --c-observatory-chart5: #E896D2;
+  --c-observatory-chart6: #4F6FB8;
+  --c-observatory-grid: #1C2740;
+  --c-observatory-axis: #97A3BA;
+
+  --bg-page: var(--c-observatory-page);
+  --bg-surface: var(--c-observatory-surface);
+  --bg-sunken: var(--c-observatory-sunken);
+  --fg-default: var(--c-observatory-fg);
+  --fg-muted: var(--c-observatory-muted);
+  --fg-on-accent: var(--c-observatory-onacc);
+  --border-subtle: var(--c-observatory-bsub);
+  --border-strong: var(--c-observatory-bstr);
+  --border-focus: var(--c-observatory-accent);
+  --accent: var(--c-observatory-accent);
+  --accent-soft: var(--c-observatory-asoft);
+  --sem-danger: var(--c-observatory-danger);
+  --sem-danger-bg: var(--c-observatory-dbg);
+  --sem-warn: var(--c-observatory-warn);
+  --sem-warn-bg: var(--c-observatory-wbg);
+  --sem-ok: var(--c-observatory-ok);
+  --sem-ok-bg: var(--c-observatory-obg);
+  --chart-1: var(--c-observatory-chart1);
+  --chart-2: var(--c-observatory-chart2);
+  --chart-3: var(--c-observatory-chart3);
+  --chart-4: var(--c-observatory-chart4);
+  --chart-5: var(--c-observatory-chart5);
+  --chart-6: var(--c-observatory-chart6);
+  --chart-grid: var(--c-observatory-grid);
+  --chart-axis: var(--c-observatory-axis);
+  --bg-overlay: rgb(0 0 0 / 0.55);
+  --shadow-color: 0 0 0;
+}

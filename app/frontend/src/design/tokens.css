@@ -1,0 +1,266 @@
+/* =====================================================================
+   设计令牌  ·  tokens.css
+   组件只准用语义层变量（第 2 节起）。原始层 --c-* 只在本文件里出现。
+
+   与 docs/frontend/tokens.css 的两点差异，都是上线才需要的：
+
+   1. 字体自托管，不走 Google Fonts。原稿用 @import 拉 fonts.googleapis.com，
+      那会让首屏多两个跨源往返、阻塞渲染，还要求 CSP 放行两个外部域。
+      Outfit 是可变字体，拉丁子集 32 KB，整套 47 KB，不值得为它开一个口子。
+      中日韩字形走系统栈：自托管一套中文字体是 2–8 MB，比整个应用还大。
+   2. 不引 Newsreader / IBM Plex。星轨方向只用 Outfit 一个字族，
+      数字靠 font-variant-numeric: tabular-nums 对齐，不需要第二个等宽字族。
+   ===================================================================== */
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/outfit-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------------------------------------------------------------------
+   1. 原始层 —— 只说"是什么颜色"，不说"用来干什么"
+   --------------------------------------------------------------------- */
+:root {
+  --c-paper-0: #ffffff;
+  --c-paper-50: #faf8f4;
+  --c-paper-100: #f2efe8;
+  --c-paper-200: #e4dfd4;
+  --c-paper-300: #cfc8ba;
+  --c-ink-500: #a39e93;
+  --c-ink-600: #5e5a52;
+  --c-ink-700: #3a3731;
+  --c-ink-800: #2a2823;
+  --c-ink-850: #1e1d19;
+  --c-ink-900: #1a1916;
+  --c-ink-950: #14130f;
+  --c-ink-50: #edeae3;
+
+  --c-blue-300: #8db4f0;
+  --c-blue-700: #1f4e8c;
+  --c-blue-100: #e6edf7;
+  --c-blue-900: #18263a;
+
+  /* 保留色原料 —— 只能被 --sem-* 引用 */
+  --c-red-300: #ff7b6e;
+  --c-red-700: #b42318;
+  --c-red-50: #fce9e6;
+  --c-red-950: #3a1a16;
+  --c-amber-300: #f2a93b;
+  --c-amber-700: #a3540a;
+  --c-amber-50: #fbeedc;
+  --c-amber-950: #33260f;
+  --c-green-300: #5cc98a;
+  --c-green-700: #1e7a43;
+  --c-green-50: #e3f2e8;
+  --c-green-950: #13301f;
+
+  /* 图表原料 —— 刻意避开红/琥珀/绿色相，免得和保留语义色撞 */
+  --c-cobalt-600: #2b5c9e;
+  --c-cobalt-300: #7fa8e6;
+  --c-violet-600: #6b4fa0;
+  --c-violet-300: #b49ce8;
+  --c-slate-600: #4f6b7a;
+  --c-slate-300: #9fb6c2;
+  --c-cyan-600: #17798f;
+  --c-cyan-300: #5fc6de;
+  --c-plum-600: #9c4f86;
+  --c-plum-300: #e39bcb;
+  --c-sand-600: #7a6a4c;
+  --c-sand-300: #cdbe9c;
+}
+
+/* ---------------------------------------------------------------------
+   2. 语义层 · 浅色（默认）
+   --------------------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-page: var(--c-paper-50);
+  --bg-surface: var(--c-paper-0);
+  --bg-sunken: var(--c-paper-100);
+  --bg-overlay: rgb(20 19 15 / 0.32);
+
+  --fg-default: var(--c-ink-900);
+  --fg-muted: var(--c-ink-600);
+  --fg-on-accent: var(--c-paper-0);
+
+  --border-subtle: var(--c-paper-200);
+  --border-strong: var(--c-paper-300);
+  --border-focus: var(--c-blue-700);
+
+  --accent: var(--c-blue-700);
+  --accent-soft: var(--c-blue-100);
+
+  /* 三个保留语义色。禁止用于装饰、品牌、图表系列。 */
+  --sem-danger: var(--c-red-700);
+  --sem-danger-bg: var(--c-red-50);
+  --sem-warn: var(--c-amber-700);
+  --sem-warn-bg: var(--c-amber-50);
+  --sem-ok: var(--c-green-700);
+  --sem-ok-bg: var(--c-green-50);
+
+  --chart-1: var(--c-cobalt-600);
+  --chart-2: var(--c-violet-600);
+  --chart-3: var(--c-slate-600);
+  --chart-4: var(--c-cyan-600);
+  --chart-5: var(--c-plum-600);
+  --chart-6: var(--c-sand-600);
+  --chart-grid: var(--c-paper-200);
+  --chart-axis: var(--c-ink-600);
+
+  --shadow-color: 30 25 15;
+}
+
+/* 语义层 · 深色 */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page: var(--c-ink-950);
+  --bg-surface: var(--c-ink-850);
+  --bg-sunken: var(--c-ink-900);
+  --bg-overlay: rgb(0 0 0 / 0.55);
+
+  --fg-default: var(--c-ink-50);
+  --fg-muted: var(--c-ink-500);
+  --fg-on-accent: var(--c-ink-950);
+
+  --border-subtle: var(--c-ink-800);
+  --border-strong: var(--c-ink-700);
+  --border-focus: var(--c-blue-300);
+
+  --accent: var(--c-blue-300);
+  --accent-soft: var(--c-blue-900);
+
+  --sem-danger: var(--c-red-300);
+  --sem-danger-bg: var(--c-red-950);
+  --sem-warn: var(--c-amber-300);
+  --sem-warn-bg: var(--c-amber-950);
+  --sem-ok: var(--c-green-300);
+  --sem-ok-bg: var(--c-green-950);
+
+  --chart-1: var(--c-cobalt-300);
+  --chart-2: var(--c-violet-300);
+  --chart-3: var(--c-slate-300);
+  --chart-4: var(--c-cyan-300);
+  --chart-5: var(--c-plum-300);
+  --chart-6: var(--c-sand-300);
+  --chart-grid: var(--c-ink-800);
+  --chart-axis: var(--c-ink-500);
+
+  --shadow-color: 0 0 0;
+}
+
+/* ---------------------------------------------------------------------
+   3. 文字
+   --------------------------------------------------------------------- */
+:root {
+  --font-body: "Outfit", system-ui, "PingFang SC", "Microsoft YaHei",
+    "Noto Sans SC", sans-serif;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.563rem;
+  --fs-2xl: 1.953rem;
+  --fs-3xl: 2.441rem;
+  --fs-4xl: 3.815rem;
+
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.55;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  --ls-tight: -0.02em;
+  --ls-normal: 0;
+  --ls-caps: 0.08em;
+}
+
+/* ---------------------------------------------------------------------
+   4. 间距 / 圆角 / 边框 / 阴影 / 层级
+   --------------------------------------------------------------------- */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  --border-w-hair: 1px;
+  --border-w-thick: 2px;
+  --border-w-flag: 4px;
+
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+  --shadow-md: 0 4px 12px rgb(var(--shadow-color) / 0.1),
+    0 1px 3px rgb(var(--shadow-color) / 0.08);
+  --shadow-lg: 0 16px 40px rgb(var(--shadow-color) / 0.16),
+    0 2px 6px rgb(var(--shadow-color) / 0.08);
+
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-panel: 20;
+  --z-popover: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* ---------------------------------------------------------------------
+   5. 动效
+   --------------------------------------------------------------------- */
+:root {
+  --dur-instant: 80ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-view: 420ms;
+  --dur-slow: 640ms;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --shift-sm: 4px;
+  --shift-md: 12px;
+  --shift-lg: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 1ms;
+    --dur-view: 120ms;
+    --dur-slow: 1ms;
+    --shift-sm: 0px;
+    --shift-md: 0px;
+    --shift-lg: 0px;
+  }
+}

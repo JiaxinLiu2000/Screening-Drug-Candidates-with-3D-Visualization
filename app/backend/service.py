@@ -336,6 +336,7 @@ def molecule_detail(smiles: str) -> dict:
         "smiles": Chem.MolToSmiles(mol),
         "n_atoms": mol.GetNumAtoms(),
         "svg": _svg(mol),
+        "molblock": _conformer(mol),
         "structural_alerts": _alerts(smiles),
     }
 
@@ -382,6 +383,54 @@ def _svg(mol) -> str:
     rdMolDraw2D.PrepareAndDrawMolecule(drawer, mol)
     drawer.FinishDrawing()
     return drawer.GetDrawingText()
+
+
+def _conformer(mol) -> str | None:
+    """A 3D conformer of the queried molecule, as an SDF block.
+
+    The interface shows the submitted molecule and the reference pocket side by
+    side, because "what is this" and "why does it stick" are different
+    questions. Without coordinates the first panel cannot be drawn: 3Dmol does
+    not generate conformers, so a SMILES string handed to it yields atoms all
+    sitting at the origin -- a blank panel that reads as a failed load.
+
+    This is a *generated* conformer, not a docked pose. It says what shape the
+    molecule takes on its own, not how it sits in the pocket; docking runs
+    offline and takes tens of seconds per molecule. The caption in the
+    interface says so, because a 3D molecule drawn next to a 3D pocket is the
+    easiest place in this product to imply a docking result that does not
+    exist.
+
+    Returns None rather than raising when embedding fails. ETKDG does not
+    converge for every input -- macrocycles and heavily constrained cages are
+    the usual failures -- and a molecule whose shape cannot be computed still
+    has valid scores, a valid 2D depiction and valid attribution. The interface
+    shows a named empty state for exactly this case.
+
+    The seed is fixed so two requests for the same molecule return the same
+    shape; a conformer that silently changed between page loads would make the
+    reader doubt the numbers printed next to it.
+    """
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    # Hydrogens are added for the embedding (ETKDG needs them to place heavy
+    # atoms correctly) and removed afterwards, because the interface draws
+    # heavy atoms only -- 35 heavy atoms plus 40 hydrogens is a hairball at
+    # the size this panel gets.
+    target = Chem.AddHs(Chem.Mol(mol))
+    params = AllChem.ETKDGv3()
+    params.randomSeed = 0xF00D
+    if AllChem.EmbedMolecule(target, params) != 0:
+        return None
+    try:
+        # Best-effort relaxation: a converged force field makes bond lengths
+        # look right. Failing to converge is not a reason to withhold the
+        # shape, so the result is used either way.
+        AllChem.MMFFOptimizeMolecule(target, maxIters=400)
+    except Exception:
+        pass
+    return Chem.MolToMolBlock(Chem.RemoveHs(target))
 
 
 def _alerts(smiles: str) -> dict:

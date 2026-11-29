@@ -29,9 +29,15 @@ abstaining at random (0.3983). Abstaining on the molecules furthest from the
 training set scored 0.4904, the best of the four signals tested.
 
 So the interface sorts out-of-domain rows to the bottom under every sort order,
-strikes their SMILES through, and draws them as hollow rings in the scatter
-plot. An interface that put this in a tooltip would eventually present a
-confidently wrong answer as an ordinary one.
+marks them with a dashed ring wherever they appear, and says in the heading how
+many of the batch carry a number worth reading. An interface that put this in a
+tooltip would eventually present a confidently wrong answer as an ordinary one.
+
+Toxicity and binding are judged separately, because they are different models
+with different training sets: a molecule can resemble one and not the other.
+`n_in_domain` in the response counts toxicity only (`service.py:255`), so the
+interface derives its own tally rather than reusing it — see
+`app/frontend/src/lib/trust.ts`.
 
 ## Setup
 
@@ -57,8 +63,20 @@ npm install
 npm run dev                            # http://localhost:5173
 ```
 
+**Port 5173 is not optional.** It is the only non-backend origin in
+`allow_origins` (`app/backend/main.py:49`), so a frontend served anywhere else
+is blocked by CORS. The symptom is the interface reporting "连不上打分服务"
+while `curl` to the same API succeeds. `npm run preview` uses 5173 for the same
+reason.
+
 `VITE_API_BASE` overrides the API origin; it defaults to
-`http://127.0.0.1:8000`.
+`http://127.0.0.1:8000`. Only `http:` and `https:` are accepted, and anything
+else falls back to the default.
+
+The interface has its own notes — the six pages, the layout rules, the chunk
+split and the accessibility surface — in
+[`app/frontend/README.md`](frontend/README.md), and its security posture in
+[`app/frontend/SECURITY.md`](frontend/SECURITY.md).
 
 ### What a fresh clone has and does not have
 
@@ -84,7 +102,7 @@ scores as if they were calibrated probabilities. Run
 | GET | `/api/models` | registry, sha256 per model, calibration status |
 | POST | `/api/screen` | submit a batch, returns `job_id` |
 | GET | `/api/screen/{job_id}` | poll; `status` is `running`, `done` or `error` |
-| GET | `/api/molecule?smiles=` | 2D SVG, atom attribution, nearest neighbour |
+| GET | `/api/molecule?smiles=` | 2D SVG, 3D conformer, atom attribution, nearest neighbour |
 | GET | `/api/structures` | co-crystal structures available for the 3D view |
 
 Jobs are held in a dictionary and are lost when the server restarts; the 404
