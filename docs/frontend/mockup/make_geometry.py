@@ -282,6 +282,9 @@ def main() -> None:
                       for a in ligand],
             "bonds": infer_bonds(ligand),
         },
+        # The target grid needs the protein list, and file:// forbids fetching
+        # fixture.json, so it rides along in the one script the page loads.
+        "catalogue": fixture["catalogue"],
     }
     blob = json.dumps(payload, indent=1)
     OUT.write_text(blob, encoding="utf-8")

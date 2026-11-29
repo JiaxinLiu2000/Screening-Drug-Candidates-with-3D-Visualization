@@ -164,8 +164,8 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     '<button class="go">▸ 抽 50 个来跑</button>' +
     '<div class="legend"><span><i class="dot full"></i>够抽满 50 个</span><span><i class="dot"></i>实测太少，会补足</span></div></div>' +
     '<div class="list"><div class="h"><span>靶点</span><span style="text-align:right">实测</span><span></span></div>' +
-    M.targets.map(function (t, i) {
-      return '<div class="it' + (i === 0 ? " sel" : "") + '"><span class="nm">' + t.name + '</span><span class="n">' + t.n + ' 条</span><i class="dot' + (t.full ? " full" : "") + '"></i></div>';
+    M.listedTargets(12).rows.map(function (t, i) {
+      return '<div class="it' + (t.acc === M.batch.targetAcc ? " sel" : "") + '"><span class="nm">' + t.name + '</span><span class="n">' + t.n + ' 条</span><i class="dot' + (t.full ? " full" : "") + '"></i></div>';
     }).join("") + '<div class="more">⋯ 共 ' + M.targetTotal + " 个，按实测数排序</div></div></main></div>";
 
   var results = '<div class="' + P + '">' + top("results") + '<main class="body res">' +

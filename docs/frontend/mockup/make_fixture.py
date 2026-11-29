@@ -35,6 +35,7 @@ TARGET = "P00533"          # EGFR; 109 measured pairs in the cold-drug test fold
 N_MEASURED = 50
 SEED = 0
 OUT = pathlib.Path(__file__).with_name("fixture.json")
+CATALOGUE = pathlib.Path("data/processed/kiba_target_catalogue.json")
 
 # The fold to sample from. Cold drug, not random: the random split divides
 # *pairs*, so all 2030 of its molecules appear in the training fold and
@@ -138,6 +139,17 @@ def main() -> None:
          and str(m.get("name", "")).startswith("affinity")),
         None)
 
+    # The target grid is the first thing the reader sees, so it must be a real
+    # list rather than three names and a row of grey tiles. The catalogue is
+    # built from the same split CSV the model was scored on, so the count a
+    # tile shows is the count a sampler could draw from.
+    catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    if catalogue["split"] != f"{SPLIT}:test":
+        raise SystemExit(
+            f"catalogue covers {catalogue['split']} but the fixture samples "
+            f"{SPLIT}:test; rebuild it with src/46_target_catalogue.py"
+        )
+
     fixture = {
         "generated_by": "docs/frontend/mockup/make_fixture.py",
         "api_health": health,
@@ -148,8 +160,9 @@ def main() -> None:
         "n_requested": N_MEASURED,
         "sample_meta": meta,
         "screen": state,
+        "catalogue": catalogue,
     }
-    OUT.write_text(json.dumps(fixture, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(fixture, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
 
 

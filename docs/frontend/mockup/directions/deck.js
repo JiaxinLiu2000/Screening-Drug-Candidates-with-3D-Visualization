@@ -167,9 +167,9 @@ window.DIRECTIONS = window.DIRECTIONS || [];
 
   var submit = '<div class="' + P + '"><div class="sub"><div class="hero"><div><h1>挑一个蛋白</h1><p class="muted">分子我们来抽，都是真实存在的分子。</p></div>' +
     '<button class="go">抽 50 个来跑 →</button></div><div class="fan">' +
-    M.targets.map(function (t, i) {
-      return '<div class="card tc' + (i === 0 ? " sel" : "") + '"><i class="dot' + (t.full ? " full" : "") + '"></i><span class="nm">' + t.name + '</span><span class="n">' + t.n + "<small>条实测</small></span></div>";
-    }).join("") + '<div class="card tc rest"><div><b>+' + (M.targetTotal - M.targets.length) + "</b>翻看其余靶点<br>● 够抽满　○ 实测少</div></div></div></div>" + dock("submit") + "</div>";
+    M.listedTargets(7).rows.map(function (t, i) {
+      return '<div class="card tc' + (t.acc === M.batch.targetAcc ? " sel" : "") + '"><i class="dot' + (t.full ? " full" : "") + '"></i><span class="nm">' + t.name + '</span><span class="n">' + t.n + "<small>条实测</small></span></div>";
+    }).join("") + '<div class="card tc rest t-rest"><div><b>+' + M.listedTargets(7).rest + "</b>翻看其余靶点<br>● 够抽满　○ 实测少</div></div></div></div>" + dock("submit") + "</div>";
 
   var results = '<div class="' + P + '"><div class="res"><div class="lcol">' +
     '<div class="card stat"><div class="big">' + M.batch.trusted + "<span> / " + M.batch.total + '</span></div><div class="lb">' + EYE + "可信，其余遮住别看</div></div>" +

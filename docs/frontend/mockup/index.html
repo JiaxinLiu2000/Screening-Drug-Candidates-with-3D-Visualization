@@ -284,11 +284,85 @@ body {
     }
     wireScenes();
     wireReveal();
+
+    /* Fit first, then trim, then fit again.
+
+       Trimming measures the page against the frame, so it has to measure the
+       page at the scale it will actually be drawn at. Running it before the
+       first fit measured the new page under the *previous* page's scale: at
+       folio/1440 the protein list came out 24px past the frame and the trim
+       loop saw nothing to do, because under the old scale nothing overflowed.
+       Trimming is idempotent and the second fit only changes a transform, so
+       the extra pass is cheap. */
+    fit();
     trimRows();
     auditScale();
-    // The page just rendered may be a different height, so the fit has to be
-    // recomputed before the reader sees it.
     fit();
+    if (window.SHELL) window.SHELL.renders++;
+
+    /* One more pass after layout settles: the first measurement of a freshly
+       inserted page can precede its final layout. Late webfonts are handled by
+       the `loadingdone` listener below, not here -- gating on
+       `fonts.status !== "loaded"` skipped exactly the case that needed it,
+       because each direction brings its own faces and the status had already
+       flipped to "loaded" for the previous one. folio sets its protein names
+       in Instrument Serif at --fs-3xl, so when that face arrived late the list
+       grew and pushed its "N more" note 24px below the frame. */
+    requestAnimationFrame(function () {
+      if (frame.firstElementChild !== page) return;      // navigated away
+      trimRows();
+      fit();
+    });
+  }
+
+  /* Every direction loads its own display face. When one arrives after its
+     page was measured, the lines grow and the page can outrun its frame, so
+     re-measure on each completed load rather than once at startup. */
+  if (document.fonts) {
+    document.fonts.addEventListener("loadingdone", function () {
+      trimRows();
+      fit();
+    });
+  }
+
+  /* A seam for the audit. The layout guards (trim, fit, overflow) are the part
+     of this shell most likely to be wrong, and checking them from the outside
+     by screenshot cannot distinguish "the guard ran and was right" from "the
+     guard never ran". Exposed deliberately, not left over from debugging. */
+  window.SHELL = {
+    trim: trimRows,
+    fit: fit,
+    overflows: function () { return overflows(frame.firstElementChild); },
+    renders: 0,
+  };
+
+  /* The frame itself changes size after a page is trimmed for it.
+
+     Switching direction rewrites the top bar (a longer name wraps its controls
+     onto another line), which moves `--shell-bar-h` and therefore the bottom
+     of the frame. The page had already been trimmed against the old frame, so
+     content that fitted a moment ago was suddenly 24px past the edge -- folio's
+     protein list did this at 1440 on every visit, and several fixes aimed at
+     the trim logic changed nothing, because the trim logic was right and the
+     frame moved underneath it.
+
+     Diagnosed through window.SHELL: at probe time `overflows()` already
+     returned true and a single call to `trim()` fixed it, which clears the
+     guard itself and points at when it ran.
+
+     Watching the frame covers every cause at once -- bar rewrap, window
+     resize, width switch -- instead of one listener per cause. */
+  if (window.ResizeObserver) {
+    var settling = false;
+    new ResizeObserver(function () {
+      if (settling) return;
+      settling = true;
+      requestAnimationFrame(function () {
+        settling = false;
+        trimRows();
+        fit();
+      });
+    }).observe(frame);
   }
 
   /* Drop list rows until the page fits its own frame, and keep the "N more"
@@ -317,6 +391,30 @@ body {
         var victim = lastTrimmable(list, isControl);
         if (!victim) break;
         victim.remove();
+      }
+    }
+
+    /* The protein grid is trimmed the same way. It used to hold three names
+       and a written-down "226 more"; now it holds a slice of the real 229, so
+       how many fit depends on the direction and the width and cannot be a
+       constant. `.tiles` scrolls instead, so it is left alone.
+
+       The selected protein is never dropped. Sorted by measured count the
+       batch's own target sits tenth, so trimming from the end took away the
+       one tile the header names: the page read "EGFR" above a list of six
+       other proteins with nothing selected. */
+    var grids = page.querySelectorAll(".tl, .tg, .fan, .list");
+    for (var g = 0; g < grids.length; g++) {
+      var grid = grids[g];
+      var tguard = 0;
+      while (overflows(page) && tguard++ < 240) {
+        var tiles = grid.children;
+        if (tiles.length <= 2) break;
+        var cut = null;
+        for (var k = tiles.length - 1; k >= 0; k--)
+          if (!/\b(sel|on|cur)\b/.test(tiles[k].className)) { cut = tiles[k]; break; }
+        if (!cut) break;
+        cut.remove();
       }
     }
     writeRest(page);
@@ -379,8 +477,25 @@ body {
       var el = kids[i];
       if (el.ownerSVGElement) continue;                 // clipped by its viewBox
       if (el.tagName === "I" && el.closest(".orbit")) continue;
+      if (clipped(el)) continue;                        // inside a scroll region
       var q = el.getBoundingClientRect();
       if (q.width > 0 && q.bottom > fr.bottom + 2) return true;
+    }
+    return false;
+  }
+
+  /* True when a scrollable ancestor inside the page clips this element.
+
+     The protein grid scrolls -- 229 tiles cannot fit a fixed page -- and its
+     off-screen tiles keep rects far below the frame. Without this, overflows()
+     was permanently true on the console submit page, so every render and every
+     ResizeObserver tick ran the trim loop to its guard limit against a
+     condition it could never clear, stripping the ranking down to its
+     two-row floor to fix something that was never visible. */
+  function clipped(el) {
+    for (var p = el.parentElement; p && p !== frame; p = p.parentElement) {
+      var ov = getComputedStyle(p).overflowY;
+      if (ov === "auto" || ov === "scroll") return true;
     }
     return false;
   }
@@ -417,13 +532,26 @@ body {
     /* Only text nodes are rewritten. Running the pattern over innerHTML hit
        `colspan="8"` first and turned it into `colspan="46"`, leaving the
        count the reader sees untouched -- a markup attribute is not prose. */
-    var notes = page.querySelectorAll(".el, .gap, .elide, .more");
+    stamp(page.querySelectorAll(".el, .gap, .elide, .more:not(.t-rest)"), rest);
+
+    /* The protein grid keeps its own count. Both notes used `.more`, so the
+       remaining-rows number was being stamped into the note beside the
+       proteins: the submit page would have read "another 50" of 229. */
+    var tiles = page.querySelectorAll(".tl > *, .tg > *, .fan > *, .list > *, .tiles > *");
+    var drawn = 0;
+    for (var t = 0; t < tiles.length; t++)
+      if (!/t-rest|rest|more/.test(tiles[t].className)) drawn++;
+    stamp(page.querySelectorAll(".t-rest"), Math.max(0, M.targets.length - drawn));
+  }
+
+  /* Replace the first number in each note with `value`, in its text only. */
+  function stamp(notes, value) {
     for (var j = 0; j < notes.length; j++) {
       var walker = document.createTreeWalker(notes[j], NodeFilter.SHOW_TEXT);
       var node, done = false;
       while (!done && (node = walker.nextNode())) {
         if (!/\d/.test(node.nodeValue)) continue;
-        node.nodeValue = node.nodeValue.replace(/\d+/, String(rest));
+        node.nodeValue = node.nodeValue.replace(/\d+/, String(value));
         done = true;
       }
     }
@@ -549,7 +677,12 @@ body {
     if (!w) return;
     root.style.setProperty("--shell-w", w + "px");
     press(this, "data-w", w);
-    fit();
+    /* Re-render, not just re-fit. Trimming removes rows from the DOM, so a
+       narrower frame left the surplus rows in place and overflowing, and a
+       wider one never got them back: 768 showed what 1440 had trimmed away.
+       Rebuilding from the direction gives the trim a full list to work from
+       at the new width. */
+    render();
   });
 
   // The stage is positioned against the bar's real height, which depends on

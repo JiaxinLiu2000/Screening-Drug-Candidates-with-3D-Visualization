@@ -162,10 +162,10 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     '<div class="pg l"><span class="run">第一页 · 投入</span><h1>挑一个<em>蛋白</em>，<br>看哪些分子<br>能结合它。</h1>' +
     '<p class="dek">分子我们来抽，都是真实存在的分子。实心点：够抽满；空心点：实测太少。</p><span class="spacer"></span>' +
     '<button class="go">抽 50 个来跑 →</button></div>' +
-    '<div class="pg"><span class="run">229 个蛋白 · 按实测条数排</span><ul class="tg">' +
-    M.targets.map(function (t, i) {
-      return '<li class="' + (i === 0 ? "sel" : "") + '"><span class="nm">' + t.name + '</span><span class="n"><b>' + t.n + '</b> 条</span><i class="dot' + (t.full ? " full" : "") + '"></i></li>';
-    }).join("") + '</ul><span class="more">……还有 ' + (M.targetTotal - M.targets.length) + " 个</span></div></div>" +
+    '<div class="pg"><span class="run">' + M.targetTotal + ' 个蛋白 · 按实测条数排</span><ul class="tg">' +
+    M.listedTargets(10).rows.map(function (t, i) {
+      return '<li class="' + (t.acc === M.batch.targetAcc ? "sel" : "") + '"><span class="nm">' + t.name + '</span><span class="n"><b>' + t.n + '</b> 条</span><i class="dot' + (t.full ? " full" : "") + '"></i></li>';
+    }).join("") + '</ul><span class="more t-rest">……还有 ' + M.listedTargets(10).rest + " 个</span></div></div>" +
     foot("submit", "结合 · 排序", "靶点 EGFR") + "</div>";
 
   var results = '<div class="' + P + '"><div class="spread r1">' +

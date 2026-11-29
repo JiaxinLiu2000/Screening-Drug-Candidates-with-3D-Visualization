@@ -8,7 +8,14 @@ __pycache__/
 # src/02_standardize.py and src/03_splits.py.
 # ---------------------------------------------------------------------------
 data/raw/
-data/processed/
+# Contents, not the directory: git cannot re-include a file whose parent
+# directory is excluded, so `data/processed/` would make the exception below
+# dead.
+data/processed/*
+# Exception: the target catalogue is a 36 KB index, not bulk data. The
+# interface needs the protein list to exist in a clone, and its gene symbols
+# come from a UniProt request that a rebuild would otherwise have to repeat.
+!data/processed/kiba_target_catalogue.json
 
 # ---------------------------------------------------------------------------
 # What IS committed, and why:

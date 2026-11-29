@@ -56,12 +56,19 @@ window.DIRECTIONS = window.DIRECTIONS || [];
 .dir-console .filters{grid-column:1/-1;display:flex;gap:var(--space-2);align-items:center}
 .dir-console .chip{border:var(--border-w-hair) solid var(--border-strong);border-radius:var(--radius-pill);padding:2px var(--space-3);background:var(--bg-page)}
 .dir-console .chip.on{background:var(--fg-default);color:var(--bg-page);border-color:var(--fg-default)}
-.dir-console .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--space-2);align-content:start}
+/* 229 tiles do not fit a fixed page, so the grid scrolls inside its pane and
+   the page itself never moves. The alternative -- showing a handful and
+   hiding the rest -- is what left the grey placeholder tiles here before. */
+/* The pane must be height-bounded or overflow-y has nothing to scroll within
+   and the 229 tiles spill past the page instead. */
+.dir-console .ws.sub{min-height:0}
+.dir-console .ws.sub>.pane{min-height:0;overflow:hidden}
+.dir-console .ws.sub>.pane>.in{min-height:0}
+.dir-console .pane>.in.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--space-2);align-content:start;overflow-y:auto;overscroll-behavior:contain}
 .dir-console .tile{border:var(--border-w-hair) solid var(--border-subtle);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);display:grid;grid-template-columns:1fr auto;row-gap:2px;background:var(--bg-surface)}
 .dir-console .tile b{font-family:"JetBrains Mono",var(--font-mono);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
 .dir-console .tile .n{grid-column:1/-1;color:var(--fg-muted);font-family:"JetBrains Mono",var(--font-mono)}
 .dir-console .tile.sel{outline:var(--border-w-thick) solid var(--accent);outline-offset:-1px;background:var(--accent-soft)}
-.dir-console .tile.ghost{background:repeating-linear-gradient(90deg,var(--bg-sunken) 0 40%,transparent 40% 100%);border-style:dashed;color:var(--fg-muted);min-height:48px}
 .dir-console .dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--fg-default);align-self:center}
 .dir-console .dot.full{background:var(--fg-default)}
 .dir-console .run{display:flex;flex-direction:column;gap:var(--space-3)}
@@ -168,12 +175,12 @@ window.DIRECTIONS = window.DIRECTIONS || [];
 
   var submit = '<div class="' + P + '">' + rail("submit") + '<div class="main">' +
     bar("<b>投入</b> / 选靶点", '<span class="path" style="margin-left:auto">挑一个蛋白。分子我们来抽，都是真实存在的分子。</span>') +
-    '<div class="ws sub"><div class="filters"><span class="chip on">全部 229</span><span class="chip">● 够抽满</span><span class="chip">○ 实测少</span><span class="chip">排序：实测条数 ↓</span></div>' +
-    '<div class="pane"><h4>靶点 <span class="r">3 / 229 显示</span></h4><div class="in tiles">' +
+    '<div class="ws sub"><div class="filters"><span class="chip on">全部 ' + M.targetTotal + '</span><span class="chip">● 够抽满 ' + M.targetsFull + '</span><span class="chip">○ 实测少</span><span class="chip">排序：实测条数 ↓</span></div>' +
+    '<div class="pane"><h4>靶点 <span class="r">' + M.targetTotal + ' 个 · 中位 ' + M.targetMedian + ' 条</span></h4><div class="in tiles">' +
     M.targets.map(function (t, i) {
-      return '<div class="tile' + (i === 0 ? " sel" : "") + '"><b>' + t.name + '</b><i class="dot' + (t.full ? " full" : "") + '"></i><span class="n">' + t.n + " 条</span></div>";
-    }).join("") + '<div class="tile ghost"></div><div class="tile ghost"></div><div class="tile ghost"></div><div class="tile ghost"></div><div class="tile ghost"></div>' +
-    '</div></div><div class="pane run"><h4>运行</h4><div class="in run"><dl><dt>靶点</dt><dd>EGFR</dd><dt>实测</dt><dd>118 条 ●</dd><dt>本批</dt><dd>50 + 3 对照</dd></dl>' +
+      return '<div class="tile' + (t.acc === M.batch.targetAcc ? " sel" : "") + '" title="' + t.acc + " · " + t.title + '"><b>' + t.name + '</b><i class="dot' + (t.full ? " full" : "") + '"></i><span class="n">' + t.n + " 条</span></div>";
+    }).join("") +
+    '</div></div><div class="pane run"><h4>运行</h4><div class="in run"><dl><dt>靶点</dt><dd>' + M.batch.target + '</dd><dt>实测</dt><dd>' + M.batch.targetN + ' 条 ●</dd><dt>本批</dt><dd>' + M.main.length + " + " + M.controls.length + ' 对照</dd></dl>' +
     '<button class="go"><span>▶ 抽 50 个来跑</span><kbd>↵</kbd></button></div></div></div></div></div>';
 
   var meter = "";
@@ -189,7 +196,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     '</tbody></table></div></div><div class="pane scp"><h4>结合 × 风险</h4><div class="in">' + M.scatter({ w: 300, h: 230, r: 5 }) +
     '<div class="legend"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="var(--chart-1)"/></svg>可信<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--sem-warn)" stroke-dasharray="2 2" stroke-width="1.5"/></svg>不可信<svg viewBox="0 0 12 12"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill="var(--fg-muted)"/></svg>对照' +
     "<span></span><span>阴影 = 四分位 11.2000–11.9000；线 = 中位 11.5000；框 = ±0.6，" + M.scale.within + " 实测落在内</span></div></div></div>" +
-    '<div class="log"><span>batch <b>' + M.batch.total + '</b></span><span>trusted <b>' + M.batch.trusted + '</b></span><span>controls <b>' + M.controls.length + "</b></span><span>scale <b>fixed 10.5–12.5</b></span></div></div></div></div>";
+    '<div class="log"><span>batch <b>' + M.batch.total + '</b></span><span>trusted <b>' + M.batch.trusted + '</b></span><span>controls <b>' + M.controls.length + "</b></span><span>scale <b>" + M.scale.lo.toFixed(1) + "–" + M.scale.hi.toFixed(1) + "</b></span></div></div></div></div>";
 
   var f = M.focus;
   var molecule = '<div class="' + P + '">' + rail("molecule") + '<div class="main">' +

@@ -197,10 +197,10 @@ window.DIRECTIONS = window.DIRECTIONS || [];
   [220, 380, 560, 760, 980].forEach(function (d) { rings += '<i style="width:' + d + "px;height:" + d + 'px"></i>'; });
 
   var submit = '<div class="' + P + '"><div class="orbit">' + rings + "</div>" + nav("submit") +
-    '<div class="fl center"><span class="lbl">229 个蛋白</span><h1>挑一个蛋白</h1><p>分子我们来抽，都是真实存在的分子。</p><ul class="tl">' +
-    M.targets.map(function (t, i) {
-      return '<li class="' + (i === 0 ? "sel" : "") + '"><b>' + t.name + "</b><span>" + t.n + ' 条实测</span><i class="dot' + (t.full ? " full" : "") + '"></i></li>';
-    }).join("") + '</ul><div class="more"><span>⋯ 还有 ' + (M.targetTotal - M.targets.length) + " 个</span><span>● 够抽满 · ○ 实测少</span></div>" +
+    '<div class="fl center"><span class="lbl">' + M.targetTotal + ' 个蛋白</span><h1>挑一个蛋白</h1><p>分子我们来抽，都是真实存在的分子。</p><ul class="tl">' +
+    M.listedTargets(9).rows.map(function (t, i) {
+      return '<li class="' + (t.acc === M.batch.targetAcc ? "sel" : "") + '"><b>' + t.name + "</b><span>" + t.n + ' 条实测</span><i class="dot' + (t.full ? " full" : "") + '"></i></li>';
+    }).join("") + '</ul><div class="more t-rest"><span>⋯ 还有 ' + M.listedTargets(9).rest + " 个</span><span>● 够抽满 · ○ 实测少</span></div>" +
     '<button class="go">抽 50 个来跑</button></div></div>';
 
   var results = '<div class="' + P + '"><div class="stage">' + M.scatter({ w: 640, h: 520 }) + "</div>" + nav("results") +

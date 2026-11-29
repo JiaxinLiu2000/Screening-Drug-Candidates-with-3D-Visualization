@@ -66,18 +66,59 @@
     return { rows: M.main.slice(0, n), rest: Math.max(0, M.main.length - n) };
   };
 
-  // Counts and the axis reference come from the fold the served model is
-  // trained and measured on. They were originally the random split's; once
-  // the affinity model moved to kiba_cold_drug_seed0 (BACKEND_GAPS §G-M) that
-  // became the wrong population, and an axis drawn from a different fold than
-  // the accuracy figures is exactly the mismatch this project keeps catching.
-  // Recomputed on kiba_cold_drug_seed0's test fold.
-  M.targets = [
-    { name: "EGFR", n: 109, full: true },
-    { name: "ABL1", n: 102, full: true },
-    { name: "SGK1", n: 6, full: false },
-  ];
-  M.targetTotal = 229;
+  /* The protein list. It was three names typed from memory plus a row of grey
+     placeholder tiles, which is where "what are the other 226?" comes from.
+
+     Now the whole catalogue: 229 targets with their measured-pair counts from
+     kiba_cold_drug_seed0's test fold -- the same fold the served model is
+     trained and scored on, so a tile's count is a count the sampler could
+     actually draw from -- and gene symbols fetched once from UniProt, because
+     `O94806` tells the reader nothing and 229 symbols cannot be typed by hand.
+     Built by src/46_target_catalogue.py. */
+  var cat = (window.GEOM && window.GEOM.catalogue) || null;
+  if (!cat) throw new Error("geometry.js carries no target catalogue; re-run make_geometry.py");
+  M.targets = cat.targets.map(function (t) {
+    return { name: t.gene, acc: t.accession, full: t.fills_batch,
+             n: t.measured, title: t.name };
+  });
+  M.targetTotal = cat.n_targets;
+  M.targetsFull = cat.n_fills_batch;
+  M.targetMedian = cat.median_measured;
+
+  /* Each direction shows as many targets as its layout holds; the count of
+     what is left over is derived here so it cannot be written down wrong.
+     Before the catalogue existed the directions hard-coded "还有 226 个" next
+     to three tiles.
+
+     The batch's own target is always in the slice. Sorted by measured count,
+     EGFR sits tenth, so a nine-tile slice showed the header naming EGFR above
+     a list highlighting KDR. The protein the batch was run against is the one
+     the reader is looking for. */
+  M.listedTargets = function (n) {
+    var rows = M.targets.slice(0, n);
+    var present = false;
+    for (var i = 0; i < rows.length; i++)
+      if (rows[i].acc === M.batch.targetAcc) { present = true; break; }
+    if (!present && n > 0) {
+      for (var j = 0; j < M.targets.length; j++)
+        if (M.targets[j].acc === M.batch.targetAcc) { rows[n - 1] = M.targets[j]; break; }
+    }
+    return { rows: rows, rest: Math.max(0, M.targets.length - rows.length) };
+  };
+
+  /* The batch names its target by accession, because that is the key the API
+     speaks. The reader is not expected to know that P00533 is EGFR, so the
+     accession is kept for provenance and the gene symbol is what gets shown.
+     Resolved from the catalogue rather than written beside it, so the grid and
+     the header cannot name two different proteins. */
+  M.batch.targetAcc = M.batch.target;
+  var hit = null;
+  for (var ti = 0; ti < M.targets.length; ti++)
+    if (M.targets[ti].acc === M.batch.targetAcc) { hit = M.targets[ti]; break; }
+  if (!hit) throw new Error("batch target " + M.batch.targetAcc + " is not in the catalogue");
+  M.batch.target = hit.name;
+  M.batch.targetN = hit.n;
+  M.batch.targetFull = hit.full;
 
   /* The plotted range covers the fold's real spread, not just its middle.
 
