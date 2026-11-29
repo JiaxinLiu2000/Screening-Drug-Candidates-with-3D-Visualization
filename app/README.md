@@ -35,12 +35,19 @@ confidently wrong answer as an ordinary one.
 
 ## Setup
 
-The backend needs the committed models. From the repository root:
+The backend needs the committed models plus the one that is not committed: the
+affinity model it serves is a 236 MB forest published as a release asset. From
+the repository root:
 
 ```bash
 python src/38_export_models.py        # writes models/ if it is not there yet
+python src/47_fetch_affinity_model.py # the served affinity model, sha256-checked
 python -m uvicorn app.backend.main:app --port 8000
 ```
+
+Without the fetch the service starts and `/api/health` reports the affinity
+model as missing, rather than quietly scoring with the other one — the two were
+measured on different splits and are not interchangeable.
 
 In a second terminal:
 

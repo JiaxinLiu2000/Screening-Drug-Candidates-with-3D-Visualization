@@ -18,6 +18,16 @@ data/processed/*
 !data/processed/kiba_target_catalogue.json
 
 # ---------------------------------------------------------------------------
+# The served affinity model is published as a release asset, not committed.
+# 236 MB is a quarter of a free account's Git LFS allowance, every re-export
+# spends that allowance again, and pushing an LFS object is irreversible --
+# rewriting the history that referenced it does not return the quota. Fetch it
+# with `python src/47_fetch_affinity_model.py`, which verifies the sha256
+# recorded in models/registry.json.
+# ---------------------------------------------------------------------------
+models/affinity_extra_trees_cold.joblib
+
+# ---------------------------------------------------------------------------
 # What IS committed, and why:
 #   splits/     index files, so splits are replayed rather than recomputed
 #   receptors/  prepared PDB receptors, ligands and pocket definitions

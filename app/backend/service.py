@@ -138,6 +138,15 @@ def get_bundle() -> Bundle:
         embeddings = model_io.load_protein_embeddings()
     except (model_io.ModelContractError, applicability.ApplicabilityError) as exc:
         raise ServiceError(f"{type(exc).__name__}: {exc}") from exc
+    except FileNotFoundError as exc:
+        # The served affinity model is a release asset rather than a committed
+        # file, so "not there" is the ordinary state of a fresh clone and the
+        # generic advice to re-export is the wrong fix -- re-exporting needs a
+        # dataset download this operator may not have. `load_model` already
+        # composed the right command from the registry's `fetch` field; naming
+        # it a second time here would be a copy to drift from.
+        detail = exc.strerror or str(exc)
+        raise ServiceError(detail) from exc
     except (OSError, KeyError, ValueError) as exc:
         # A truncated or hand-edited artefact lands here; the file name is the
         # part the operator needs, so it must not be swallowed either.

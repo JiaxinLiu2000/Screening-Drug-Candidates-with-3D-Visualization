@@ -32,11 +32,27 @@ The interface anchors its axis to the second row, because that is the model it
 serves. Reading a cold-drug prediction against the random-split band, or the
 reverse, compares a number to a population it was not measured on.
 
-† **Not in this directory yet.** `affinity_extra_trees_cold` is produced by
-`python src/45_export_affinity_cold.py`, which also writes
+† **Not in this directory until you fetch it.** `affinity_extra_trees_cold` is
+published as an asset on the `models-v1` release rather than committed:
+
+```
+python src/47_fetch_affinity_model.py
+```
+
+which downloads it, checks the length and sha256 from `registry.json`, and
+refuses to leave a mismatched file in place. It was tracked with Git LFS until
+the first push, and the arithmetic is why it no longer is: the artefact is
+236 MB, a free account's LFS allowance is 1 GB, every re-export spends that
+allowance again, and pushed LFS objects are not reclaimed by rewriting the
+history that referenced them. A release asset is free and capped at 2 GB.
+
+Re-fitting it instead of downloading takes about 73 seconds
+(`python src/45_export_affinity_cold.py`), but needs `data/processed/`, which
+is also not committed — so from a fresh clone the download is the short path
+and the re-fit is the honest one. The script also writes
 `applicability_reference_cold.npz` from the same fold's training molecules.
-It is ~236 MB compressed and tracked with Git LFS (`.gitattributes`); the
-uncompressed forest is ~953 MB resident, from 13.2 M nodes over 100 trees.
+
+The uncompressed forest is ~953 MB resident, from 13.2 M nodes over 100 trees.
 Pruning it to fit GitHub's 100 MB plain-file limit cost 0.031 Pearson r
 (`min_samples_leaf=5`: 46 MB, valid r 0.7033), which was judged not worth it.
 Selection and the measured figures are in `results/algorithm_search.csv` and

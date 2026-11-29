@@ -21,6 +21,7 @@ producing numbers in the wrong column order.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -368,6 +369,16 @@ def load_model(name_or_path: str, device: str = "cpu", verify: bool = True):
                 f"unknown model {name_or_path!r}; registry has "
                 f"{sorted(reg['models'])}, or pass a path to a .pt file")
         path = MODELS / entry["file"]
+        if not path.exists():
+            # Reached before the hash, which would otherwise raise from inside
+            # sha256() and blame the checksum for a file that is simply not
+            # there. Since affinity_extra_trees_cold.joblib is published as a
+            # release asset rather than committed, this is the ordinary state
+            # of a fresh clone and the message carries the fix.
+            fix = entry.get("fetch") or "python src/38_export_models.py"
+            raise FileNotFoundError(
+                errno.ENOENT,
+                f"{path.name} is not in models/; run `{fix}`", str(path))
         if verify and sha256(path) != entry["sha256"]:
             raise ModelContractError(
                 f"{path.name} does not match the sha256 in registry.json. Either "

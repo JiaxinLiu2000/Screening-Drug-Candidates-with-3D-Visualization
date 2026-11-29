@@ -26,8 +26,9 @@
       "applicability_reference": "applicability_reference_cold.npz",
       "bytes": 236403619,
       "description": "ExtraTreesRegressor on Morgan r=2 2048 bits + standardised mean-pooled ESM-2 650M (1280); fitted on the kiba_cold_drug_seed0 training fold. The model the interface serves, because it is the only one measured on molecules it has never seen.",
+      "fetch": "python src/47_fetch_affinity_model.py",
       "file": "affinity_extra_trees_cold.joblib",
-      "git_lfs": true,
+      "git_lfs": false,
       "metrics": {
         "ci": 0.7922667037525527,
         "pearson_r": 0.7072950476437078,
@@ -35,6 +36,7 @@
         "spearman_rho": 0.7205092528562944
       },
       "note": "Not a replacement for affinity_frozen_mlp: that model answers the benchmark's question (an unmeasured pairing of a known molecule with a known protein, 0.8510) and remains correct for it.",
+      "release_asset": "https://github.com/JiaxinLiu2000/Screening-Drug-Candidates-with-3D-Visualization/releases/download/models-v1/affinity_extra_trees_cold.joblib",
       "selection": "chosen on the valid fold by src/43_algorithm_search.py (4 algorithms x 2 protein representations); the test fold was read once, afterwards",
       "sha256": "a5ecb0d7e23c1c34c1274e8e29a1810331069d3e30e14cc2f6a85de16e4ae809",
       "split": "kiba_cold_drug_seed0",

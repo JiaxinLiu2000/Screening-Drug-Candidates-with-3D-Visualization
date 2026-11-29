@@ -20,10 +20,15 @@ this model against the existing reference -- built from the random split's
 training fold in `src/38_export_models.py` -- would make the interface's
 "trustworthy" flag describe a training set the model was never fitted on.
 
-The artefact is ~236 MB compressed and therefore tracked with Git LFS; see
-`.gitattributes`. Reducing it to fit GitHub's 100 MB plain-file limit cost
-0.031 Pearson r (min_samples_leaf=5: 46 MB, valid r 0.7033), which was judged
-not worth it.
+The artefact is ~236 MB compressed, which is too large to commit: it is
+published as an asset on the `models-v1` release and fetched by
+`src/47_fetch_affinity_model.py`, so a clone gets it in one command without
+spending a quarter of the repository's Git LFS allowance per re-export.
+Re-running this script writes a new file and a new sha256, so the release asset
+and the `sha256` in models/registry.json must be replaced together -- otherwise
+the fetch script will keep rejecting a correctly built model.
+Reducing the artefact to fit GitHub's 100 MB plain-file limit cost 0.031
+Pearson r (min_samples_leaf=5: 46 MB, valid r 0.7033), judged not worth it.
 
 Outputs:
     models/affinity_extra_trees_cold.joblib
@@ -162,7 +167,17 @@ def main() -> int:
                                    else Path(ref_path).name,
         "sha256": sha256_of(model_path),
         "bytes": model_path.stat().st_size,
-        "git_lfs": True,
+        "git_lfs": False,
+        "fetch": "python src/47_fetch_affinity_model.py",
+        # Stated even though this run just produced a *different* file: the
+        # asset still on the release is the one a clone will download, and
+        # leaving the URL out would make the registry look like the model has
+        # no published copy at all. The sha256 above is the new file's, so a
+        # re-export is only finished once the asset has been replaced too.
+        "release_asset": (
+            "https://github.com/JiaxinLiu2000/"
+            "Screening-Drug-Candidates-with-3D-Visualization/releases/"
+            "download/models-v1/affinity_extra_trees_cold.joblib"),
         "note": (
             "Not a replacement for affinity_frozen_mlp: that model answers the "
             "benchmark's question (an unmeasured pairing of a known molecule "

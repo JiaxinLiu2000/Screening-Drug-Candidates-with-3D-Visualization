@@ -67,7 +67,9 @@ resolved.
 
 Trained models and the 229 ESM-2 protein embeddings are committed (32 MB), so a
 fresh clone can predict immediately — no dataset download, no GPU, no model
-weights to fetch:
+weights to fetch. The one exception is the 236 MB forest the interface serves,
+which is a release asset: `python src/47_fetch_affinity_model.py` pulls it and
+verifies its sha256. Everything below runs without it.
 
 ```python
 import sys; sys.path.insert(0, "src")
