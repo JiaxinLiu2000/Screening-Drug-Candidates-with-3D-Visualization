@@ -319,7 +319,7 @@
    so it is the only state that borrows the reserved warning colour. */
 .v3-state-nopocket .v3-ico, .v3-state-nolib .v3-ico { color: var(--sem-warn); }
 .v3-cap { display: flex; gap: var(--space-2); align-items: baseline;
-          font-size: var(--fs-2xs); color: var(--fg-muted); }
+          font-size: var(--fs-xs); color: var(--fg-muted); }
 .v3-cap b { color: var(--fg-default); font-weight: var(--fw-medium); }
 `;
 

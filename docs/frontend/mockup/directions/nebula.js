@@ -15,7 +15,7 @@
 
   var css = `
 .dir-nebula{
-  height:820px; position:relative; overflow:hidden;
+  height:var(--sh-h, 820px); position:relative; overflow:hidden;
   background:
     radial-gradient(circle at 22% 18%, color-mix(in oklab, var(--chart-1) 7%, transparent) 0 38%, transparent 38%),
     radial-gradient(circle at 78% 72%, color-mix(in oklab, var(--chart-5) 6%, transparent) 0 42%, transparent 42%),
@@ -212,12 +212,15 @@
 }
 /* The flat structure is a sibling of the 3D slot, never a child: mounting a
    viewer clears its container, which silently deleted the 2D depiction. */
+/* Sized by height, not width. The depiction is a square-ish SVG that keeps
+   its aspect ratio, so a width in percent sets a height the figure may not
+   have -- anchored to the bottom it then grew upward over the heading. */
 .dir-nebula .flat{
-  position:absolute; left:var(--space-4); bottom:48px; width:34%;
+  position:absolute; left:var(--space-4); bottom:48px; width:auto; height:42%;
   background:var(--bg-page); border:var(--border-w-hair) solid var(--border-subtle);
   border-radius:var(--radius-sm); padding:var(--space-2); z-index:2;
 }
-.dir-nebula .flat svg{display:block; width:100%; height:auto}
+.dir-nebula .flat svg{display:block; height:100%; width:auto}
 .dir-nebula .nums{
   display:flex; gap:var(--space-6); padding:var(--space-4) var(--space-6) 0;
   font-family:"Work Sans",var(--font-body);
@@ -247,8 +250,11 @@
 
 @container (max-width:1100px){
   .dir-nebula .peek{grid-template-columns:auto auto}
-  .dir-nebula .duo{grid-template-columns:1fr}
-  .dir-nebula .duo > figure:last-child{display:none}
+  /* Never hidden, only stacked. PRODUCT.md asks for the molecule and its
+     pocket at the same time, and dropping the pocket to save width answers
+     "what is this" while silently refusing "why does it stick" -- the question
+     the 3D view exists for. */
+  .dir-nebula .duo{grid-template-columns:1fr; grid-template-rows:1fr 1fr}
   .dir-nebula .nums{flex-wrap:wrap; gap:var(--space-4)}
 }
 @container (max-width:820px){
