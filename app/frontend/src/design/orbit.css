@@ -1019,6 +1019,15 @@ dl.facts dd.big {
 /* =====================================================================
    三维视图
    ===================================================================== */
+/* 圆的尺寸由**较短的那根轴**决定。
+
+   原来只写 width:100% + aspect-ratio:1，于是高度完全跟着列宽走：1440 下列宽
+   约 415px，圆就是 415 高，加上图注一共 550，而那一行只有 527 —— 多出来的
+   23px 被 overflow:hidden 悄悄切掉了。这种"被压扁"不会触发溢出检查，因为内容
+   并没有超出页面，只是超出了自己那一格。
+
+   现在高度跟着行走（height:100%），宽度由 aspect-ratio 推出来，再被
+   max-width 兜住。两根轴哪根紧就听哪根的。 */
 .orb {
   position: relative;
   border-radius: 50%;
@@ -1026,8 +1035,10 @@ dl.facts dd.big {
   border: var(--border-w-hair) solid var(--border-strong);
   background: var(--bg-surface);
   aspect-ratio: 1;
-  width: 100%;
+  height: 100%;
+  width: auto;
   max-width: 100%;
+  max-height: 100%;
   justify-self: center;
 }
 .orb > .host {
@@ -1111,6 +1122,9 @@ dl.facts dd.big {
 figure.port {
   margin: 0;
   display: grid;
+  /* 第一行吃掉剩余高度给圆，第二行是图注。minmax(0,…) 而不是 1fr：
+     1fr 的下界是 min-content，图注会把圆顶出格子。 */
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--space-3);
   justify-items: center;
   min-height: 0;
@@ -1202,6 +1216,13 @@ figure.port figcaption b {
   flex-direction: column;
   gap: var(--space-4);
   min-height: 0;
+}
+/* flex 子项默认 flex-shrink:1，也就是允许被压到比内容还矮。右列那个说明面板
+   因此被挤成 34px 高而内容有 213px —— 内容没有溢出容器，所以 overflow 检查
+   发现不了，它只是被切掉了。不想长高的面板必须明确说"也不许被压"。 */
+.submit-grid > .left > *,
+.submit-grid > .right > * {
+  flex: none;
 }
 .submit-grid > .left > .panel.grow,
 .submit-grid > .right > .panel.grow {
@@ -1346,12 +1367,22 @@ figure.port figcaption b {
 /* =====================================================================
    单体页
    ===================================================================== */
+/* 单体页自己要给出明确的行高，否则 .mol-grid 的高度是内容推出来的，而
+   内容里的 1fr 又没有"剩余空间"可分 —— 行于是塌到它的下界 0，圆缩成 44px。
+   1fr 只有在父级高度确定时才有意义。 */
+.molecule-page {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
 .mol-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(200px, 0.72fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-5);
   min-height: 0;
-  align-items: center;
+  /* stretch，不是 center：center 让超高的子项上下各溢出一半，而页面是
+     overflow:hidden 的，于是两头都被切掉且没人报错。 */
+  align-items: stretch;
 }
 /* 两个端口之间那条轨道：说"这两个是同一个东西的两面"，不是两块面板 */
 .mol-grid::before {
@@ -1473,9 +1504,17 @@ figure.port figcaption b {
 @media (max-width: 1180px) {
   .mol-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* 终点表换到第二行：第一行仍然吃掉剩余高度，第二行按内容。 */
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .mol-grid > .eps-panel {
     grid-column: 1 / -1;
+  }
+  /* 12 行一列要 310px，把结构挤成 129px 的小圆 —— 一个 129px 的口袋图没法
+     读残基朝向，而那正是这张图存在的理由。换成两列六行，结构拿回高度。 */
+  .mol-grid .eps {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px var(--space-5);
   }
   .mol-grid::before {
     display: none;

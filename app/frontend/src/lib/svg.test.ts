@@ -124,6 +124,21 @@ test("属性值里的 url() 只放行 url(#id)", () => {
   assert.equal(bad.svg?.querySelector("path")?.hasAttribute("fill"), false);
 });
 
+test("裁剪一律去掉：悬空的 clip-path 会把元素裁成空白", () => {
+  // id 不放行，所以任何 clip-path 都只能是悬空引用，而悬空引用在 SVG 里
+  // 等于"全部裁掉"。留着这条规则只可能让图消失。
+  const result = sanitizeSvg(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+      '<defs><clipPath id="c"><rect width="10" height="10"/></clipPath></defs>' +
+      '<path d="M0 0 L90 90" clip-path="url(#c)" stroke="#000"/></svg>',
+  );
+  const path = result.svg?.querySelector("path");
+  assert.ok(path, "路径本身要留下");
+  assert.equal(path?.hasAttribute("clip-path"), false, "裁剪引用必须去掉");
+  assert.equal(path?.getAttribute("stroke"), "#000", "描边要留着");
+  assert.equal(result.svg?.querySelectorAll("clipPath").length, 0);
+});
+
 test("去掉覆盖整个画面的背景矩形", () => {
   // RDKit 在最底层画一个白底。深色配色下那是一块白补丁。
   const result = sanitizeSvg(

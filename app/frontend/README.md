@@ -69,7 +69,7 @@ three identical errors are worse than one useful one.
 | 连上打分服务 | `/api/health` | The app does not render. A page that draws but cannot compute anything is more confusing than one sentence saying what to run. |
 | 确认模型载好了 | `/api/models` | Recorded and shown; the app still opens. |
 | 取蛋白清单 | `/api/targets` | Recorded and shown; the app still opens. |
-| 取蛋白名字 | `/targets.json` | The app opens and falls back to accession numbers, saying so. A missing gene name must not stop you scoring anything. |
+| 取蛋白名字 | `/targets.json` (see below) | The app opens and falls back to accession numbers, saying so. A missing gene name must not stop you scoring anything. |
 
 The health probe gets `COLD_TIMEOUT_MS = 90_000`. The first version gave it six
 seconds, so every cold start reported "连不上打分服务" while the service was
@@ -77,6 +77,27 @@ loading normally.
 
 Progress is the count of finished steps, never an invented percentage: a fake
 progress bar keeps moving after the thing behind it has stopped.
+
+### Where the protein names come from
+
+`/api/targets` returns `{target_id, dim}` and nothing else. Neither field is
+usable: an accession says nothing to a reader, and `dim` is the embedding width
+(1280 for all 229), so printing it where a measured-pair count belongs dresses
+an unrelated number up as evidence. Gene symbols and per-target measured counts
+live in `data/processed/kiba_target_catalogue.json`, built by
+`src/46_target_catalogue.py`.
+
+`catalogue-plugin.ts` serves that file directly — in dev from memory, in a build
+emitted as `targets.json`. It is **not** copied into `public/`: that was the
+first version, and a committed copy means regenerating the catalogue leaves the
+interface serving the old one silently, with no test that would notice. A
+missing or malformed input fails the build, and the build prints the target
+count and the file's sha256.
+
+This is a stopgap. The right fix is for `list_targets()` to join the catalogue
+server-side, written up as **G3** in
+[`docs/frontend/BACKEND_GAPS.md`](../../docs/frontend/BACKEND_GAPS.md) — a
+backend change, so it is the project owner's call.
 
 ## Layout rules
 
@@ -198,4 +219,6 @@ Each verified in the source, not assumed:
 
 - The batch size limit is a constant in two places — `MAX_MOLECULES` here and in `app/backend/main.py`. The frontend had 500 while the backend had 2000, so the UI disabled the button for batches the service would have accepted. Both are 2000 now; the service should report it instead. Written up in [`docs/frontend/BACKEND_GAPS.md`](../../docs/frontend/BACKEND_GAPS.md).
 - The ring plots binding against risk; rows missing either value are skipped by the chart and kept in the table with their own reason. They are not given an invented coordinate.
+- The catalogue is baked into the build, so a deployment whose backend uses a different split would still serve these counts. G3 fixes that properly.
+- `clip-path` is stripped along with `id`. Keeping it without ids produces a dangling reference, and a dangling `clip-path` in SVG clips the element to nothing — the rule could only ever make the diagram vanish. RDKit's 2D output contains no `clipPath` (measured: 0 occurrences).
 - Batch history is a summary only and lives in `sessionStorage`, so it disappears with the tab. Reopening a past batch means re-running it.

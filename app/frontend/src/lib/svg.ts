@@ -39,7 +39,6 @@ const ALLOWED_ELEMENTS: Record<string, true> = {
   text: true,
   tspan: true,
   defs: true,
-  clippath: true,
   marker: true,
   title: true,
   desc: true,
@@ -57,8 +56,12 @@ const ALLOWED_ELEMENTS: Record<string, true> = {
  *     描边写在 `style` 里，整条丢掉的结果是所有化学键都变成不可见的路径，
  *     图上只剩几个原子标签飘着（实测过一次）。所以下面把它里面安全的那几个
  *     声明翻译成同名的表现属性，其余照样丢。
- *   - `class` / `id` —— 不是安全问题，是样式问题：外来的 id 会和页面自己的
- *     选择器撞车，外来的 class 会蹭到应用的样式。只保留 clip-path 需要的。
+ *   - `class` / `id` —— 外来的 id 会和页面自己的选择器、以及 aria 引用撞车，
+ *     外来的 class 会蹭到应用的样式。一个也不留。
+ *   - `clip-path` / `clipPath` —— 跟着 id 一起走。裁剪必须靠 `url(#id)` 指向
+ *     一个带 id 的元素，而 id 不放行；留着 `clip-path` 的结果是一个悬空引用，
+ *     **而 SVG 里悬空的 clip-path 会把元素裁成空白** —— 这条规则只可能让图
+ *     消失，不可能让图正确。实测 RDKit 的 2D 输出里 clipPath 出现 0 次。
  *   - `filter` / `mask` —— 都指向文档里的其它节点，等于一个受限的 href。
  */
 const ALLOWED_ATTRS: Record<string, true> = {
@@ -95,8 +98,6 @@ const ALLOWED_ATTRS: Record<string, true> = {
   "font-style": true,
   "text-anchor": true,
   "dominant-baseline": true,
-  "clip-path": true,
-  "clip-rule": true,
   preserveaspectratio: true,
   "xml:space": true,
 };
