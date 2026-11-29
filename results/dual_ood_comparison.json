@@ -1,0 +1,193 @@
+{
+  "questions": {
+    "ranking_under_dual_holdout": "The ranking does not reverse; it collapses. The largest gap between means is 0.0163 Pearson r while the seed-to-seed spread within a configuration is 0.0503, about three times larger, and no pairwise comparison reaches significance. The shipped configuration (esm2+extra_trees) is neither shown to be the wrong choice nor beaten. This is a negative result and is reported as one.",
+    "count_ecfp_vs_binary_bits": "indistinguishable on matched seeds; the published benchmark's featurisation is not what separates it from this work"
+  },
+  "ranking_reverses": false,
+  "shipped_configuration": "esm2+extra_trees",
+  "dual_holdout": {
+    "split": "cold_both",
+    "scored_on": "valid",
+    "compared": "cfg",
+    "metric": "pearson_r",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "levels_complete": [
+      "aac_dpc+extra_trees",
+      "aac_dpc+hist_gbm",
+      "esm2+extra_trees",
+      "esm2+hist_gbm"
+    ],
+    "levels_incomplete": [
+      "aac_dpc+random_forest",
+      "aac_dpc+ridge",
+      "esm2+random_forest",
+      "esm2+ridge"
+    ],
+    "per_seed": {
+      "aac_dpc+extra_trees": {
+        "0": 0.4639,
+        "1": 0.5801,
+        "2": 0.4702,
+        "3": 0.4881,
+        "4": 0.48
+      },
+      "aac_dpc+hist_gbm": {
+        "0": 0.4621,
+        "1": 0.5641,
+        "2": 0.4752,
+        "3": 0.4847,
+        "4": 0.4366
+      },
+      "esm2+extra_trees": {
+        "0": 0.4214,
+        "1": 0.5256,
+        "2": 0.4561,
+        "3": 0.5324,
+        "4": 0.4729
+      },
+      "esm2+hist_gbm": {
+        "0": 0.4919,
+        "1": 0.5913,
+        "2": 0.4477,
+        "3": 0.5081,
+        "4": 0.451
+      }
+    },
+    "mean": {
+      "esm2+hist_gbm": 0.498,
+      "aac_dpc+extra_trees": 0.4965,
+      "aac_dpc+hist_gbm": 0.4845,
+      "esm2+extra_trees": 0.4817
+    },
+    "best_by_mean": "esm2+hist_gbm",
+    "seed_to_seed_std_mean": 0.0503,
+    "spread_between_levels": 0.0163,
+    "pairwise": [
+      {
+        "a": "aac_dpc+extra_trees",
+        "b": "aac_dpc+hist_gbm",
+        "a_wins": 4,
+        "n_seeds": 5,
+        "mean_difference": 0.0119,
+        "paired_t_p": 0.2364,
+        "wilcoxon_p": 0.3125
+      },
+      {
+        "a": "aac_dpc+extra_trees",
+        "b": "esm2+extra_trees",
+        "a_wins": 4,
+        "n_seeds": 5,
+        "mean_difference": 0.0148,
+        "paired_t_p": 0.4381,
+        "wilcoxon_p": 0.4375
+      },
+      {
+        "a": "aac_dpc+extra_trees",
+        "b": "esm2+hist_gbm",
+        "a_wins": 2,
+        "n_seeds": 5,
+        "mean_difference": -0.0016,
+        "paired_t_p": 0.8976,
+        "wilcoxon_p": 1.0
+      },
+      {
+        "a": "aac_dpc+hist_gbm",
+        "b": "esm2+extra_trees",
+        "a_wins": 3,
+        "n_seeds": 5,
+        "mean_difference": 0.0028,
+        "paired_t_p": 0.8867,
+        "wilcoxon_p": 1.0
+      },
+      {
+        "a": "aac_dpc+hist_gbm",
+        "b": "esm2+hist_gbm",
+        "a_wins": 1,
+        "n_seeds": 5,
+        "mean_difference": -0.0135,
+        "paired_t_p": 0.2705,
+        "wilcoxon_p": 0.4375
+      },
+      {
+        "a": "esm2+extra_trees",
+        "b": "esm2+hist_gbm",
+        "a_wins": 3,
+        "n_seeds": 5,
+        "mean_difference": -0.0163,
+        "paired_t_p": 0.4864,
+        "wilcoxon_p": 0.8125
+      }
+    ]
+  },
+  "fingerprint": {
+    "split": "cold_drug",
+    "scored_on": "valid",
+    "model": "esm2+extra_trees",
+    "compared": "drug_fp",
+    "metric": "pearson_r",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "levels_complete": [
+      "bits",
+      "counts"
+    ],
+    "levels_incomplete": [],
+    "per_seed": {
+      "bits": {
+        "0": 0.7342,
+        "1": 0.7683,
+        "2": 0.7078,
+        "3": 0.7511,
+        "4": 0.7112
+      },
+      "counts": {
+        "0": 0.7343,
+        "1": 0.7645,
+        "2": 0.7071,
+        "3": 0.7482,
+        "4": 0.7138
+      }
+    },
+    "mean": {
+      "bits": 0.7345,
+      "counts": 0.7336
+    },
+    "best_by_mean": "bits",
+    "seed_to_seed_std_mean": 0.0248,
+    "spread_between_levels": 0.0009,
+    "pairwise": [
+      {
+        "a": "bits",
+        "b": "counts",
+        "a_wins": 3,
+        "n_seeds": 5,
+        "mean_difference": 0.0009,
+        "paired_t_p": 0.4599,
+        "wilcoxon_p": 0.4375
+      }
+    ]
+  },
+  "difficulty_vs_cold_drug": {
+    "configurations_compared": [
+      "aac_dpc+extra_trees",
+      "aac_dpc+hist_gbm",
+      "esm2+extra_trees",
+      "esm2+hist_gbm"
+    ],
+    "mean_pearson_r_cold_drug": 0.6926,
+    "mean_pearson_r_cold_both": 0.4902,
+    "drop": 0.2024,
+    "relative_drop": 0.2923
+  }
+}

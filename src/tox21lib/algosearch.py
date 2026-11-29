@@ -34,11 +34,12 @@ adds no dependency.
 from __future__ import annotations
 
 import time
+from itertools import combinations
 from typing import Callable
 
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr, spearmanr
+from scipy.stats import pearsonr, spearmanr, ttest_rel, wilcoxon
 from sklearn.ensemble import (ExtraTreesRegressor, HistGradientBoostingRegressor,
                               RandomForestRegressor)
 from sklearn.linear_model import Ridge
@@ -164,6 +165,84 @@ def subsets_for(split: str, seed: int, n_pairs: int) -> np.ndarray:
         raise RuntimeError(f"kiba_{split}_seed{seed}.csv has {len(frame)} rows, "
                            f"expected {n_pairs}")
     return frame.sort_values("pair_index")["subset"].to_numpy()
+
+
+def load_results() -> pd.DataFrame:
+    """The search table, with `drug_fp` backfilled.
+
+    Rows written before `--drug-fp` existed carry no value for it. They were
+    all binary bits, so they are labelled as such rather than left as NaN,
+    which `groupby` silently drops -- a comparison would then be missing
+    exactly the baseline it is measured against.
+    """
+    table = pd.read_csv(paths.RESULTS / "algorithm_search.csv")
+    if "drug_fp" not in table.columns:
+        table["drug_fp"] = "bits"
+    else:
+        table["drug_fp"] = table["drug_fp"].fillna("bits")
+    return table
+
+
+def paired_compare(table: pd.DataFrame, by: str,
+                   metric: str = "pearson_r") -> dict:
+    """Compare the values of one column against each other, matched on seed.
+
+    Every comparison in this project is paired, because a seed is a whole
+    split: the same seed means the same molecules held out, so two
+    configurations on seed 3 are two answers to one question. Comparing
+    unpaired means instead asks whether two noisy numbers differ, which on
+    this data is a much weaker question -- the seed-to-seed spread runs about
+    three times the gap between configurations on the dual split.
+
+    Only levels present for every seed are compared. A level screened on one
+    seed cannot be matched against one screened on five, and quietly averaging
+    them is the mistake this helper exists to prevent.
+    """
+    seeds = sorted(table["seed"].unique())
+    complete = sorted(level for level, rows in table.groupby(by)
+                      if sorted(rows["seed"].unique()) == seeds)
+    dropped = sorted(set(table[by].unique()) - set(complete))
+    if len(complete) < 2:
+        raise ValueError(
+            f"need two levels of {by!r} present on all {len(seeds)} seeds; "
+            f"have {complete} (incomplete: {dropped})")
+
+    wide = (table[table[by].isin(complete)]
+            .pivot(index="seed", columns=by, values=metric).sort_index())
+    means = wide.mean().sort_values(ascending=False)
+
+    pairs = []
+    for a, b in combinations(complete, 2):
+        diff = wide[a] - wide[b]
+        try:
+            w_p = float(wilcoxon(wide[a], wide[b]).pvalue)
+        except ValueError:
+            # Wilcoxon refuses when every difference is zero. That is a result,
+            # not an error: the two are identical.
+            w_p = None
+        pairs.append({
+            "a": a, "b": b,
+            "a_wins": int((diff > 0).sum()),
+            "n_seeds": int(len(diff)),
+            "mean_difference": round(float(diff.mean()), 4),
+            "paired_t_p": round(float(ttest_rel(wide[a], wide[b]).pvalue), 4),
+            "wilcoxon_p": None if w_p is None else round(w_p, 4),
+        })
+
+    return {
+        "compared": by,
+        "metric": metric,
+        "seeds": [int(s) for s in seeds],
+        "levels_complete": complete,
+        "levels_incomplete": dropped,
+        "per_seed": {c: {int(s): round(float(v), 4) for s, v in wide[c].items()}
+                     for c in complete},
+        "mean": {k: round(float(v), 4) for k, v in means.items()},
+        "best_by_mean": str(means.index[0]),
+        "seed_to_seed_std_mean": round(float(wide.std().mean()), 4),
+        "spread_between_levels": round(float(means.max() - means.min()), 4),
+        "pairwise": pairs,
+    }
 
 
 def score(y_true: np.ndarray, pred: np.ndarray) -> dict:

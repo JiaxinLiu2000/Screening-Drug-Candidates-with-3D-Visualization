@@ -61,6 +61,78 @@ on valence), **3,720 collapsed** as duplicate InChIKeys, leaving 8,337 molecules
 The duplicates are real: the release stores one row per assay record, not per
 compound. Per-endpoint figures are in `results/tox21_original.csv`.
 
+### How hard is the question the tool is actually asked?
+
+Every affinity figure in this report holds out one entity. `cold_drug` scores
+unseen molecules against proteins the model trained on; `cold_target` is the
+reverse. Neither matches what a screening tool is asked for — a new molecule
+against a protein with no measured data. `src/48_dual_ood_split.py` builds the
+split that does: molecules and proteins are partitioned independently and a pair
+is kept only when both of its entities land in the same fold.
+
+Off-diagonal pairs are dropped, not reassigned. Putting them in train leaks the
+test molecules; putting them in test reports two difficulties as one number.
+That costs 30–36% of the pairs and leaves a median **1,349** test pairs over
+~73–80k train — a real evaluation set, which is why the split is reported at all.
+
+| split | what is held out | mean Pearson r (valid, 5 seeds, 4 configurations) |
+| --- | --- | --- |
+| `cold_drug` | the molecule | 0.6926 |
+| `cold_both` | the molecule **and** the protein | **0.4902** |
+
+**Holding out the protein as well costs 0.2024 Pearson r, a 29% relative drop.**
+No choice of algorithm or protein representation recovers any of it.
+
+We expected the architecture *ranking* to reverse here, as the literature
+reports. **It does not reverse; it collapses:**
+
+| configuration | mean r | vs shipped, matched seeds |
+| --- | ---: | --- |
+| `esm2 + hist_gbm` | 0.4980 | **2/5** wins, +0.0163, p = 0.486 |
+| `aac_dpc + extra_trees` | 0.4965 | 4/5 wins, +0.0148, p = 0.438 |
+| `aac_dpc + hist_gbm` | 0.4845 | 3/5 wins, +0.0028, p = 0.887 |
+| `esm2 + extra_trees` *(shipped)* | 0.4817 | — |
+
+The four span **0.0163** Pearson r while the seed-to-seed spread *within* a
+configuration is **0.0503** — three times larger. No pairwise comparison comes
+close to significance. The shipped model is neither vindicated nor displaced
+here; nothing is separable. Reported as the negative result it is.
+
+Note the first row against the second: the configuration with the **highest
+mean** loses its head-to-head with the shipped one **2/5**, while the
+second-placed configuration wins 4/5. A mean over five noisy seeds can rank two
+configurations in the opposite order to the matched comparison between them,
+which is why the ranking above is not the conclusion and the paired column is.
+
+**Seed 0 alone showed the reversal we expected**, with `hist_gbm` on top and the
+shipped configuration fifth of seven. Four more seeds dissolved it. That is this
+project's own rule — one seed cannot separate candidates whose spread is 0.03 —
+catching a conclusion we were one run away from publishing.
+
+### Count fingerprints change nothing
+
+We used binary Morgan bits throughout; the published benchmark that reproduced
+our negative toxicity result used count-ECFP, so the featurisation was a live
+explanation for the gap between us. Measured on the shipped configuration and
+the shipped split, matched on seed:
+
+| molecule featurisation | mean Pearson r (cold_drug, valid, 5 seeds) |
+| --- | --- |
+| binary Morgan 2048 bits | 0.7345 |
+| count-ECFP 2048 | 0.7336 |
+
+Mean difference **−0.0009**, counts win **2/5** matched seeds, **p = 0.4599**.
+Indistinguishable. The featurisation is therefore *not* what separates that
+benchmark from this work, which removes the most obvious explanation for our
+negative result and leaves it standing.
+
+The CLAMP embedding — the other half of that comparison, and the one with a
+published effect behind it — is **not** tested here. It needs a model and an
+encoder this project does not have.
+
+Fold sizes in `results/dual_ood_split.json`, the paired tests in
+`results/dual_ood_comparison.json`.
+
 ---
 
 ## 2. Dataset — Tox21 via TDC

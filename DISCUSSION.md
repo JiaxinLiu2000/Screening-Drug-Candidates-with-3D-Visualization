@@ -360,15 +360,40 @@ left as a promise.
    Caveat that the number does not survive without: the release publishes train
    and validation only, so these are cross-validation means and **not** comparable
    with a published leaderboard figure. Full table in `RESULTS.md` §1.
-2. **A dual-OOD split** (cold-drug ∧ cold-target). The literature finds
-   architecture rankings *reverse* there, and our modality ablation already
-   points the same way on cold-target alone. Two hours of work on an existing
-   script; the single most informative missing cell.
-3. **Count-based fingerprints and the CLAMP embedding.** We used binary Morgan
-   bits; the benchmark that reproduced our negative result used count-ECFP and
-   found CLAMP to be the one representation that significantly beats it. If a
-   stronger baseline widens the gap further, that is a cleaner version of the
-   result we already have.
+2. ~~**A dual-OOD split** (cold-drug ∧ cold-target)~~ — **done**,
+   `src/48_dual_ood_split.py` and `src/50_dual_ood_compare.py`. We expected the
+   architecture ranking to reverse. **It does not reverse; it collapses.** Over
+   five seeds the four surviving configurations span 0.0163 Pearson r while the
+   seed-to-seed spread within a configuration is 0.0503 — three times larger.
+   No pairwise comparison reaches significance (best p = 0.236), and the shipped
+   `esm2 + extra_trees` is neither shown to be wrong nor beaten. Seed 0 alone
+   *did* show the predicted reversal, with `hist_gbm` on top and the shipped
+   configuration fifth of seven; four more seeds dissolved it. That is the
+   clearest vindication in this project of its own rule that one seed cannot
+   separate candidates whose spread is 0.03 — we nearly published the reversal.
+
+   What the split does establish is how much harder the question is: averaged
+   over the four configurations run on both, holding out the protein as well as
+   the molecule costs **0.2024 Pearson r** (0.6926 → 0.4902), a 29% relative
+   drop. The honest reading is that on the hardest realistic question — a new
+   molecule against a protein with no measured data — every model we have is
+   substantially worse than the headline figure suggests, and no choice of
+   algorithm or protein representation recovers any of it. Full table in
+   `RESULTS.md` §1.
+3. ~~**Count-based fingerprints**~~ — **done**, `--drug-fp counts` and
+   `src/50_dual_ood_compare.py`. Count-ECFP against binary Morgan bits on the
+   shipped configuration and the shipped split: mean difference **−0.0009**
+   Pearson r, 2/5 matched seeds, p = 0.4599. Indistinguishable. So the
+   featurisation is **not** what separates the published benchmark from this
+   work — which removes the most obvious explanation for our negative toxicity
+   result and leaves that result standing. Third clean negative in this
+   project; the mean difference happens to equal the −0.0009 the toxicity
+   search returned, which is a coincidence of rounding, not a finding.
+
+   **The CLAMP embedding is still untried**, and it was the half of this item
+   with a published effect behind it. It needs a model download and an encoder
+   this project does not have. Doing the cheap half and calling the item closed
+   would be the wrong summary, so it stays open below.
 4. **A STORM-style ensemble for affinity** (arXiv 2611.23777): many small
    fusions of diverse protein and molecule representations, reported to match
    Boltz-2 at a fraction of the cost. It is the same architectural family as our
