@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light" data-palette="journal">
+<head>
+<meta charset="utf-8">
+<title>3D 视图冒烟测试</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../palettes.css">
+<style>
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg-sunken); color: var(--fg-default);
+       font-family: var(--font-body); font-size: var(--fs-sm);
+       display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+.bar { padding: var(--space-3) var(--space-5); background: var(--bg-surface);
+       border-bottom: var(--border-w-hair) solid var(--border-subtle);
+       display: flex; gap: var(--space-4); align-items: center; }
+.bar select { font: inherit; font-size: var(--fs-xs); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-5);
+        min-height: 0; }
+.cell { display: flex; flex-direction: column; min-height: 0; }
+.cell > h2 { margin: 0 0 var(--space-2); font-size: var(--fs-xs);
+             color: var(--fg-muted); font-weight: var(--fw-medium); }
+.cell > .v3 { flex: 1; border: var(--border-w-hair) solid var(--border-subtle);
+              border-radius: var(--radius-sm); }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>3D 冒烟测试</b>
+  <label>配色 <select id="pal"></select></label>
+  <label>主题 <select id="th"><option value="light">浅</option><option value="dark">深</option></select></label>
+  <span id="status"></span>
+</div>
+<div class="grid">
+  <div class="cell"><h2>① 投入的分子（带归因光晕）</h2><div class="v3" id="mol"></div></div>
+  <div class="cell"><h2>② 口袋 + 共晶配体</h2><div class="v3" id="poc"></div></div>
+  <div class="cell"><h2>③ 空态：没有口袋结构</h2><div class="v3" id="emp"></div></div>
+</div>
+
+<script src="vendor/3Dmol-min.js"></script>
+<script src="geometry.js"></script>
+<script src="viewer3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  VIEW3D.injectCSS();
+  var root = document.documentElement;
+
+  var cs = getComputedStyle(root);
+  var strip = function (s) { return (s || "").trim().replace(/^["']|["']$/g, ""); };
+  var ids = strip(cs.getPropertyValue("--palette-list")).split(/\s+/).filter(Boolean);
+  var names = strip(cs.getPropertyValue("--palette-names")).split("|");
+  var sel = document.getElementById("pal");
+  ids.forEach(function (id, i) {
+    var o = document.createElement("option");
+    o.value = id; o.textContent = (names[i] || id) + " " + id;
+    sel.appendChild(o);
+  });
+  sel.value = root.getAttribute("data-palette");
+
+  function draw() {
+    VIEW3D.molecule(document.getElementById("mol"), { attribution: true, spin: false });
+    VIEW3D.pocket(document.getElementById("poc"), { spin: false });
+    // Force the empty state by hiding the pocket from a copy of the globals.
+    var keep = window.GEOM.pocket;
+    window.GEOM.pocket = null;
+    VIEW3D.pocket(document.getElementById("emp"), {});
+    window.GEOM.pocket = keep;
+
+    var s = document.getElementById("status");
+    s.textContent = "3Dmol " + (window.$3Dmol ? "已载入" : "未载入") +
+      " · query " + window.GEOM.query.atoms.length + " 原子" +
+      " · pocket " + keep.atoms.length + " 原子" +
+      " · ligand " + window.GEOM.ligand.atoms.length + " 原子";
+  }
+
+  sel.addEventListener("change", function () { root.setAttribute("data-palette", sel.value); draw(); });
+  document.getElementById("th").addEventListener("change", function () {
+    root.setAttribute("data-theme", this.value); draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

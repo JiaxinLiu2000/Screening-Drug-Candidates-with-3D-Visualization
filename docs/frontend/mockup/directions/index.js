@@ -4,6 +4,10 @@
 (function () {
   "use strict";
   var M = (window.MOCK = {});
+  /* The registry lives here, not repeated as a `|| []` guard at the top of
+     every direction file: load order is this file's decision, so the array it
+     depends on is this file's to create. */
+  window.DIRECTIONS = window.DIRECTIONS || [];
 
   /* The whole batch, straight out of geometry.js, which copies it from the
      fixture the running backend produced.
@@ -158,6 +162,48 @@
 
   M.focus = M.rows.filter(function (r) { return r.id === "MOL-003"; })[0];
 
+  /* The fixed toast region. UX_FLOW.md puts one in every view, coloured by
+     severity, and it is the only place besides the trust columns where the
+     three reserved colours are allowed to appear.
+
+     Derived from the batch rather than written out, so a batch with nothing
+     untrustworthy in it does not get a warning toast anyway. */
+  M.toasts = function () {
+    var out = [];
+    var untrusted = M.batch.total - M.batch.trusted;
+    out.push({ kind: "ok", icon: "✓",
+               text: M.batch.trusted + " 个可以信，已排在前面。" });
+    if (untrusted > 0) {
+      out.push({ kind: "warn", icon: "⚠",
+                 text: untrusted + " 个离我们见过的分子太远，数字不要当真。" });
+    }
+    if (M.controls.length) {
+      out.push({ kind: "info", icon: "◇",
+                 text: M.controls.length + " 个是我们故意掺进去的对照。" });
+    }
+    return out;
+  };
+
+  /* Rendered toast markup. Directions style `.ts`/`.ts-<kind>` themselves but
+     never choose which toasts exist or what they say. */
+  M.toastHTML = function () {
+    return '<div class="ts" role="status" aria-live="polite">' +
+      M.toasts().map(function (t) {
+        return '<p class="ts-i ts-' + t.kind + '"><i>' + t.icon + "</i><span>" +
+               t.text + "</span></p>";
+      }).join("") + "</div>";
+  };
+
+  /* What a row reveals on hover. "少字多图标" means the table shows marks and
+     the explanation arrives only when asked for, so the wording lives here
+     once instead of in four directions. */
+  M.why = function (r) {
+    if (!r) return "";
+    return r.trust
+      ? "跟我们见过的分子够像（距离 " + r.dist + "），所以这个数字可以用。"
+      : "离我们见过的分子太远（距离 " + r.dist + "），模型没见过这类结构，" +
+        "数字只是算出来的，不是测出来的。";
+  };
   /* Scatter: x = binding on the FIXED reference scale, y = risk 0..1.
      Returns SVG markup with neutral class hooks; each direction styles them. */
   M.scatter = function (o) {
@@ -231,13 +277,19 @@
     return out.join("");
   };
 
-  // structure.js must come before the directions: atlas.js reads
-  // window.STRUCT while its own module body runs, not at render time, so
-  // loading it afterwards leaves the structure panels silently empty.
-  // geometry.js is deliberately NOT in this list -- index.html loads it ahead
-  // of this file, because the bar values above read window.GEOM at module
-  // evaluation time and a document.write here would land too late.
-  ["structure", "ledger", "folio", "console", "deck", "atlas"]
+  /* structure.js must come before the directions: they read window.STRUCT
+     while their own module bodies run, not at render time, so loading it
+     afterwards leaves the 2D panels silently empty. geometry.js is
+     deliberately NOT in this list -- index.html loads it ahead of this file,
+     because the bar values above read window.GEOM at module evaluation time
+     and a document.write here would land too late.
+
+     The five earlier directions were style sketches: they showed what a look
+     felt like and stopped there. These four share the premise the sketches
+     settled on -- the plot is the ground and the data floats on it -- carried
+     through to a whole product: real 3D for both the molecule and the pocket,
+     a fixed toast region, hover-to-explain, and three distinct empty states. */
+  ["structure", "nebula", "orbit", "terrace", "curtain"]
     .forEach(function (id) {
       document.write('<script src="directions/' + id + '.js"><\/script>');
     });

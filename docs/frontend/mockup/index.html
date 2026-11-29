@@ -202,8 +202,12 @@ body {
      file://, where fetch is blocked by CORS and would silently show an
      empty shell. -->
 <!-- geometry.js first: it only assigns window.GEOM, and directions/index.js
-     reads it while computing the shared per-endpoint bar values. -->
+     reads it while computing the shared per-endpoint bar values.
+     3Dmol is vendored rather than pulled from a CDN: this page is opened over
+     file:// and has to work on a machine with no network. -->
+<script src="vendor/3Dmol-min.js"></script>
 <script src="geometry.js"></script>
+<script src="viewer3d.js"></script>
 <script src="directions/index.js"></script>
 
 <script>
@@ -283,6 +287,10 @@ body {
       page.classList.add(back ? "shell-in-back" : "shell-in-fwd");
     }
     wireScenes();
+    // The directions emit `<div data-v3="...">` slots; 3Dmol needs them in the
+    // document and sized before it can measure a canvas, so mounting happens
+    // here rather than inside a direction's markup.
+    if (window.VIEW3D) { window.VIEW3D.injectCSS(); window.VIEW3D.mountAll(page); }
     wireReveal();
 
     /* Fit first, then trim, then fit again.

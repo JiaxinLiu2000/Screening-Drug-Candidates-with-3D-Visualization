@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light" data-palette="journal">
+<head>
+<meta charset="utf-8">
+<title>五个风格方向 · 并排对比</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../palettes.css">
+<style>
+/* ---------------------------------------------------------------
+   The comparison sheet. index.html shows one direction at a time
+   behind a dropdown, which is the wrong tool for the question being
+   asked: choosing between five styles means seeing five styles, not
+   remembering the previous one.
+
+   Every selector is prefixed `sh-`, so a direction's CSS cannot
+   collide with it and it cannot leak into a direction.
+   --------------------------------------------------------------- */
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-sunken);
+  color: var(--fg-default);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  overflow: hidden;                /* the sheet obeys the rule it demonstrates */
+}
+.sh-bar {
+  display: flex; align-items: center; gap: var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  background: var(--bg-surface);
+  border-bottom: var(--border-w-hair) solid var(--border-subtle);
+}
+.sh-bar h1 {
+  margin: 0; font-family: var(--font-display);
+  font-size: var(--fs-lg); font-weight: var(--fw-medium);
+}
+.sh-bar label { color: var(--fg-muted); font-size: var(--fs-xs); }
+.sh-bar select {
+  font: inherit; font-size: var(--fs-xs);
+  background: var(--bg-page); color: var(--fg-default);
+  border: var(--border-w-hair) solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 3px var(--space-2);
+}
+.sh-seg { display: inline-flex; border: var(--border-w-hair) solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.sh-seg button {
+  font: inherit; font-size: var(--fs-xs); cursor: pointer;
+  background: var(--bg-page); color: var(--fg-default);
+  border: 0; border-left: var(--border-w-hair) solid var(--border-subtle);
+  padding: 3px var(--space-3);
+}
+.sh-seg button:first-child { border-left: 0; }
+.sh-seg button[aria-pressed="true"] { background: var(--fg-default); color: var(--bg-page); }
+.sh-hint { margin-left: auto; color: var(--fg-muted); font-size: var(--fs-xs); max-width: 40ch; }
+
+.sh-tile { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* Three across, two below. Five tiles in one row are tall narrow slots, and
+   a 1440-wide page scaled into one filled about a quarter of its height --
+   the design was legible only as a smudge. Three columns give each tile
+   roughly the proportions of a real window, which is the thing being judged. */
+.sh-grid {
+  display: grid; gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  height: calc(100% - var(--sh-bar-h, 52px));
+  box-sizing: border-box;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+}
+.sh-cap {
+  display: flex; align-items: baseline; gap: var(--space-2);
+  padding-bottom: var(--space-2); min-height: 0;
+}
+.sh-cap b { font-family: var(--font-display); font-size: var(--fs-base); font-weight: var(--fw-medium); }
+.sh-cap code { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--fg-muted); }
+.sh-cap .sh-pick {
+  margin-left: auto; font-size: var(--fs-2xs); cursor: pointer;
+  background: none; border: var(--border-w-hair) solid var(--border-strong);
+  border-radius: var(--radius-pill); padding: 1px var(--space-2);
+  color: var(--fg-muted); font-family: inherit;
+}
+.sh-tile.sh-on .sh-pick { background: var(--fg-default); color: var(--bg-page); border-color: var(--fg-default); }
+
+/* The viewport each page is drawn into: fixed logical size, clipped,
+   and scaled by JS to fill the tile. */
+.sh-view {
+  flex: 1; min-height: 0; position: relative; overflow: hidden;
+  background: var(--bg-page);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.sh-tile.sh-on .sh-view { border-color: var(--fg-default); border-width: var(--border-w-thick); }
+.sh-page {
+  position: absolute; top: 0; left: 0;
+  width: var(--sh-w, 1440px); height: var(--sh-h, 900px);
+  transform-origin: 0 0;
+}
+.sh-blurb {
+  padding-top: var(--space-2); color: var(--fg-muted);
+  font-size: var(--fs-2xs); line-height: var(--lh-snug);
+}
+.sh-empty { padding: var(--space-8); color: var(--fg-muted); }
+</style>
+</head>
+<body>
+
+<div class="sh-bar" id="bar">
+  <h1>五个风格方向</h1>
+
+  <label>页面</label>
+  <div class="sh-seg" id="seg-page">
+    <button data-page="submit" aria-pressed="false">投入</button>
+    <button data-page="results" aria-pressed="true">结果</button>
+    <button data-page="molecule" aria-pressed="false">单体</button>
+  </div>
+
+  <label for="sel-palette">配色</label>
+  <select id="sel-palette"></select>
+
+  <label>主题</label>
+  <div class="sh-seg" id="seg-theme">
+    <button data-theme="light" aria-pressed="true">浅</button>
+    <button data-theme="dark" aria-pressed="false">深</button>
+  </div>
+
+  <p class="sh-hint">五个同时画，同一批真数据。点「选它」记下你的选择，右边会汇总。单个方向看大图用 <a href="index.html">index.html</a>。</p>
+</div>
+
+<div class="sh-grid" id="grid">
+  <div class="sh-empty">方向脚本未载入。用 <code>python -m http.server</code> 或直接双击本文件打开。</div>
+</div>
+
+<!-- geometry.js first (directions/index.js reads window.GEOM while its own
+     module body runs), then directions/index.js -- which document.write()s
+     structure.js and all five directions itself. Listing them again here
+     registered every direction twice and drew ten tiles. -->
+<script src="geometry.js"></script>
+<script src="directions/index.js"></script>
+
+<script>
+(function () {
+  "use strict";
+
+  var W = 1440;                      // the logical width every tile draws at
+  var root = document.documentElement;
+  var grid = document.getElementById("grid");
+  var dirs = window.DIRECTIONS || [];
+  var state = { page: "results", picked: null };
+
+  if (!dirs.length) return;
+
+  /* Each direction brings its own display face, and all five are drawn at
+     once here, so every font link is injected rather than swapped. */
+  var seen = {};
+  dirs.forEach(function (d) {
+    (d.fonts || []).forEach(function (href) {
+      if (seen[href]) return;
+      seen[href] = 1;
+      var link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.appendChild(link);
+    });
+  });
+
+  /* Direction CSS is scoped by a `.dir-<id>` root class, so all five
+     stylesheets can be live together without colliding. */
+  dirs.forEach(function (d) {
+    var style = document.createElement("style");
+    style.textContent = d.css || "";
+    document.head.appendChild(style);
+  });
+
+  // palettes.css declares its own list; read it rather than keeping a copy.
+  function palettes() {
+    var cs = getComputedStyle(root);
+    var strip = function (s) { return (s || "").trim().replace(/^["']|["']$/g, ""); };
+    var ids = strip(cs.getPropertyValue("--palette-list")).split(/\s+/).filter(Boolean);
+    var names = strip(cs.getPropertyValue("--palette-names")).split("|");
+    return ids.map(function (id, i) { return { id: id, label: names[i] ? names[i] + " " + id : id }; });
+  }
+
+  var sel = document.getElementById("sel-palette");
+  palettes().forEach(function (p) {
+    var o = document.createElement("option");
+    o.value = p.id; o.textContent = p.label;
+    sel.appendChild(o);
+  });
+  sel.value = root.getAttribute("data-palette");
+  sel.addEventListener("change", function () {
+    root.setAttribute("data-palette", sel.value);
+  });
+
+  function press(group, attr, value) {
+    [].forEach.call(group.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
+    });
+  }
+
+  document.getElementById("seg-theme").addEventListener("click", function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-theme");
+    if (!t) return;
+    root.setAttribute("data-theme", t);
+    press(this, "data-theme", t);
+  });
+
+  document.getElementById("seg-page").addEventListener("click", function (e) {
+    var p = e.target.getAttribute && e.target.getAttribute("data-page");
+    if (!p) return;
+    state.page = p;
+    press(this, "data-page", p);
+    draw();
+  });
+
+  function draw() {
+    grid.innerHTML = "";
+    dirs.forEach(function (d) {
+      var tile = document.createElement("div");
+      tile.className = "sh-tile" + (state.picked === d.id ? " sh-on" : "");
+
+      var cap = document.createElement("div");
+      cap.className = "sh-cap";
+      cap.innerHTML = "<b></b><code></code>";
+      cap.querySelector("b").textContent = d.name || d.id;
+      cap.querySelector("code").textContent = d.id;
+      var pick = document.createElement("button");
+      pick.className = "sh-pick";
+      pick.type = "button";
+      pick.textContent = state.picked === d.id ? "已选" : "选它";
+      pick.addEventListener("click", function () {
+        state.picked = state.picked === d.id ? null : d.id;
+        draw();
+      });
+      cap.appendChild(pick);
+
+      var view = document.createElement("div");
+      view.className = "sh-view";
+      var pageBox = document.createElement("div");
+      pageBox.className = "sh-page";
+      pageBox.style.setProperty("--sh-w", W + "px");
+      pageBox.innerHTML = (d.pages && d.pages[state.page]) || "";
+      view.appendChild(pageBox);
+
+      var blurb = document.createElement("p");
+      blurb.className = "sh-blurb";
+      blurb.textContent = d.blurb || "";
+
+      tile.appendChild(cap);
+      tile.appendChild(view);
+      tile.appendChild(blurb);
+      grid.appendChild(tile);
+    });
+    requestAnimationFrame(scale);
+  }
+
+  /* Scale each page to fill its tile.
+
+     The page's logical height follows the tile's aspect ratio rather than a
+     fixed 900px: five tiles across a 16:9 window are tall and narrow, so a
+     fixed-height page scaled to fit by width left the bottom half of every
+     tile empty and shrank the type past reading. The width stays at 1440 --
+     that is the layout being judged -- and the page is as tall as its tile.
+
+     `transform: scale` does not shrink the layout box, so the tile clips what
+     does not fit rather than re-flowing the design into a shape no reader
+     would ever see. */
+  function scale() {
+    [].forEach.call(grid.querySelectorAll(".sh-view"), function (view) {
+      var page = view.firstElementChild;
+      if (!page) return;
+      var r = view.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var k = r.width / W;
+      page.style.setProperty("--sh-h", Math.round(r.height / k) + "px");
+      page.style.transform = "scale(" + k + ")";
+    });
+  }
+
+  function measureBar() {
+    root.style.setProperty("--sh-bar-h", document.getElementById("bar").offsetHeight + "px");
+  }
+
+  window.addEventListener("resize", function () { measureBar(); scale(); });
+  if (document.fonts) document.fonts.addEventListener("loadingdone", scale);
+
+  measureBar();
+  draw();
+})();
+</script>
+</body>
+</html>
