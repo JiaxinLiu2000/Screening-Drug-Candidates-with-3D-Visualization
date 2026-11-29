@@ -184,6 +184,73 @@ class AffinityPredictor:
 
 
 @dataclass
+class ColdDrugAffinityPredictor:
+    """KIBA affinity from the extra-trees model fitted on the cold-drug split.
+
+    Same `predict(smiles, protein_ids)` contract as `AffinityPredictor`, so the
+    service can swap one for the other without touching its call site.
+
+    Why a second class rather than a flag: this model is a scikit-learn
+    ensemble over a concatenated feature block, while `AffinityPredictor` runs
+    a torch module. Sharing one class would mean branching on the estimator
+    type in the middle of `predict`, and the two differ in device handling,
+    batching and dtype. They are different models that answer the same
+    question, and the question is the interface.
+
+    The protein block is standardised with statistics from the training fold,
+    carried in the artefact; re-deriving them from the batch being scored would
+    make a prediction depend on the other molecules submitted alongside it.
+    """
+
+    model: object
+    protein_table: dict
+    protein_mean: np.ndarray | None
+    protein_std: np.ndarray | None
+    n_bits: int
+    radius: int
+
+    def predict(self, smiles: Sequence[str],
+                protein_ids: Sequence[str]) -> np.ndarray:
+        from . import featurize
+
+        if len(smiles) != len(protein_ids):
+            raise ValueError(
+                f"{len(smiles)} molecules against {len(protein_ids)} proteins; "
+                f"predict() is pairwise, pass one protein id per molecule")
+        unknown = sorted(set(protein_ids) - set(self.protein_table))
+        if unknown:
+            raise ModelContractError(
+                f"no embedding for {unknown[:5]}{'...' if len(unknown) > 5 else ''}. "
+                f"Known: {len(self.protein_table)} proteins. Compute new ones "
+                f"with src/19_esm_embed.py.")
+
+        from rdkit import Chem
+
+        smiles = list(smiles)
+        valid = np.array([Chem.MolFromSmiles(s) is not None for s in smiles])
+        out = np.full(len(smiles), np.nan, dtype=np.float32)
+        if not valid.any():
+            return out
+
+        fps = featurize.featurize_smiles(
+            [s for s, ok in zip(smiles, valid) if ok],
+            radius=self.radius, n_bits=self.n_bits).astype(np.float32)
+        prot = np.stack([self.protein_table[p]
+                         for p, ok in zip(protein_ids, valid) if ok]).astype(np.float32)
+        if self.protein_mean is not None:
+            prot = (prot - self.protein_mean) / self.protein_std
+
+        features = np.concatenate([fps, prot], axis=1)
+        # Single-threaded: a threaded forest sums tree outputs in
+        # thread-completion order, so the same input can return bitwise
+        # different values between calls. An interface that shows a different
+        # number on reload is worse than a slower one.
+        if "n_jobs" in self.model.get_params():
+            self.model.set_params(n_jobs=1)
+        out[valid] = self.model.predict(features).astype(np.float32)
+        return out
+
+@dataclass
 class MultiTaskPredictor:
     """One shared GIN encoder feeding a toxicity head and an affinity head."""
 
@@ -306,6 +373,37 @@ def load_model(name_or_path: str, device: str = "cpu", verify: bool = True):
                 f"{path.name} does not match the sha256 in registry.json. Either "
                 f"the file changed or the registry is stale; if you replaced the "
                 f"model deliberately, update its sha256 entry.")
+
+    # A `.joblib` bundle is a scikit-learn model, not a torch checkpoint, so it
+    # is dispatched before `torch.load` is reached. Its envelope is checked the
+    # same way: a model consumed through this interface has to carry the
+    # feature contract it was fitted under, because a tree ensemble fed
+    # features on the wrong scale returns plausible numbers rather than an
+    # error.
+    if path.suffix == ".joblib":
+        import joblib
+
+        bundle = joblib.load(path)
+        for key in ("estimator", "protein_mean", "protein_std", "n_bits",
+                    "radius", "n_features"):
+            if key not in bundle:
+                raise ModelContractError(
+                    f"{path.name} has no {key!r}. A scikit-learn affinity model "
+                    f"must ship the protein standardisation it was fitted with; "
+                    f"without it the served features are on a different scale "
+                    f"than the training ones and every prediction is silently "
+                    f"wrong. Re-export with src/45_export_affinity_cold.py.")
+        table = load_protein_embeddings()
+        expected = bundle["n_bits"] + len(bundle["protein_mean"])
+        if bundle["n_features"] != expected:
+            raise ModelContractError(
+                f"{path.name} declares {bundle['n_features']} features but its "
+                f"contract implies {expected}")
+        return ColdDrugAffinityPredictor(
+            model=bundle["estimator"], protein_table=table,
+            protein_mean=np.asarray(bundle["protein_mean"], dtype=np.float32),
+            protein_std=np.asarray(bundle["protein_std"], dtype=np.float32),
+            n_bits=int(bundle["n_bits"]), radius=int(bundle["radius"]))
 
     ckpt = torch.load(path, map_location=device, weights_only=False)
     for key in ("format_version", "task", "architecture", "state_dict"):

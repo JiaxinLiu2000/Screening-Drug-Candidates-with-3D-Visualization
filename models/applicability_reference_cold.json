@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "references": {
+    "affinity_cold": {
+      "task": "affinity",
+      "n_bits": 2048,
+      "radius": 2,
+      "split": "kiba_cold_drug",
+      "seed": 0,
+      "n_molecules": 1624
+    }
+  }
+}

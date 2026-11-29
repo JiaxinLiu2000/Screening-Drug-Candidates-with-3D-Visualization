@@ -36,6 +36,13 @@ from tox21lib import applicability, model_io, paths, properties  # noqa: E402
 MODELS_DIR = ROOT / "models"
 REGISTRY_PATH = MODELS_DIR / "registry.json"
 REFERENCE_PATH = MODELS_DIR / "applicability_reference.npz"
+# The cold-drug affinity model brings its own applicability reference, built
+# from the training molecules of the fold it was fitted on. Serving it against
+# the random-split reference would make the "trustworthy" flag describe a
+# training set the model was never fitted on -- the exact failure this project
+# set out to measure.
+COLD_REFERENCE_PATH = MODELS_DIR / "applicability_reference_cold.npz"
+AFFINITY_MODEL = "affinity_extra_trees_cold"
 
 
 class ServiceError(RuntimeError):
@@ -120,9 +127,14 @@ def get_bundle() -> Bundle:
     # actionable; the only thing missing was letting them reach the caller.
     try:
         toxicity = model_io.load_model("toxicity_gin")
-        affinity = model_io.load_model("affinity_frozen_mlp")
+        affinity = model_io.load_model(AFFINITY_MODEL)
         multitask = model_io.load_model("multitask_gin")
         references = applicability.load_reference(REFERENCE_PATH)
+        # The affinity entry is replaced, not supplemented: a row's affinity
+        # applicability must be measured against the training set of the model
+        # that produced its score, and only one model produces it.
+        cold = applicability.load_reference(COLD_REFERENCE_PATH)
+        references["affinity"] = cold["affinity_cold"]
         embeddings = model_io.load_protein_embeddings()
     except (model_io.ModelContractError, applicability.ApplicabilityError) as exc:
         raise ServiceError(f"{type(exc).__name__}: {exc}") from exc
@@ -160,7 +172,7 @@ def list_models() -> dict:
     """The registry plus whether each entry actually loaded."""
     bundle = get_bundle()
     loaded = {"toxicity_gin": bundle.toxicity is not None,
-              "affinity_frozen_mlp": bundle.affinity is not None,
+              AFFINITY_MODEL: bundle.affinity is not None,
               "multitask_gin": bundle.multitask is not None}
     models = []
     for name, entry in bundle.registry["models"].items():
@@ -238,14 +250,18 @@ def screen(smiles: list[str], target_id: str | None,
         "n_in_domain": in_domain,
         "target_id": target_id,
         "domain_threshold": threshold,
-        # Quoting only the 0.0-17.2 range misleads: 75% of real KIBA labels sit
-        # within +-0.6 of the median and the interquartile range is 0.75, so
-        # predictions that all look "the same" are in fact tracking the data.
-        # The spread is the number a reader needs, not the extremes.
-        "affinity_unit": ("KIBA score; NOT pKd. Half the measured values lie in "
-                          "11.20-11.95 and 75% within +-0.6 of the 11.50 median, "
-                          "so differences of ~0.5 are large for this target "
-                          "variable"
+        # Quoting only the 0.0-17.2 range misleads: most real KIBA labels sit
+        # within +-0.6 of the median and the interquartile range is under 0.8,
+        # so predictions that all look "the same" are in fact tracking the
+        # data. The spread is the number a reader needs, not the extremes.
+        # These figures are the cold-drug test fold, because that is the fold
+        # the served model was fitted and scored on; the random split's band
+        # (11.2000-11.9539, 74.7%) describes a different population.
+        "affinity_unit": ("KIBA score; NOT pKd. Over the kiba_cold_drug_seed0 "
+                          "test fold the median is 11.5000, the interquartile "
+                          "range 11.2000-11.9000, and 73.6% of measured values "
+                          "lie within +-0.6 of the median, so a difference of "
+                          "~0.5 is large for this target variable"
                           if target_id else None),
         "toxicity_primary": "calibrated" if bundle.calibrators else "raw",
         "endpoints": bundle.endpoints,

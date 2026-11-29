@@ -1,0 +1,18 @@
+{
+  "fit_seconds": 72.9,
+  "metrics": {
+    "ci": 0.7922667037525527,
+    "pearson_r": 0.7072950476437078,
+    "rmse": 0.5783803712374901,
+    "spearman_rho": 0.7205092528562944
+  },
+  "model_bytes": 236403619,
+  "n_estimators": 100,
+  "n_reference_molecules": 1624,
+  "n_test_molecules": 203,
+  "n_test_pairs": 12126,
+  "n_train_pairs": 94159,
+  "representation": "esm2",
+  "split": "kiba_cold_drug_seed0",
+  "test_molecules_in_train": 0
+}

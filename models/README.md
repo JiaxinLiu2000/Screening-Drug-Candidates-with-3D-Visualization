@@ -10,8 +10,37 @@ python src/38_export_models.py
 | name | task | input | output |
 | --- | --- | --- | --- |
 | `toxicity_gin` | 12-endpoint toxicity | SMILES | 12 probabilities |
-| `multitask_gin` | shared encoder, both heads | SMILES (+ protein) | 12 probabilities, pKd |
-| `affinity_frozen_mlp` | drug–target affinity | SMILES + UniProt accession | pKd-scale affinity |
+| `multitask_gin` | shared encoder, both heads | SMILES (+ protein) | 12 probabilities, KIBA score |
+| `affinity_frozen_mlp` | drug–target affinity | SMILES + UniProt accession | KIBA score |
+
+The affinity output is a **KIBA score, not pKd**, for both of the above: both
+were trained on the KIBA random split, whose target variable TDC distributes as
+a KIBA score with no log conversion applied. An earlier version of this table
+said "pKd", which would have been read as a binding constant on a familiar
+scale.
+
+The distribution to compare a score against is the one for **that model's own
+fold**, so quoting a single band here would mislead as soon as a second model
+ships:
+
+| fold | model fitted on it | n test pairs | median | IQR | within ±0.6 |
+| --- | --- | --- | --- | --- | --- |
+| `kiba_random_seed0` | `affinity_frozen_mlp`, `multitask_gin` | 11,720 | 11.5000 | 11.2000–11.9539 | 74.7% |
+| `kiba_cold_drug_seed0` | `affinity_extra_trees_cold` † | 12,126 | 11.5000 | 11.2000–11.9000 | 73.6% |
+
+The interface anchors its axis to the second row, because that is the model it
+serves. Reading a cold-drug prediction against the random-split band, or the
+reverse, compares a number to a population it was not measured on.
+
+† **Not in this directory yet.** `affinity_extra_trees_cold` is produced by
+`python src/45_export_affinity_cold.py`, which also writes
+`applicability_reference_cold.npz` from the same fold's training molecules.
+It is ~236 MB compressed and tracked with Git LFS (`.gitattributes`); the
+uncompressed forest is ~953 MB resident, from 13.2 M nodes over 100 trees.
+Pruning it to fit GitHub's 100 MB plain-file limit cost 0.031 Pearson r
+(`min_samples_leaf=5`: 46 MB, valid r 0.7033), which was judged not worth it.
+Selection and the measured figures are in `results/algorithm_search.csv` and
+§5a of `DISCUSSION.md`.
 
 `protein_embeddings.npz` holds mean-pooled ESM-2 650M vectors for the 229 KIBA
 proteins. It is 1.1 MB but needs a 2.5 GB model download to regenerate, which is

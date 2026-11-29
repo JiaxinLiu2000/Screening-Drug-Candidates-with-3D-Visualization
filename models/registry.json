@@ -1,73 +1,91 @@
 {
-  "format_version": 1,
-  "generated_by": "src/38_export_models.py",
-  "models": {
-    "toxicity_gin": {
-      "file": "toxicity_gin.pt",
-      "task": "toxicity",
-      "description": "12-endpoint Tox21 classifier, GIN trained from scratch",
-      "metrics": {
-        "tox_macro_roc_auc_scaffold": 0.8099004839830255,
-        "tox_macro_pr_auc_scaffold": 0.4272467785770029,
-        "split": "scaffold",
-        "seed": 0
-      },
-      "sha256": "1f07f4170f1522e45667b8ffc0a6826b6dd5d1ec8f5a33b7d3e0b15282e4ab2a",
-      "bytes": 5084197
-    },
-    "multitask_gin": {
-      "file": "multitask_gin.pt",
-      "task": "multitask",
-      "description": "shared GIN encoder with toxicity and affinity heads",
-      "metrics": {
-        "tox_macro_roc_auc_scaffold": 0.6670802812639932,
-        "affinity_pearson_r_random": 0.6834069490432739,
-        "affinity_ci_random": 0.7757594036502475,
-        "seed": 0
-      },
-      "sha256": "ab558a3d7f813148f172fec7381d2b9c641d713196d3302613ffe7a1a5b39441",
-      "bytes": 9812085
-    },
-    "affinity_frozen_mlp": {
-      "file": "affinity_frozen_mlp.pt",
-      "task": "affinity",
-      "description": "frozen ESM-2 650M + Morgan fingerprint -> MLP; the project's strongest affinity model",
-      "metrics": {
-        "pearson_r": 0.8486969470977783,
-        "ci": 0.8281684781191204,
-        "rmse": 0.4406835436820984,
-        "five_seed_mean_pearson": 0.8509622931480407
-      },
-      "sha256": "99a51c6ddce32e8482cbd406e287a3fd1686a86673960826fcff399c6293ac61",
-      "bytes": 15763813
-    }
-  },
-  "protein_embeddings": {
-    "file": "protein_embeddings.npz",
-    "model": "esm2_t33_650M_UR50D",
-    "pooling": "mean over residues, last layer",
-    "n_proteins": 229,
-    "dim": 1280,
-    "sha256": "8a1545e5b37fc4bde713464703cd55fb863d996b77afd8412057470f584e2463"
-  },
   "applicability_reference": {
     "file": "applicability_reference.npz",
     "fingerprint": "Morgan radius 2, 2048 bits, binary",
     "packing": "numpy.packbits, 256 bytes per molecule",
-    "threshold": 0.4,
     "rationale": "distance-to-training-set was the only abstention signal that beat random in results/abstention.json",
     "references": {
-      "toxicity": {
-        "split": "scaffold",
-        "seed": 0,
-        "n_molecules": 4915
-      },
       "affinity": {
-        "split": "kiba_random",
+        "n_molecules": 2030,
         "seed": 0,
-        "n_molecules": 2030
+        "split": "kiba_random"
+      },
+      "toxicity": {
+        "n_molecules": 4915,
+        "seed": 0,
+        "split": "scaffold"
       }
     },
-    "sha256": "108678584c3ec161eed3dedcbfd831fcb0c892d7b58b9938cad0ff663e27028f"
+    "sha256": "108678584c3ec161eed3dedcbfd831fcb0c892d7b58b9938cad0ff663e27028f",
+    "threshold": 0.4
+  },
+  "format_version": 1,
+  "generated_by": "src/38_export_models.py",
+  "models": {
+    "affinity_extra_trees_cold": {
+      "applicability_reference": "applicability_reference_cold.npz",
+      "bytes": 236403619,
+      "description": "ExtraTreesRegressor on Morgan r=2 2048 bits + standardised mean-pooled ESM-2 650M (1280); fitted on the kiba_cold_drug_seed0 training fold. The model the interface serves, because it is the only one measured on molecules it has never seen.",
+      "file": "affinity_extra_trees_cold.joblib",
+      "git_lfs": true,
+      "metrics": {
+        "ci": 0.7922667037525527,
+        "pearson_r": 0.7072950476437078,
+        "rmse": 0.5783803712374901,
+        "spearman_rho": 0.7205092528562944
+      },
+      "note": "Not a replacement for affinity_frozen_mlp: that model answers the benchmark's question (an unmeasured pairing of a known molecule with a known protein, 0.8510) and remains correct for it.",
+      "selection": "chosen on the valid fold by src/43_algorithm_search.py (4 algorithms x 2 protein representations); the test fold was read once, afterwards",
+      "sha256": "a5ecb0d7e23c1c34c1274e8e29a1810331069d3e30e14cc2f6a85de16e4ae809",
+      "split": "kiba_cold_drug_seed0",
+      "task": "affinity"
+    },
+    "affinity_frozen_mlp": {
+      "bytes": 15763813,
+      "description": "frozen ESM-2 650M + Morgan fingerprint -> MLP; the project's strongest affinity model",
+      "file": "affinity_frozen_mlp.pt",
+      "metrics": {
+        "ci": 0.8281684781191204,
+        "five_seed_mean_pearson": 0.8509622931480407,
+        "pearson_r": 0.8486969470977783,
+        "rmse": 0.4406835436820984
+      },
+      "sha256": "99a51c6ddce32e8482cbd406e287a3fd1686a86673960826fcff399c6293ac61",
+      "task": "affinity"
+    },
+    "multitask_gin": {
+      "bytes": 9812085,
+      "description": "shared GIN encoder with toxicity and affinity heads",
+      "file": "multitask_gin.pt",
+      "metrics": {
+        "affinity_ci_random": 0.7757594036502475,
+        "affinity_pearson_r_random": 0.6834069490432739,
+        "seed": 0,
+        "tox_macro_roc_auc_scaffold": 0.6670802812639932
+      },
+      "sha256": "ab558a3d7f813148f172fec7381d2b9c641d713196d3302613ffe7a1a5b39441",
+      "task": "multitask"
+    },
+    "toxicity_gin": {
+      "bytes": 5084197,
+      "description": "12-endpoint Tox21 classifier, GIN trained from scratch",
+      "file": "toxicity_gin.pt",
+      "metrics": {
+        "seed": 0,
+        "split": "scaffold",
+        "tox_macro_pr_auc_scaffold": 0.4272467785770029,
+        "tox_macro_roc_auc_scaffold": 0.8099004839830255
+      },
+      "sha256": "1f07f4170f1522e45667b8ffc0a6826b6dd5d1ec8f5a33b7d3e0b15282e4ab2a",
+      "task": "toxicity"
+    }
+  },
+  "protein_embeddings": {
+    "dim": 1280,
+    "file": "protein_embeddings.npz",
+    "model": "esm2_t33_650M_UR50D",
+    "n_proteins": 229,
+    "pooling": "mean over residues, last layer",
+    "sha256": "8a1545e5b37fc4bde713464703cd55fb863d996b77afd8412057470f584e2463"
   }
 }

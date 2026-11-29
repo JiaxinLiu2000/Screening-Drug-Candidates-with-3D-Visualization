@@ -202,9 +202,127 @@ predictions. Applicability is a column beside the prediction, not a tooltip;
 out-of-domain rows are struck through and sorted last under every sort order;
 unparseable molecules keep their row with an error rather than vanishing, so a
 user cannot read results against the wrong input. The affinity axis is anchored
-to the measured KIBA distribution instead of auto-scaling to the batch, because
-75% of real values lie within ±0.6 of the median and a batch stretched across
-the full plot width reads as a separation that is not there.
+to a measured KIBA distribution instead of auto-scaling to the batch, because a
+batch stretched across the full plot width reads as a separation that is not
+there. The axis draws its band from the **cold-drug test fold** — median
+11.5000, interquartile range 11.2000–11.9000, 73.6% of values within ±0.6 of
+the median over 12,126 pairs — because §5a moves the served model to that
+fold, and the axis has to describe the same population the accuracy figures
+were measured on. On the random pair split the corresponding figures are
+11.2000–11.9539 and 74.7%; the band shifts by 0.05, but quoting the fold
+matters more than the size of the shift.
+
+---
+
+## 5a. Why the frozen MLP is not the model the interface serves
+
+Up to this point the affinity number quoted everywhere in this project came
+from the frozen-embedding MLP, on the strength of its random-split score of
+**0.8510 ± 0.0043** Pearson r over five seeds (`results/frozen_baseline.json`).
+Building the interface forced a question the metric had hidden, and the answer
+changed which model ships.
+
+**The random split does not hold out molecules.** `kiba_random_seed0` divides
+*pairs*, not drugs. Recomputed directly from the committed split: all 2030
+distinct KIBA molecules appear in the training fold, and **1816 of 1816**
+molecules in the test fold also appear in training, paired with other targets.
+Not one test molecule is unseen. The 0.8510 is therefore a fair estimate of a
+narrow thing — predicting an unmeasured pairing of a known molecule with a
+known protein — and no estimate at all of the thing a screening interface
+implies, which is scoring a molecule the model has never met.
+
+**On a split that does hold out molecules, the MLP collapses and the plain
+forest does not.** From `results/frozen_baseline.json`, over five seeds:
+
+| split | frozen MLP | random forest |
+| --- | --- | --- |
+| random pairs | **0.8510 ± 0.0043** | 0.7841 |
+| cold drug | **0.5820 ± 0.0483** | **0.7324 ± 0.0305** |
+| cold target | 0.5001 ± 0.0532 | 0.5917 |
+
+The ordering inverts. A published external reference lands in the same place
+on the same benchmark — Otter reports 0.576 for KIBA/cold_drug
+(`results/external_comparison.json`) — so 0.5820 is a normal score for this
+architecture on this task, not a defect in our training. The MLP is simply the
+worst of the three models available here at the only job the interface asks of
+it.
+
+**The protein representation is not what separates them.** `src/43_algorithm_search.py`
+crosses four scikit-learn algorithms with two protein representations on the
+cold-drug split, screening on the valid fold that `src/11_binding_baseline.py`
+leaves unused. Seed 0, valid Pearson r:
+
+| protein representation | ridge | random forest | extra trees | hist GBM |
+| --- | --- | --- | --- | --- |
+| AAC+DPC (420-d) | 0.2038 | 0.7279 | 0.7284 | 0.6568 |
+| ESM-2 650M (1280-d) | 0.2518 | 0.7260 | **0.7342** | 0.6459 |
+
+Swapping a 1280-dimensional protein language-model embedding for 420 features
+of amino-acid composition moves the forest by 0.0019. The expensive
+representation buys nothing here. What does move the result is the algorithm:
+0.20 for a linear model, 0.65 for gradient boosting, 0.73 for either tree
+ensemble. The MLP's weakness on unseen molecules is a property of the
+architecture, not of its features.
+
+**Gradient boosting was tried and lost.** It is the one model family this
+project had never touched. Its scikit-learn defaults are unusable on this
+matrix: `early_stopping='auto'` activates above 10,000 rows, carves an internal
+validation split, casts it to float64, and the allocation failed outright on
+the 3328-column matrix; it also stops early enough to underfit badly (valid r
+0.5946). Given 300 iterations and 63 leaves it reaches 0.6568, still a clear
+0.07 below either tree ensemble. Reported as measured.
+
+**Extra trees beat the forest, and it is not noise.** Seed 0 cannot separate
+candidates whose spread across seeds is 0.026, so the two tree ensembles were
+rerun on all five seeds. Over the ten matched pairs (5 seeds × 2
+representations) extra trees win **every one**: mean difference +0.0095,
+paired t-test p < 0.0001, Wilcoxon p = 0.0020. Mean valid Pearson r is
+0.7345 ± 0.0259 for extra trees against 0.7242 ± 0.0261 for the forest. The
+two protein representations, by contrast, are indistinguishable: +0.0013,
+p = 0.38.
+
+**The choice is extra trees on the ESM-2 representation, confirmed once on the
+test fold: Pearson r 0.7407 ± 0.0302, CI 0.8080 ± 0.0096, RMSE 0.5607 ± 0.0453
+over five seeds.** Test is close to valid (0.7345), so nothing was overfitted
+to the selection fold. ESM-2 is chosen over the cheaper composition features
+not for accuracy — there is none to gain — but because the 229 ESM-2 vectors
+are already committed and keyed by accession, whereas AAC/DPC needs the protein
+sequences, which exist only in the 92 MB `kiba.tab` that is gitignored and
+absent from a fresh clone.
+
+**What this costs.** The interface's headline correlation drops from 0.8510 to
+0.7407. That is the honest number for the question the interface actually
+poses, and the 0.8510 remains correct for the question the benchmark poses.
+Both are reported; neither is retired.
+
+**The same search on the toxicity task found nothing, and the toxicity model is
+therefore unchanged.** `src/44_tox_algorithm_search.py` applies the identical
+protocol — screen on the valid fold of the scaffold split, PR-AUC averaged over
+the twelve endpoints, because at ROC-AUC 0.7655 against PR-AUC 0.3968 the
+ROC figure compresses exactly the differences being compared. Five seeds:
+
+| algorithm | valid PR-AUC | valid ROC-AUC |
+| --- | --- | --- |
+| random forest, reproducing `src/04_baseline_rf.py` | 0.3968 ± 0.0185 | 0.7655 ± 0.0092 |
+| extra trees | 0.3959 ± 0.0166 | 0.7599 ± 0.0107 |
+| hist GBM (one seed) | 0.3330 | 0.7253 |
+
+Extra trees and the forest are indistinguishable here: over sixty matched pairs
+(12 endpoints × 5 seeds) the mean difference is −0.0009, extra trees win 35 of
+60, paired t-test p = 0.72. The advantage extra trees hold on the affinity task
+does not transfer. Gradient boosting again loses clearly, and this time with
+`class_weight="balanced"` matching its competitors — an earlier run left it
+unweighted, which on an endpoint carrying 23 positives in 566 rows would have
+measured the weighting rather than the algorithm, so it was discarded and rerun.
+
+No sklearn ensemble displaced the random-forest baseline, so no change was
+made. Note the comparison is against that **baseline**, not against the shipped
+`models/toxicity_gin.pt`: the GIN was not re-benchmarked on this valid fold,
+because the question asked here was whether a cheap alternative beats the cheap
+incumbent, and answering it did not require re-running the neural model. The
+GIN's own figures remain the ones in `results/baseline_metrics.csv` and
+`results/tox_reliability.json`, measured on the test folds. Reported because a
+search that finds nothing is still a result.
 
 ---
 
