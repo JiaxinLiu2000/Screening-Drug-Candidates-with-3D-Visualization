@@ -284,10 +284,10 @@
   }
  ],
  "screen": {
-  "job_id": "00c737e14d98",
+  "job_id": "1e31eef62df3",
   "status": "done",
   "n_input": 53,
-  "submitted_at": 1795933236.1291077,
+  "submitted_at": 1795934762.4370117,
   "result": {
    "n_input": 53,
    "n_scored": 53,
@@ -3387,7 +3387,7 @@
     }
    ]
   },
-  "seconds": 0.81
+  "seconds": 0.74
  },
  "catalogue": {
   "generated_by": "src/46_target_catalogue.py",

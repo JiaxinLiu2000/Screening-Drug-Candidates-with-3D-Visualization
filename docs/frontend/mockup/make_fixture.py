@@ -35,7 +35,9 @@ TARGET = "P00533"          # EGFR; 109 measured pairs in the cold-drug test fold
 N_MEASURED = 50
 SEED = 0
 OUT = pathlib.Path(__file__).with_name("fixture.json")
-CATALOGUE = pathlib.Path("data/processed/kiba_target_catalogue.json")
+# Anchored to the repository, not the working directory: this script is as
+# likely to be run from docs/frontend/mockup as from the root.
+CATALOGUE = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
 
 # The fold to sample from. Cold drug, not random: the random split divides
 # *pairs*, so all 2030 of its molecules appear in the training fold and

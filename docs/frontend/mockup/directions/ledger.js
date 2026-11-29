@@ -11,7 +11,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     return '<header class="top"><span class="mark">◆</span><span class="brand">结合 · 排序</span><nav class="crumbs">' +
       steps.map(function (s, i) {
         return (i ? '<span class="sep">—</span>' : "") + '<a class="' + (s[0] === active ? "on" : "") + (s[0] === "molecule" && active !== "molecule" ? " off" : "") + '">' + s[1] + "</a>";
-      }).join("") + '</nav><span class="tgt">靶点 <b>EGFR</b> ▾</span></header>';
+      }).join("") + '</nav><span class="tgt">靶点 <b>' + M.batch.target + '</b> ▾</span></header>';
   }
 
   function row(r) {
@@ -169,7 +169,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     }).join("") + '<div class="more">⋯ 共 ' + M.targetTotal + " 个，按实测数排序</div></div></main></div>";
 
   var results = '<div class="' + P + '">' + top("results") + '<main class="body res">' +
-    '<div class="head"><div><p class="kicker">EGFR · 一批 ' + M.batch.total + ' 行</p><h2>谁排前面</h2></div>' +
+    '<div class="head"><div><p class="kicker">' + M.batch.target + ' · 一批 ' + M.batch.total + ' 行</p><h2>谁排前面</h2></div>' +
     '<div class="stat">' + '<span class="big">' + M.batch.trusted + " / " + M.batch.total + '</span><span class="lbl">' + WARN + "可信</span></div>" +
     '<label class="switch"><i></i>' + M.revealLabel + '</label></div>' +
     '<div class="grid2"><table><caption>按 可信度 ↓ 再按 结合分数 ↓ 排序 · 不可信沉底</caption><thead><tr>' +

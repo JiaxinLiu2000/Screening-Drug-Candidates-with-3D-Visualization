@@ -10,7 +10,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     var it = [["submit", "投入"], ["results", "结果"], ["molecule", "单体"]];
     return '<nav class="nav fl"><span class="logo">◎</span>' + it.map(function (x) {
       return '<a class="' + (x[0] === active ? "on" : "") + '">' + x[1] + "</a>";
-    }).join("") + '<span class="tg">EGFR</span></nav>';
+    }).join("") + '<span class="tg">' + M.batch.target + '</span></nav>';
   }
 
   function li(r) {

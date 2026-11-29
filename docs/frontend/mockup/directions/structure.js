@@ -251,7 +251,7 @@
       }).join("");
 
     return '<svg class="st" viewBox="0 0 ' + W + " " + H +
-      '" role="img" aria-label="EGFR ATP 口袋与共晶配体">' +
+      '" role="img" aria-label="ATP 口袋与共晶配体">' +
       paint(parts) + labels + "</svg>";
   };
 

@@ -43,7 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.tox21lib import paths  # noqa: E402
 
 SPLIT = "kiba_cold_drug_seed0"
-OUT = Path("data/processed/kiba_target_catalogue.json")
+# Anchored to the repository, not the working directory.
+OUT = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
 UNIPROT = "https://rest.uniprot.org/uniprotkb/search"
 CHUNK = 60
 # A target needs this many measured pairs before a 50-row batch can be filled

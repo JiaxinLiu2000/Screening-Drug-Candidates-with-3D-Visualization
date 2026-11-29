@@ -13,7 +13,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     return '<aside class="rail"><span class="logo">◆</span>' + ["submit", "results", "molecule"].map(function (k) {
       var lab = { submit: "投入", results: "结果", molecule: "单体" }[k];
       return '<a class="' + (k === active ? "on" : "") + '" title="' + lab + '"><svg viewBox="0 0 24 24">' + ICONS[k] + "</svg><span>" + lab + "</span></a>";
-    }).join("") + '<span class="grow"></span><span class="tgt">EGFR</span></aside>';
+    }).join("") + '<span class="grow"></span><span class="tgt">' + M.batch.target + '</span></aside>';
   }
   function bar(head, extra) {
     return '<div class="hd"><span class="path">' + head + "</span>" + (extra || "") + "</div>";

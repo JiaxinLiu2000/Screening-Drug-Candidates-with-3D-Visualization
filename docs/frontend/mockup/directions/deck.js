@@ -8,7 +8,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     var it = [["submit", "①", "投入"], ["results", "②", "结果"], ["molecule", "③", "单体"]];
     return '<nav class="dock">' + it.map(function (x) {
       return '<a class="' + (x[0] === active ? "on" : "") + '"><b>' + x[1] + "</b>" + x[2] + "</a>";
-    }).join('<span class="arr">›</span>') + '<span class="div"></span><a class="tg">EGFR ▾</a></nav>';
+    }).join('<span class="arr">›</span>') + '<span class="div"></span><a class="tg">' + M.batch.target + ' ▾</a></nav>';
   }
 
   function card(r, i) {
@@ -175,7 +175,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     '<div class="card stat"><div class="big">' + M.batch.trusted + "<span> / " + M.batch.total + '</span></div><div class="lb">' + EYE + "可信，其余遮住别看</div></div>" +
     '<label class="card rev">' + M.revealLabel + ' <i></i></label>' +
     '<div class="card scc"><h2>结合 × 风险</h2>' + M.scatter({ w: 300, h: 300, r: 6 }) + "<p>蓝带：四分位 11.2000–11.9000；线：中位 11.5000（" + M.scale.within + " 实测在 ±0.6 内）。虚线圈 = 不可信。</p></div></div>" +
-    '<div class="rcol"><div class="ttl"><h2>按结合分数排</h2><span class="muted">不可信的沉底 · EGFR</span></div>' +
+    '<div class="rcol"><div class="ttl"><h2>按结合分数排</h2><span class="muted">不可信的沉底 · ' + M.batch.target + '</span></div>' +
     '<div class="cards">' + M.listed(8).rows.map(card).join("") + '<div class="mc more"><div><b>+' + M.listed(8).rest + "</b>同样排好了</div></div></div>" +
     '<div class="ttl"><h2>对照</h2><span class="muted">这几个是我们故意加的</span></div><div class="cards ctl">' + M.controls.map(card).join("") + "</div></div></div>" + dock("results") + "</div>";
 

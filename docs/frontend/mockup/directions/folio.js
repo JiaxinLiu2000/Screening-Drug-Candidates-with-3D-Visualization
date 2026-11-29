@@ -166,10 +166,10 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     M.listedTargets(10).rows.map(function (t, i) {
       return '<li class="' + (t.acc === M.batch.targetAcc ? "sel" : "") + '"><span class="nm">' + t.name + '</span><span class="n"><b>' + t.n + '</b> 条</span><i class="dot' + (t.full ? " full" : "") + '"></i></li>';
     }).join("") + '</ul><span class="more t-rest">……还有 ' + M.listedTargets(10).rest + " 个</span></div></div>" +
-    foot("submit", "结合 · 排序", "靶点 EGFR") + "</div>";
+    foot("submit", "结合 · 排序", "靶点 " + M.batch.target) + "</div>";
 
   var results = '<div class="' + P + '"><div class="spread r1">' +
-    '<div class="pg l"><span class="run">第二页 · EGFR · 一批 ' + M.batch.total + ' 行</span>' +
+    '<div class="pg l"><span class="run">第二页 · ' + M.batch.target + ' · 一批 ' + M.batch.total + ' 行</span>' +
     '<div class="stat"><span class="big">' + M.batch.trusted + "<span>/" + M.batch.total + '</span></span><span class="cap">' + Q + '<b>可信</b>其余的分数别当真</span></div>' +
     '<div class="bar" title="' + M.batch.trusted + " 可信 · " + (M.batch.total - M.batch.trusted) + ' 不可信"><i style="flex:' + M.batch.trusted + '"></i><u style="flex:' + (M.batch.total - M.batch.trusted) + '"></u></div>' +
     '<figure>' + M.scatter({ w: 420, h: 300 }) + '<figcaption>淡色带：四分位 11.2000–11.9000；竖线：中位 11.5000（' + M.scale.within + ' 的实测值落在 ±0.6 内）。虚线圈 = 不可信，菱形 = 对照。</figcaption></figure></div>' +
@@ -178,7 +178,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     '<ol>' + M.listed(12).rows.map(line).join("") + "</ol>" +
     '<div class="elide">其余 ' + M.listed(12).rest + " 行按同一规则排在后面</div>" +
     '<h3>对照 <small>这几个是我们故意加的</small></h3><ol class="ctl">' + M.controls.map(line).join("") + "</ol></div></div>" +
-    foot("results", "结合 · 排序", "靶点 EGFR") + "</div>";
+    foot("results", "结合 · 排序", "靶点 " + M.batch.target) + "</div>";
 
   var f = M.focus;
   var molecule = '<div class="' + P + '"><div class="spread">' +
@@ -188,7 +188,7 @@ window.DIRECTIONS = window.DIRECTIONS || [];
     "<section><h4>" + Q + " 猜出来的 · 风险轴不可信</h4><dl><div><dt>结合分数</dt><dd>" + f.bind + "</dd></div><div><dt>风险</dt><dd>" + f.risk + "</dd></div><div><dt>距离</dt><dd>" + f.dist + "</dd></div></dl></section></div>" +
     '<h3>十二个风险终点 <span class="demo">柱高为校准后概率</span></h3><div class="eps">' +
     M.endpoints.map(function (e, i) { return '<div><i style="height:' + M.bars[i] * 100 + '%"></i><span>' + e + "</span></div>"; }).join("") +
-    "</div></div></div>" + foot("molecule", "结合 · 排序", "靶点 EGFR") + "</div>";
+    "</div></div></div>" + foot("molecule", "结合 · 排序", "靶点 " + M.batch.target) + "</div>";
 
   window.DIRECTIONS.push({
     id: "folio", name: "对开", blurb: "杂志跨页：左页讲结论，右页列名次；存疑格打斜线。",
