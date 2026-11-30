@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import time
 import unittest
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -115,6 +116,32 @@ class SampleEndpoint(unittest.TestCase):
         # a measured value could be measured against.
         self.assertTrue(
             all(m["measured_affinity"] is None for m in body["molecules"]))
+
+    def test_a_well_measured_target_fills_with_measured_not_filler(self) -> None:
+        """Composition, not just counts, is what identifies a real batch.
+
+        The unknown-target bug produced a batch of the right size, with the
+        right fields, for the right-looking id -- only its composition gave it
+        away: 50 filler + 3 control where a real draw is 50 measured + 3
+        control. Comparing how many rows came back could never have caught it,
+        and when two runs disagreed by one or two rows I first read it as an
+        inconsistency in the trust rule rather than as two different batches.
+
+        EGFR has 222 measured molecules in the pool, far more than a batch
+        needs, so a batch for it that contains any filler means the measured
+        lookup silently missed.
+        """
+        body = self.client.get(
+            "/api/sample",
+            params={"target_id": "P00533", "n": 50, "seed": 0}).json()
+        origins = Counter(row["origin"] for row in body["molecules"])
+        self.assertEqual(origins["filler"], 0, origins)
+        self.assertEqual(origins["measured"], 50, origins)
+        self.assertEqual(body["counts"]["measured"], 50)
+        # Every measured row carries the value the interface will reveal.
+        self.assertTrue(all(row["measured_affinity"] is not None
+                            for row in body["molecules"]
+                            if row["origin"] == "measured"))
 
     def test_filler_never_has_a_measurement_for_this_target(self) -> None:
         """A filler row says "no measured value"; it must be true.
