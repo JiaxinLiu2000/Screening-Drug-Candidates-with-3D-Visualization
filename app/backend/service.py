@@ -232,9 +232,17 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
     measured = list(entry.get("measured", []))
     rng.shuffle(measured)
     measured = measured[:n]
-    taken = {m["i"] for m in measured}
 
-    rest = [i for i in range(len(molecules)) if i not in taken]
+    # Exclude **every** molecule measured against this target, not just the
+    # ones drawn. With today's arithmetic the two sets coincide -- a target with
+    # more than `n` measurements fills the batch and takes no filler at all --
+    # but relying on that leaves one line of arithmetic between correct output
+    # and a molecule that has a real value for this target being returned as
+    # `filler` with `measured_affinity: null`. That is the one error this
+    # endpoint must not make, so the exclusion does not depend on the slice.
+    has_measurement = {m["i"] for m in entry.get("measured", [])}
+
+    rest = [i for i in range(len(molecules)) if i not in has_measurement]
     rng.shuffle(rest)
     filler = rest[: max(0, n - len(measured))]
 
