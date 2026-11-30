@@ -9,18 +9,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { ApiError, getMolecule, type MoleculeDetail, type ScreenRow } from "../lib/api";
+import { ApiError, getMolecule, type MoleculeDetail } from "../lib/api";
 import { useStore } from "../lib/store";
 import { trustOf } from "../lib/trust";
 import { Icon } from "../ui/Icon";
-import { Empty, Hint, Mark, Num, Progress, type MarkKind } from "../ui/bits";
+import { Empty, Hint, Mark, Num, Progress, markOf } from "../ui/bits";
 import { MoleculeView, PocketView } from "../ui/Viewer3D";
-
-function markOf(row: ScreenRow): MarkKind {
-  const t = trustOf(row);
-  if (t.failed) return "err";
-  return t.both ? "ok" : "out";
-}
 
 export function MoleculePage({ onBack }: { onBack: () => void }) {
   const { batch, focus } = useStore();

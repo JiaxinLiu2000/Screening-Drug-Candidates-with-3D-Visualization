@@ -30,6 +30,7 @@ interface Viewer {
   addStyle: (sel: object, style: object) => void;
   zoomTo: (sel?: object) => void;
   zoom: (factor: number) => void;
+  setBackgroundColor: (color: string) => void;
   render: () => void;
   clear: () => void;
   spin: (axis: string | boolean) => void;
@@ -99,6 +100,32 @@ const ELEMENT_COLORS: Record<string, string> = {
     没取到"。两种混成一个灰框，读者学不到任何东西。 */
 type LoadState = "idle" | "loading" | "ready" | "fail" | "none";
 
+/**
+ * 当前配色，换了就通知。
+ *
+ * 上面两个取色函数读的是 `<html>` 上算出来的 CSS 变量，而 React 不知道那个
+ * 属性变了 —— 两个绘制 effect 的依赖里只有分子数据。实测：在单体页按下深浅
+ * 切换，页面变白，两块画布仍是深蓝底配近白碳骨架，也就是白底白线。
+ *
+ * 这里用 MutationObserver 盯 `data-palette`，而不是去读 store：`src/ui` 下
+ * 没有任何组件依赖 store，为一个全局 DOM 事实破例不值当。而且属性也可能由
+ * `public/boot-palette.js` 在 React 启动之前写上，盯属性对两条路都管用。
+ */
+function usePaletteId(): string {
+  const [id, setId] = useState(
+    () => document.documentElement.dataset.palette ?? "",
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setId(root.dataset.palette ?? "");
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-palette"] });
+    sync();
+    return () => observer.disconnect();
+  }, []);
+  return id;
+}
+
 /* ------------------------------------------------------- 投入的分子 */
 
 export function MoleculeView({
@@ -130,6 +157,7 @@ export function MoleculeView({
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const palette = usePaletteId();
 
   // 2D 结构图：消毒后用 DOM 接口挂进去，不碰 innerHTML / dangerouslySetInnerHTML。
   useEffect(() => {
@@ -211,7 +239,9 @@ export function MoleculeView({
       viewer.current?.clear();
       viewer.current = null;
     };
-  }, [molblock, weights, nAtoms]);
+    // `palette` 在依赖里：换配色要重画，否则碳骨架还是上一套配色的颜色。
+    // 这里重画不花网络 —— 构象是 prop，3Dmol 也已经加载过了。
+  }, [molblock, weights, nAtoms, palette]);
 
   const toggleSpin = useCallback(() => {
     const v = viewer.current;
@@ -291,6 +321,7 @@ export function PocketView() {
   const [reason, setReason] = useState<string | null>(null);
   const [list, setList] = useState<{ pdb_id: string }[]>([]);
   const [chosen, setChosen] = useState<string>("");
+  const palette = usePaletteId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -375,6 +406,29 @@ export function PocketView() {
       viewer.current = null;
     };
   }, [chosen]);
+
+  /**
+   * 换配色时只重新上色，不重新下载。
+   *
+   * 这个视图的受体和配体是 fetch 来的，把 `palette` 塞进上面那个 effect 的
+   * 依赖会让每次切深浅都重拉两个结构文件。模型已经在 viewer 里了，重设底色
+   * 和样式就够。
+   *
+   * 模型序号是约定好的：0 是受体，1 是配体，和上面添加的顺序一致。
+   */
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v || state !== "ready") return;
+    const colors = elementColors();
+    v.setBackgroundColor(surfaceColor());
+    v.setStyle({}, { line: { color: colors.C, opacity: 0.45 } });
+    v.addStyle({}, { cartoon: { color: "spectrum", opacity: 0.22 } });
+    v.setStyle(
+      { model: 1 },
+      { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
+    );
+    v.render();
+  }, [palette, state]);
 
   return (
     <div className="orb">

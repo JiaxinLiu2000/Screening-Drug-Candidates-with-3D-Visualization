@@ -50,6 +50,18 @@ class ServiceError(RuntimeError):
     """A request the service refuses, with a reason fit to show a user."""
 
 
+class UnknownTarget(ServiceError):
+    """The caller named a protein this build does not have.
+
+    Its own type, because the route has to answer 404 for it and 503 for every
+    other `ServiceError` -- a missing artefact is the operator's problem and
+    carries a command that fixes it, an id that does not exist is the caller's
+    and no command helps. That used to be decided by `str(exc).startswith(
+    "unknown target")`, so rewording the message would have silently turned the
+    404 back into a 503.
+    """
+
+
 @dataclass
 class Bundle:
     """Everything loaded once at startup."""
@@ -288,7 +300,7 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
     # `None` still means "draw from the whole pool, no target": that is a
     # different request, not an unidentified one.
     if target_id is not None and target_id not in pool["by_target"]:
-        raise ServiceError(
+        raise UnknownTarget(
             f"unknown target {target_id!r}. The draw pool covers "
             f"{len(pool['by_target'])} proteins; a target outside that set has "
             "no held-out molecules to draw and is not substituted by a "
@@ -391,7 +403,7 @@ def screen(smiles: list[str], target_id: str | None,
         raise ServiceError("no molecules supplied")
     known = {t["target_id"] for t in bundle.targets}
     if target_id is not None and target_id not in known:
-        raise ServiceError(
+        raise UnknownTarget(
             f"unknown target {target_id!r}. This build ships embeddings for "
             f"{len(known)} proteins; a target outside that set cannot be scored "
             "and is not approximated by a similar one.")

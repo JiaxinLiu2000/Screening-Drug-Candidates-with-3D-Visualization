@@ -19,6 +19,8 @@ import {
   type ReactNode,
 } from "react";
 import { Icon, type IconName } from "./Icon";
+import type { ScreenRow } from "../lib/api";
+import { trustOf } from "../lib/trust";
 
 /* ------------------------------------------------------------ 折叠说明 */
 
@@ -104,6 +106,21 @@ export function Progress({
 /* ------------------------------------------------------------ 记号 */
 
 export type MarkKind = "ok" | "out" | "ctl" | "err";
+
+/**
+ * 一行该打哪个记号。
+ *
+ * 放在这里而不是放进 `lib/trust.ts`：`MarkKind` 是这一层的东西，把它搬进
+ * lib 会让 lib 反过来依赖 ui。这个函数本来在 Results 和 Molecule 里各有一份
+ * 一模一样的拷贝 —— 两份同义的判断迟早只会改一份，这个项目已经栽过那个跟头。
+ *
+ * 失败优先于域外：一行解析失败时两个数字都不存在，谈不上在不在域内。
+ */
+export function markOf(row: ScreenRow): MarkKind {
+  const t = trustOf(row);
+  if (t.failed) return "err";
+  return t.both ? "ok" : "out";
+}
 
 const MARK: Record<MarkKind, { icon: IconName; text: string; why: string }> = {
   ok: {

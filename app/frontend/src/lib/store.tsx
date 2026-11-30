@@ -64,6 +64,14 @@ export interface Drawn {
   targetId: string | null;
   split: string;
   seed: number;
+  /**
+   * 抽出来时填进输入框的那段文本。
+   *
+   * 留着是为了判断"框里现在装的还是不是这一批"：下面那句"抽自 … 种子 N，
+   * 50 个有实测答案"描述的是**这一批**，一旦用户改了框里的内容或者按了
+   * 「放一批示例」，它描述的就是一批已经不在框里的分子了。
+   */
+  text: string;
   bySmiles: Record<string, number>;
   counts: { measured: number; filler: number; control: number };
   folds: Record<string, number>;

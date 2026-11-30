@@ -135,6 +135,23 @@ export function SubmitPage({
   const [elapsed, setElapsed] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const [drawing, setDrawing] = useState(false);
+
+  /**
+   * 改输入框的内容。
+   *
+   * 内容一旦不再是抽出来的那一批，就把 `drawn` 清掉 —— 旁边那句"抽自
+   * kiba_cold_drug_seed0（种子 0），50 个有实测答案…"描述的是那一批分子，
+   * 按了「放一批示例」或者手改了两行之后，它描述的东西已经不在框里了。
+   *
+   * 跟着一起没的还有「揭晓答案」能用的实测值，这是对的：答案是按 SMILES 对
+   * 上去的，框里换了分子，就没有答案可揭。想再要就再抽一次。
+   */
+  const setText = useCallback(
+    (next: string) => {
+      setDraft({ text: next, drawn: drawn && drawn.text === next ? drawn : null });
+    },
+    [drawn, setDraft],
+  );
   const running = job?.status === "running";
 
   // 默认选 EGFR：它是整个项目的参照靶点，报告里的数字都是对着它的。
@@ -203,12 +220,14 @@ export function SubmitPage({
       }
       // 分子和它的出处一次写进去。分两次写会出现中间那一帧：输入框已经是新
       // 的一批，旁边的"抽自…种子 N"还是上一批的。
+      const drawnText = batch.molecules.map((m) => m.smiles).join("\n");
       setDraft({
-        text: batch.molecules.map((m) => m.smiles).join("\n"),
+        text: drawnText,
         drawn: {
           targetId,
           split: batch.split,
           seed: batch.seed,
+          text: drawnText,
           bySmiles,
           counts: batch.counts,
           folds: batch.folds,
@@ -426,7 +445,7 @@ export function SubmitPage({
                 <button
                   type="button"
                   className="btn sm ghost"
-                  onClick={() => setDraft({ text: EXAMPLE })}
+                  onClick={() => setText(EXAMPLE)}
                   disabled={running || drawing}
                   title="固定的十二个分子，四种可信状态都有"
                 >
@@ -461,7 +480,7 @@ export function SubmitPage({
               <div className="field" data-invalid={bad.length > 0}>
                 <textarea
                   value={text}
-                  onChange={(e) => setDraft({ text: e.target.value })}
+                  onChange={(e) => setText(e.target.value)}
                   placeholder={"一行一个分子，例如\nCCO\nCC(=O)Oc1ccccc1C(=O)O"}
                   spellCheck={false}
                   disabled={running}

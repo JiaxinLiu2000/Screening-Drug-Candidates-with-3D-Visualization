@@ -12,9 +12,9 @@ import { useCallback, useMemo, useState } from "react";
 import type { ScreenRow } from "../lib/api";
 import { useStore } from "../lib/store";
 import { Icon } from "../ui/Icon";
-import { Empty, Hint, Mark, Num, type MarkKind } from "../ui/bits";
+import { Empty, Hint, Mark, Num, markOf } from "../ui/bits";
 import { Ring, rowsToPoints, type HoverInfo } from "../ui/Ring";
-import { tallyTrust, trustOf } from "../lib/trust";
+import { tallyTrust } from "../lib/trust";
 
 type SortKey = "bind" | "risk" | "dist" | "input";
 
@@ -24,12 +24,6 @@ const SORT_LABEL: Record<SortKey, string> = {
   dist: "距离",
   input: "顺序",
 };
-
-function markOf(row: ScreenRow): MarkKind {
-  const t = trustOf(row);
-  if (t.failed) return "err";
-  return t.both ? "ok" : "out";
-}
 
 /**
  * 预测值和实测值对得上吗。
@@ -377,7 +371,9 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
               })}
               {hidden > 0 ? (
                 <p className="rank-more">
-                  另有 {hidden} 个不可信的没列进来。环图里压暗的就是它们。
+                  {listed.length === 0
+                    ? `这一批 ${hidden} 个全都不可信，所以名单是空的。关掉「只看可信」能看到它们。`
+                    : `另有 ${hidden} 个不可信的没列进来。环图里压暗的就是它们。`}
                 </p>
               ) : null}
             </div>
