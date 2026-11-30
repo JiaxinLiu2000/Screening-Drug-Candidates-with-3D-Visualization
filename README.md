@@ -198,6 +198,9 @@ python src/51_sampling_pool.py               # the pool /api/sample draws batche
 python src/52_pdbbind_external.py            # external affinity validation (GPU, ~5 min)
 python src/53_clamp_embed.py                 # CLAMP embeddings - runs in .venv-clamp
 python src/54_clamp_compare.py               # CLAMP against Morgan bits, paired on seed
+python src/55_diffdock_probe.py              # records why DiffDock still cannot run here
+
+python -m unittest discover -s app/backend -t .   # API contract tests (18)
 ```
 
 `41_docking_scaleup.py` resumes: a complex whose pose file already exists skips

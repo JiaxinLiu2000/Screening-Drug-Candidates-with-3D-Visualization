@@ -17,6 +17,7 @@ import {
   getHealth,
   getModels,
   getTargets,
+  healthProblem,
   type HealthResponse,
   type ModelsResponse,
   type TargetInfo,
@@ -117,11 +118,21 @@ export function useBoot(): Boot {
       mark("health", "run");
       let health: HealthResponse | null = null;
       try {
-        health = await getHealth({ signal, timeoutMs: COLD_TIMEOUT_MS });
+        // 后端现在在后台预热，所以第一次 health 可能回 state:"loading"。
+        // 它不是失败，只是还没好；轮询到 ready 或 failed 为止。
+        // 不轮询的话，冷启动会被报成"服务说自己没准备好"。
+        const deadline = Date.now() + COLD_TIMEOUT_MS;
+        for (;;) {
+          health = await getHealth({ signal, timeoutMs: COLD_TIMEOUT_MS });
+          if (health.state !== "loading" || Date.now() > deadline) break;
+          mark("health", "run", "模型加载中");
+          await new Promise((r) => setTimeout(r, 700));
+          if (signal?.aborted) return;
+        }
         if (health.ok) {
           mark("health", "done");
         } else {
-          mark("health", "fail", String(health.error ?? "服务说自己没准备好"));
+          mark("health", "fail", healthProblem(health));
         }
       } catch (err) {
         if (err instanceof ApiError && err.kind === "aborted") return;

@@ -84,7 +84,12 @@ class MolGraph:
 def mol_to_graph(smiles: str) -> MolGraph:
     """Build the graph for one canonical SMILES (heavy atoms only, no explicit H)."""
     mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
+    # Zero atoms counts as unparsable here. RDKit parses an empty or
+    # whitespace-only string into a *valid* molecule with no atoms, so a blank
+    # line passed the `is not None` test every caller used and then crashed the
+    # feature-width guard below with an IndexError on an empty array -- taking
+    # the whole batch's request down with it.
+    if mol is None or mol.GetNumAtoms() == 0:
         raise ValueError(f"unparsable SMILES passed to the graph builder: {smiles!r}")
 
     x = np.array([atom_features(a) for a in mol.GetAtoms()], dtype=np.float32)

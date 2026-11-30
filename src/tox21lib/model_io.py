@@ -44,6 +44,22 @@ class ModelContractError(RuntimeError):
     """A checkpoint loaded, but does not honour the interface it claims."""
 
 
+def _has_atoms(smiles: str) -> bool:
+    """Can this string be scored at all?
+
+    Not `MolFromSmiles(s) is not None`: RDKit parses `""` and whitespace into a
+    perfectly valid molecule that happens to have no atoms, so a blank line
+    passed every caller's validity test and then crashed the graph builder on an
+    empty feature array -- a 500 for the whole batch because one row was empty.
+    A molecule with no atoms cannot be featurised or scored, which is the same
+    situation as one that would not parse, so it is reported the same way.
+    """
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles(smiles)
+    return mol is not None and mol.GetNumAtoms() > 0
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -161,7 +177,7 @@ class AffinityPredictor:
         from rdkit import Chem
 
         smiles = list(smiles)
-        valid = np.array([Chem.MolFromSmiles(s) is not None for s in smiles])
+        valid = np.array([_has_atoms(s) for s in smiles])
         out = np.full(len(smiles), np.nan, dtype=np.float32)
         if not valid.any():
             return out
@@ -228,7 +244,7 @@ class ColdDrugAffinityPredictor:
         from rdkit import Chem
 
         smiles = list(smiles)
-        valid = np.array([Chem.MolFromSmiles(s) is not None for s in smiles])
+        valid = np.array([_has_atoms(s) for s in smiles])
         out = np.full(len(smiles), np.nan, dtype=np.float32)
         if not valid.any():
             return out

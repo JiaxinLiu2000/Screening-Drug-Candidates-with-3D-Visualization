@@ -247,7 +247,27 @@ GET /api/sample?target_id=P00533&n=50&seed=0
 ---
 
 
-## G1. 统一的机器可读错误格式
+## G1. 统一的机器可读错误格式 ✅ 已实现
+
+> **2026-11-30 已实现并测试。** 所有失败统一成
+> `{"error":{"code","message","tone","fix?"}}`，由三个全局 exception handler 覆盖：
+> `HTTPException`、`RequestValidationError`、兜底 `Exception`。
+> job 失败用同一个对象。
+>
+> **一个实测教训：** 处理器必须注册在 **Starlette 的** `HTTPException` 基类上，
+> 不是 FastAPI 的子类。未匹配路由由 router 抛的是基类，注册在子类上根本收不到 ——
+> 契约测试里"未知路由"那条一直失败，直到改成基类才过。
+>
+> 落地的 code：`validation` / `batch_too_large` / `job_lost` / `model_missing` /
+> `pool_missing` / `smiles_unparseable` / `structure_none` / `warming_up` /
+> `not_found` / `job_failed` / `internal`。
+> `tone` 只有 `danger`(internal/job_lost/model_missing) 与 `warn` 两种。
+> `fix` 带可照敲的命令 —— "模型缺失"本身不告诉任何人该做什么。
+>
+> 前端 `readDetail()` 两种形状都认（新 envelope 与旧 `detail` 字符串），
+> 并把 `fix` 拼进提示。测试：`ErrorEnvelope` 6 项。
+
+### 原规格（存档）
 
 **前端为什么需要**
 
@@ -286,7 +306,24 @@ HTTP 4xx/5xx
 
 ---
 
-## G2. 启动预热与非阻塞健康状态
+## G2. 启动预热与非阻塞健康状态 ✅ 已实现
+
+> **2026-11-30 已实现并测试。** FastAPI `lifespan` 起一个后台线程预热，
+> `GET /api/health` **绝不触发加载**，只汇报预热结果：
+> `state` = `loading` / `ready` / `failed`，外加 `calibration`。
+> 其他端点在 `loading` 时回 503 + `warming_up`(tone warn)，预热失败后同样是 503
+> 但 code 变成 `model_missing` 并带 `fix` —— **冷启动不能看起来像装坏了**。
+>
+> **规格里标注"`[未测，实现时请复现]`"的那条并发缺陷，现在复现了。**
+> `get_bundle()` 原来没有锁，四个线程并发首调会各自跑一遍加载器、各自拟合一次
+> 校准器；界面开场正好并发打 health/targets/models，所以那是常态不是罕见竞态。
+> 现在双检锁 + `_load_bundle()`，测试 `test_concurrent_first_requests_load_once`
+> 实测四个并发只加载 **1 次**。
+>
+> 前端 `useBoot` 会在 `loading` 时轮询而不是报错，并用 `healthProblem()`
+> 把错误对象压成一句话 —— 否则 `String(health.error)` 会显示 `[object Object]`。
+
+### 原规格（存档）
 
 **前端为什么需要**
 
@@ -518,7 +555,21 @@ GET /api/molecule/conformer?smiles=<SMILES>
 
 ---
 
-## G6. 批量进度
+## G6. 批量进度 ✅ 已实现
+
+> **2026-11-30 已实现并测试。** `_run_job` 把批次按 **每块 100 个**切开逐块调用，
+> 每块完成后更新 job 的 `n_done`，前端据此显示真实进度条
+> （第一块完成前仍是不确定条）。
+>
+> **切块当场重新引入了 G8-a 的 bug，被测试挡住了。** `service.screen` 的
+> `input_index` 是**相对它收到的那一段**从 0 编号的，所以合并后会出现重复下标，
+> 结果被挂到错误的分子上 —— 和"丢空行"是同一种破坏，只是方向相反。
+> `_merge()` 因此按整批重新编号，并**断言**合并后的下标恰好是 `range(n)`；
+> 聚合量（`n_scored`/`n_in_domain`）也从合并后的行重算，不是把各块的数加起来。
+>
+> 测试：`test_indices_are_unique_across_chunk_boundaries`（200 个分子，跨两块）。
+
+### 原规格（存档）
 
 **前端为什么需要**:几百个分子时要进度条。现在 job 只有 `running|done|error`,且 `seconds` 只在结束时才有。
 
@@ -637,7 +688,27 @@ GET /api/evidence
 
 ---
 
-## G8. 现有端点中不适合新设计的形状
+## G8. 现有端点中不适合新设计的形状 ✅ a 已修，b 已查
+
+> **2026-11-30。**
+>
+> **a) 空行丢行、索引错位 —— 已修，而且根因和规格里写的不一样。**
+> 规格把它当成"`main.py` 过滤掉了空行"。真正的根因在更下面一层：
+> **RDKit 把 `""` 和纯空白解析成一个合法的、0 个原子的分子**（不是 `None`），
+> 所以它通过了所有调用方的 `MolFromSmiles(s) is not None` 检查，
+> 一路走到图转换里，在空特征数组上抛 `IndexError` —— **整批请求 500**，
+> 只因为有一行是空的。
+> 现在 `model_io._has_atoms()` 按"有没有原子"判，三处调用点统一换掉；
+> `main.py` 不再丢空行，空行作为"打不了分的一行"原位返回，
+> `input_index` 因此就是调用方自己的下标。
+> 测试：`test_blank_rows_keep_their_position`。
+>
+> **b) 解析失败的行被画成"域外"而不是"错误" —— 查过，不成立。**
+> 前端 `trust.ts` 的 `markOf()` 先判 `failed` 再判域内外，
+> 解析失败的行拿到的是 `err`（danger），不是 `out`（warn）。
+> 规格这条是对着更早的一版写的。
+
+### 原规格（存档）
 
 ### a) 空行被丢掉,索引错位 ★ 高优先
 
@@ -704,6 +775,21 @@ GET /api/evidence
 ---
 
 ## G9. 可选项(不做也能上线,由用户拍板)
+
+> **2026-11-30 逐条裁定（用户："1,2,3 都做了"，这三条是明确标为"可选、由用户拍板"的，
+> 不在那三项之内；下面记明为何不做，而不是悄悄留着）：**
+>
+> 1. **展示"最近的训练分子" —— 不做，理由是政策不是工作量。**
+>    它要把 4,915 个 Tox21 SMILES 提交进仓库，而 `.gitignore` 的既定政策是
+>    **不提交可再分发的数据集**（`data/` 下只有两个索引文件进得去，
+>    `src/15_data_audit.py` 有白名单断言守着）。为一个"更直观"的展示破这条政策，
+>    代价和收益不成比例。
+> 2. **AlphaFold 兜底 —— 不做。** 它属于 G4（按需拉结构），而 G4 本身没有实现：
+>    当前 3D 视图用的是已提交的共晶结构，不走运行时抓取，所以没有要兜底的失败态。
+> 3. **每靶点训练对数 —— 已经有了，形式不同。** 目录里每个靶点带的 `measured`
+>    就是"这个靶点能抽多少条"，由 `src/46` 从抽样池直接取（见 §G0）。
+
+### 原备注（存档）
 
 1. **展示"最近的训练分子"。**
    - `/api/molecule` 返回了 `reference_index`,但参考集只存指纹,**结构无法还原**。

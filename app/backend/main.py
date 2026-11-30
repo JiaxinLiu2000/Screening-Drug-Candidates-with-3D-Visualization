@@ -20,12 +20,15 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -35,6 +38,59 @@ from app.backend import service  # noqa: E402
 #: A batch larger than this is refused outright rather than silently truncated.
 MAX_MOLECULES = 2000
 
+#: Which codes read as "this is broken" rather than "this needs your attention".
+#: The interface has exactly three reserved semantic colours and `tone` picks
+#: one, so the mapping lives here rather than being re-derived from the status
+#: code in the client.
+DANGER_CODES = frozenset({"internal", "job_lost", "model_missing"})
+
+
+def error_body(code: str, message: str, fix: str | None = None) -> dict:
+    """The one error shape every failure takes.
+
+    Before this, failures were `{"detail": "<string>"}` except Pydantic's, which
+    were `{"detail": [ {...}, ... ]}`; the client could only branch on the status
+    code, and rendering the array put `[object Object]` on screen. `code` is what
+    the interface switches on, `message` is a human fallback, and `fix` carries
+    the command that repairs it when there is one -- a fresh clone being told
+    only "model missing" has to go looking.
+    """
+    body: dict = {"code": code, "message": message,
+                  "tone": "danger" if code in DANGER_CODES else "warn"}
+    if fix:
+        body["fix"] = fix
+    return {"error": body}
+
+
+class ApiError(HTTPException):
+    """An HTTPException that already carries a code and a tone."""
+
+    def __init__(self, status_code: int, code: str, message: str,
+                 fix: str | None = None) -> None:
+        super().__init__(status_code=status_code,
+                         detail=error_body(code, message, fix))
+        self.code = code
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Load the models in the background so the first request is not the one
+    that pays for it.
+
+    Loading takes about fifteen seconds (models, protein embeddings, and fitting
+    the isotonic calibrators). It used to happen inside whichever request
+    arrived first, which meant the "online" indicator itself hung for fifteen
+    seconds and looked like a dead backend.
+
+    Failures are swallowed here on purpose: a missing artefact must not stop the
+    process from starting, because then `/api/health` could not report *why* it
+    is unusable. `service.health()` reads the outcome and the endpoints that
+    need the bundle return 503 with `warming_up` or the real error.
+    """
+    threading.Thread(target=service.warm_up, name="warm-up", daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title="Dual-objective screening",
     version="1.0.0",
@@ -43,6 +99,7 @@ app = FastAPI(
         "twelve Tox21 toxicity endpoints, and reports how far each molecule sits "
         "from the training distribution."
     ),
+    lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -50,6 +107,52 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """Wrap anything raised as a bare HTTPException, including 404 routes.
+
+    Registered on Starlette's base class, not FastAPI's subclass: an unmatched
+    route is raised by the router as the *base* exception, so a handler bound to
+    `fastapi.HTTPException` never sees it and the response went out as the old
+    `{"detail": "Not Found"}`. Measured, not assumed -- the contract test for
+    unknown routes failed until this line changed.
+    """
+    if isinstance(exc.detail, dict) and "error" in exc.detail:
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+    code = {404: "not_found", 405: "not_found"}.get(exc.status_code, "internal")
+    return JSONResponse(status_code=exc.status_code,
+                        content=error_body(code, str(exc.detail)))
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Flatten Pydantic's array of objects into one sentence.
+
+    The array is kept nowhere: the interface needs something to show a person,
+    and the field path plus the first message is that. The full list stays in
+    the server log, where a developer can read it.
+    """
+    first = (exc.errors() or [{}])[0]
+    where = ".".join(str(p) for p in first.get("loc", ())[1:]) or "request"
+    return JSONResponse(
+        status_code=422,
+        content=error_body("validation",
+                           f"{where}: {first.get('msg', 'is not valid')}"))
+
+
+@app.exception_handler(Exception)
+async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
+    """Last resort. The class name is included; the traceback is not.
+
+    A stack trace in the response body would leak paths and code structure to
+    anything that can reach the port, and the interface cannot act on it either.
+    """
+    return JSONResponse(
+        status_code=500,
+        content=error_body("internal", f"{type(exc).__name__}: {exc}"))
+
 
 _JOBS: dict[str, dict] = {}
 _JOBS_LOCK = threading.Lock()
@@ -72,12 +175,29 @@ def health() -> dict:
     return service.health()
 
 
+def _bundle_error(exc: service.ServiceError) -> ApiError:
+    """Turn a loader failure into the right code.
+
+    While the warm-up is still running, a 503 means "come back in a moment" and
+    the interface shows a loading state; once it has failed, the same status
+    means "this will not work until you run something" and the message carries
+    the command. Collapsing the two would make a cold start look like a broken
+    install.
+    """
+    if service.load_state() == "loading":
+        return ApiError(503, "warming_up",
+                        "The models are still loading; this takes about "
+                        "fifteen seconds on a cold start.")
+    return ApiError(503, "model_missing", str(exc),
+                    fix="python src/38_export_models.py")
+
+
 @app.get("/api/targets")
 def targets() -> dict:
     try:
         return service.list_targets()
     except service.ServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise _bundle_error(exc) from exc
 
 
 #: Far below /api/screen's 2000: a batch is something a person reads, and the
@@ -91,15 +211,16 @@ MAX_SAMPLE = 200
 def sample(target_id: str | None = None, n: int = 50, seed: int = 0) -> dict:
     """Draw a batch of held-out molecules for one target.
 
-    The fold is not a parameter; see `service.sample_batch`.
+    Which folds the pool holds is not a parameter; see `service.sample_batch`.
     """
     if not 1 <= n <= MAX_SAMPLE:
-        raise HTTPException(status_code=422,
-                            detail=f"n must be between 1 and {MAX_SAMPLE}")
+        raise ApiError(422, "validation",
+                       f"n must be between 1 and {MAX_SAMPLE}")
     try:
         return service.sample_batch(target_id, n, seed)
     except service.ServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise ApiError(503, "pool_missing", str(exc),
+                       fix="python src/51_sampling_pool.py") from exc
 
 
 @app.get("/api/models")
@@ -107,40 +228,102 @@ def models() -> dict:
     try:
         return service.list_models()
     except service.ServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise _bundle_error(exc) from exc
+
+
+#: Rows per call to `service.screen`. A job used to be one call over the whole
+#: batch, so there was no point at which progress could be reported and a
+#: several-hundred-molecule batch showed a spinner with no number behind it.
+#: 100 is small enough to move the counter visibly and large enough that the
+#: per-call overhead (one model pass, one applicability pass) stays amortised.
+CHUNK = 100
+
+
+def _merge(parts: list[dict]) -> dict:
+    """Join chunk results into the single result the contract promises.
+
+    The aggregates are recomputed from the merged rows rather than summed from
+    the chunks: `n_in_domain` counts rows satisfying a condition, and summing
+    per-chunk counts would be a second way to compute one number, free to
+    disagree with the rows it describes.
+    """
+    rows = [row for part in parts for row in part["rows"]]
+    # `service.screen` numbers rows from 0 within the list it was given, so
+    # every chunk restarts at 0 and a merged batch would carry duplicate
+    # indices -- the same mis-mapping that dropping blank lines caused, from the
+    # other direction. Renumbered here against the caller's batch.
+    for position, row in enumerate(rows):
+        row["input_index"] = position
+    # Checked, not trusted: every row keyed by its position is what the whole
+    # "never lose a row" contract rests on, and a wrong index is invisible --
+    # the results simply belong to other molecules.
+    if [r["input_index"] for r in rows] != list(range(len(rows))):
+        raise RuntimeError("merged rows are not numbered 0..n-1")
+    merged = dict(parts[0])
+    merged["rows"] = rows
+    merged["n_input"] = len(rows)
+    merged["n_scored"] = sum(1 for r in rows if r["error"] is None)
+    merged["n_in_domain"] = sum(
+        1 for r in rows
+        if r["error"] is None and r["applicability_toxicity"]["in_domain"])
+    return merged
 
 
 def _run_job(job_id: str, request: ScreenRequest) -> None:
     started = time.time()
     try:
-        result = service.screen(request.smiles, request.target_id,
-                               threshold=request.domain_threshold)
+        parts: list[dict] = []
+        done = 0
+        for start in range(0, len(request.smiles), CHUNK):
+            chunk = request.smiles[start:start + CHUNK]
+            parts.append(service.screen(chunk, request.target_id,
+                                        threshold=request.domain_threshold))
+            done += len(chunk)
+            with _JOBS_LOCK:
+                # Updated after each chunk so a polling client sees the count
+                # move. `n_done` never exceeds `n_input`, so a client can divide
+                # the two without guarding.
+                _JOBS[job_id].update(n_done=done,
+                                     seconds=round(time.time() - started, 2))
         with _JOBS_LOCK:
-            _JOBS[job_id].update(status="done", result=result,
+            _JOBS[job_id].update(status="done", result=_merge(parts),
+                                 n_done=done,
                                  seconds=round(time.time() - started, 2))
     except Exception as exc:
         with _JOBS_LOCK:
-            _JOBS[job_id].update(status="error",
-                                 error=f"{type(exc).__name__}: {exc}",
-                                 seconds=round(time.time() - started, 2))
+            # Same envelope as an HTTP failure: a job that died and a request
+            # that was refused are the same thing to the interface, so they
+            # should not need two renderers.
+            _JOBS[job_id].update(
+                status="error",
+                error=error_body(
+                    "job_failed" if isinstance(exc, service.ServiceError)
+                    else "internal",
+                    f"{type(exc).__name__}: {exc}")["error"],
+                seconds=round(time.time() - started, 2))
 
 
 @app.post("/api/screen", status_code=202)
 def screen(request: ScreenRequest) -> dict:
-    cleaned = [s.strip() for s in request.smiles if s and s.strip()]
-    if not cleaned:
-        raise HTTPException(status_code=422,
-                            detail="no non-empty SMILES supplied")
+    # Blank entries are kept, not dropped. Dropping them renumbered every row
+    # after the gap, so a caller that sent a blank line got results mapped onto
+    # the wrong molecules -- silently, because every row still looked valid
+    # (BACKEND_GAPS G8-a). They now travel through as rows that cannot be
+    # scored, which is what they are; `_has_atoms` in model_io is what stops
+    # them reaching a model.
+    cleaned = [s.strip() if s else "" for s in request.smiles]
+    if not any(cleaned):
+        raise ApiError(422, "validation", "no non-empty SMILES supplied")
     if len(cleaned) > MAX_MOLECULES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"{len(cleaned)} molecules exceeds the {MAX_MOLECULES} limit. "
-                   "The batch is refused rather than truncated, so you can "
-                   "split it yourself and keep track of which rows ran.")
+        raise ApiError(
+            413, "batch_too_large",
+            f"{len(cleaned)} molecules exceeds the {MAX_MOLECULES} limit. "
+            "The batch is refused rather than truncated, so you can split it "
+            "yourself and keep track of which rows ran.")
     try:
         service.get_bundle()
     except service.ServiceError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise _bundle_error(exc) from exc
 
     job_id = uuid.uuid4().hex[:12]
     with _JOBS_LOCK:
@@ -157,10 +340,10 @@ def screen_status(job_id: str) -> dict:
     with _JOBS_LOCK:
         job = _JOBS.get(job_id)
     if job is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"no job {job_id}. Jobs are held in memory and are lost when "
-                   "the server restarts.")
+        raise ApiError(
+            404, "job_lost",
+            f"no job {job_id}. Jobs are held in memory and are lost when the "
+            "server restarts.")
     return job
 
 
@@ -169,7 +352,7 @@ def molecule(smiles: str) -> dict:
     try:
         return service.molecule_detail(smiles)
     except service.ServiceError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, "smiles_unparseable", str(exc)) from exc
 
 
 @app.get("/api/molecule/svg")
@@ -177,7 +360,7 @@ def molecule_svg(smiles: str) -> Response:
     try:
         detail = service.molecule_detail(smiles)
     except service.ServiceError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, "smiles_unparseable", str(exc)) from exc
     return Response(content=detail["svg"], media_type="image/svg+xml")
 
 
@@ -207,7 +390,8 @@ def _structure_file(pdb_id: str, kind: str) -> Path:
     suffix = {"receptor": "_receptor.pdb", "ligand": "_ligand.sdf"}[kind]
     path = ROOT / "receptors" / f"{pdb_id}{suffix}"
     if not path.exists():
-        raise HTTPException(status_code=404, detail=f"{path.name} not found")
+        raise ApiError(404, "structure_none", f"{path.name} not found",
+                       fix="python src/41_docking_scaleup.py --set all")
     return path
 
 

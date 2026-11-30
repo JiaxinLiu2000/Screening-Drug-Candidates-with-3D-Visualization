@@ -92,6 +92,8 @@ export interface Job {
   job_id: string;
   status: "running" | "done" | "error";
   n_input: number;
+  /** 已经打完分的行数；后端按块更新，所以跑到一半也有数。 */
+  n_done?: number;
   seconds?: number;
   error?: string;
   result?: ScreenResult;
@@ -160,11 +162,29 @@ export interface MoleculeDetail {
 
 export interface HealthResponse {
   ok: boolean;
-  error?: string;
+  /** `loading` / `ready` / `failed`；`loading` 不是失败，是还没好。 */
+  state?: string;
+  ready?: boolean;
+  /** 统一错误对象；`null` 表示没出错。旧后端会回字符串。 */
+  error?: { code?: string; message?: string; fix?: string } | string | null;
+  calibration?: string;
   models?: number;
   targets?: number;
   endpoints?: number;
   [k: string]: unknown;
+}
+
+/** 把 health 的错误压成一句能显示的话；不给 `[object Object]`。 */
+export function healthProblem(health: HealthResponse): string {
+  const e = health.error;
+  if (typeof e === "string" && e) return e;
+  if (e && typeof e === "object") {
+    const message = typeof e.message === "string" ? e.message : "";
+    const fix = typeof e.fix === "string" ? e.fix : "";
+    if (message) return fix ? `${message}（要修：${fix}）` : message;
+  }
+  if (health.state === "failed") return "模型没能载入";
+  return "服务说自己没准备好";
 }
 
 /* ------------------------------------------------------------- 错误 */
@@ -272,14 +292,34 @@ async function request(
   }
 }
 
-/** 从错误响应里取后端自己写的那句话；取不到就退回状态码。 */
+/**
+ * 从错误响应里取后端自己写的那句话；取不到就退回状态码。
+ *
+ * 两种形状都认：新的 `{error:{code,message,tone,fix}}`，以及旧的
+ * `{detail:"..."}`。后者保留是因为任何没经过我们的异常处理器的中间层
+ * （代理、uvicorn 自己）仍然可能那样回。
+ */
 async function readDetail(response: Response): Promise<string> {
   try {
     const body: unknown = await response.json();
-    // `in` 收窄，不是断言：错误体来自网络，断言一个形状只会把"没有 detail"
-    // 变成读到 undefined 再拼进字符串，用户看到 "undefined"。
-    if (typeof body === "object" && body !== null && "detail" in body) {
-      if (typeof body.detail === "string") return body.detail;
+    if (typeof body === "object" && body !== null) {
+      if ("error" in body) {
+        const e = (body as { error: unknown }).error;
+        if (typeof e === "object" && e !== null && "message" in e) {
+          const message = (e as { message: unknown }).message;
+          const fix = (e as { fix?: unknown }).fix;
+          if (typeof message === "string" && message) {
+            // `fix` 是一条可以照着敲的命令。把它拼进去，是因为"模型缺失"
+            // 本身不告诉任何人该做什么。
+            return typeof fix === "string" && fix
+              ? `${message}\n要修：${fix}`
+              : message;
+          }
+        }
+      }
+      // `in` 收窄，不是断言：错误体来自网络，断言一个形状只会把"没有 detail"
+      // 变成读到 undefined 再拼进字符串，用户看到 "undefined"。
+      if ("detail" in body && typeof body.detail === "string") return body.detail;
     }
   } catch {
     /* 不是 JSON，往下走 */
@@ -471,8 +511,16 @@ function checkJob(v: unknown): Job {
         ? status
         : "error",
     n_input: numOrNull(o.n_input) ?? 0,
+    n_done: numOrNull(o.n_done) ?? undefined,
     seconds: numOrNull(o.seconds) ?? undefined,
-    error: typeof o.error === "string" ? o.error : undefined,
+    // 后端把 job 的失败也换成了 `{code,message,tone}`；旧的字符串形状一并认，
+    // 因为一个还没重启的后端仍然会那样回。界面只显示 message。
+    error: typeof o.error === "string"
+      ? o.error
+      : typeof o.error === "object" && o.error !== null
+        && typeof (o.error as { message?: unknown }).message === "string"
+        ? (o.error as { message: string }).message
+        : undefined,
     result: o.result == null ? undefined : checkResult(o.result),
   };
 }

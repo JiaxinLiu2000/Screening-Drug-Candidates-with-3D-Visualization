@@ -31,6 +31,7 @@ exists. Those fail loudly on their own.
 from __future__ import annotations
 
 import json
+import time
 import unittest
 from pathlib import Path
 
@@ -160,10 +161,202 @@ class DegradedMode(unittest.TestCase):
             response = client().get("/api/sample", params={"n": 5})
             self.assertEqual(response.status_code, 503)
             # The message has to name the script that rebuilds it, or a fresh
-            # clone is told only that something is missing.
-            self.assertIn("51_sampling_pool", response.json()["detail"])
+            # clone is told only that something is missing. Since the error
+            # envelope landed, the command has its own field.
+            error = response.json()["error"]
+            self.assertEqual(error["code"], "pool_missing")
+            self.assertIn("51_sampling_pool", error["fix"])
         finally:
             service.POOL_PATH, service._POOL = original_path, original_pool
+
+
+class ErrorEnvelope(unittest.TestCase):
+    """Every failure carries a code, a message and a tone.
+
+    The interface switches on `code` and colours on `tone`; before this it had
+    only the status code, and Pydantic's array of objects rendered as
+    `[object Object]`.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = client()
+
+    def _error(self, response) -> dict:
+        body = response.json()
+        self.assertIn("error", body, body)
+        error = body["error"]
+        for key in ("code", "message", "tone"):
+            self.assertIn(key, error)
+        self.assertIn(error["tone"], {"danger", "warn"})
+        self.assertTrue(error["message"])
+        return error
+
+    def test_pydantic_validation_is_one_sentence(self) -> None:
+        """The array of objects is the case that printed [object Object]."""
+        response = self.client.get("/api/sample", params={"n": "not-a-number"})
+        self.assertEqual(response.status_code, 422)
+        error = self._error(response)
+        self.assertEqual(error["code"], "validation")
+        self.assertIn("n", error["message"])
+
+    def test_hand_written_refusals_carry_a_code(self) -> None:
+        error = self._error(self.client.get("/api/sample", params={"n": 0}))
+        self.assertEqual(error["code"], "validation")
+
+    def test_unknown_job_is_job_lost_and_reads_as_danger(self) -> None:
+        response = self.client.get("/api/screen/does-not-exist")
+        self.assertEqual(response.status_code, 404)
+        error = self._error(response)
+        self.assertEqual(error["code"], "job_lost")
+        self.assertEqual(error["tone"], "danger")
+
+    def test_unparseable_smiles_is_not_an_internal_error(self) -> None:
+        response = self.client.get("/api/molecule",
+                                   params={"smiles": "not a molecule"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(self._error(response)["code"], "smiles_unparseable")
+
+    def test_unknown_route_still_gets_the_envelope(self) -> None:
+        """A 404 from the router never passed through our handlers before."""
+        response = self.client.get("/api/no-such-endpoint")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self._error(response)["code"], "not_found")
+
+    def test_oversized_batch_is_refused_with_its_own_code(self) -> None:
+        response = self.client.post("/api/screen",
+                                    json={"smiles": ["CCO"] * 2001})
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(self._error(response)["code"], "batch_too_large")
+
+
+class WarmUp(unittest.TestCase):
+    """The health endpoint must answer without loading anything."""
+
+    def test_health_never_triggers_a_load(self) -> None:
+        from app.backend import service
+
+        bundle, state = service._BUNDLE, dict(service._LOAD_STATE)
+        try:
+            service._BUNDLE = None
+            service._LOAD_STATE.update(state="loading", error=None)
+            body = client().get("/api/health").json()
+            self.assertEqual(body["state"], "loading")
+            self.assertFalse(body["ok"])
+            self.assertEqual(body["calibration"], "pending")
+            # The decisive assertion: asking did not start a load.
+            self.assertIsNone(service._BUNDLE)
+        finally:
+            service._BUNDLE = bundle
+            service._LOAD_STATE.update(**state)
+
+    def test_endpoints_say_warming_up_rather_than_broken(self) -> None:
+        """A cold start and a missing artefact must not look the same."""
+        from app.backend import service
+
+        bundle, state = service._BUNDLE, dict(service._LOAD_STATE)
+        registry = service.REGISTRY_PATH
+        try:
+            service._BUNDLE = None
+            service._LOAD_STATE.update(state="loading", error=None)
+            service.REGISTRY_PATH = ROOT / "models" / "does-not-exist.json"
+            response = client().get("/api/targets")
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json()["error"]["code"], "warming_up")
+
+            # Once the warm-up has failed, the same status must name the fix.
+            service._LOAD_STATE.update(state="failed", error=None)
+            response = client().get("/api/targets")
+            self.assertEqual(response.status_code, 503)
+            error = response.json()["error"]
+            self.assertEqual(error["code"], "model_missing")
+            self.assertIn("src/38_export_models.py", error["fix"])
+        finally:
+            service.REGISTRY_PATH = registry
+            service._BUNDLE = bundle
+            service._LOAD_STATE.update(**state)
+
+    def test_concurrent_first_requests_load_once(self) -> None:
+        """G2 recorded this as inferred from the code; it is reproduced here.
+
+        The interface really does open health, targets and models at once, so
+        two concurrent first requests were the normal case, and each used to run
+        the whole loader and fit the calibrators again.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+
+        from app.backend import service
+
+        bundle = service._BUNDLE
+        calls: list[int] = []
+        real = service._load_bundle
+        try:
+            def counting():
+                calls.append(1)
+                return real()
+
+            service._BUNDLE = None
+            service._load_bundle = counting  # type: ignore[assignment]
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(lambda _: service.get_bundle(), range(4)))
+            self.assertEqual(len(calls), 1, f"loaded {len(calls)} times")
+        finally:
+            service._load_bundle = real  # type: ignore[assignment]
+            service._BUNDLE = bundle
+
+
+class RowIdentity(unittest.TestCase):
+    """One output row per input row, at the caller's index.
+
+    Two different bugs broke this and both were invisible: dropping blank lines
+    renumbered everything after the gap, and chunking the batch for progress
+    restarted the numbering at every chunk boundary. In each case the results
+    were attached to the wrong molecules and every row still looked valid.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not (ROOT / "models" / "registry.json").exists():
+            raise unittest.SkipTest("models/registry.json absent")
+        cls.client = client()
+
+    def _run(self, smiles: list[str]) -> dict:
+        started = self.client.post("/api/screen", json={"smiles": smiles})
+        self.assertEqual(started.status_code, 202, started.text)
+        job_id = started.json()["job_id"]
+        for _ in range(600):
+            body = self.client.get(f"/api/screen/{job_id}").json()
+            if body["status"] != "running":
+                break
+            time.sleep(0.5)
+        self.assertEqual(body["status"], "done", body.get("error"))
+        return body
+
+    def test_blank_rows_keep_their_position(self) -> None:
+        smiles = ["CCO", "", "   ", "CC(=O)Oc1ccccc1C(=O)O"]
+        rows = self._run(smiles)["result"]["rows"]
+        self.assertEqual([r["input_index"] for r in rows], [0, 1, 2, 3])
+        self.assertIsNone(rows[0]["error"])
+        self.assertIsNotNone(rows[1]["error"])
+        self.assertIsNotNone(rows[2]["error"])
+        self.assertIsNone(rows[3]["error"])
+
+    def test_indices_are_unique_across_chunk_boundaries(self) -> None:
+        """More rows than one chunk, so the merge is exercised."""
+        from app.backend.main import CHUNK
+
+        smiles = ["CCO", "CC(=O)Oc1ccccc1C(=O)O"] * CHUNK  # 2x the chunk size
+        body = self._run(smiles)
+        rows = body["result"]["rows"]
+        self.assertEqual(len(rows), len(smiles))
+        self.assertEqual([r["input_index"] for r in rows],
+                         list(range(len(smiles))))
+        # The aggregate has to describe the rows it ships with.
+        self.assertEqual(body["result"]["n_input"], len(rows))
+        self.assertEqual(body["result"]["n_scored"],
+                         sum(1 for r in rows if r["error"] is None))
+        # And progress reached the end rather than stopping at one chunk.
+        self.assertEqual(body["n_done"], len(smiles))
 
 
 if __name__ == "__main__":

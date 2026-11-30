@@ -108,11 +108,55 @@ def _fit_calibrators(endpoints: list[str]) -> dict[str, Any]:
     return out
 
 
+#: Guards the one-time load. Two concurrent first requests used to each run the
+#: whole loader and each fit the isotonic calibrators -- the interface opens by
+#: calling health, targets and models at once, so that was the normal case, not
+#: a rare race. Documented as inferred from the code in BACKEND_GAPS G2; the
+#: contract test now reproduces it.
+_LOAD_LOCK = threading.Lock()
+#: Set when the background warm-up finished, successfully or not, so that
+#: `health()` can answer without touching the loader.
+_LOAD_STATE: dict[str, Any] = {"state": "loading", "error": None}
+
+
+def warm_up() -> None:
+    """Load the bundle off the request path; record why if it fails.
+
+    Called from the app's lifespan in a background thread. Exceptions are
+    recorded rather than raised: the process must still start, because a started
+    process can explain itself through `/api/health` and a dead one cannot.
+    """
+    try:
+        get_bundle()
+        _LOAD_STATE.update(state="ready", error=None)
+    except Exception as exc:  # noqa: BLE001 - the reason is the payload
+        _LOAD_STATE.update(
+            state="failed",
+            error={"code": "model_missing" if isinstance(exc, ServiceError)
+                   else "internal",
+                   "message": str(exc)})
+
+
+def load_state() -> str:
+    """`loading` / `ready` / `failed`, without touching the loader."""
+    return "ready" if _BUNDLE is not None else _LOAD_STATE["state"]
+
+
 def get_bundle() -> Bundle:
     """Load models, protein embeddings and the applicability reference once."""
     global _BUNDLE
     if _BUNDLE is not None:
         return _BUNDLE
+    with _LOAD_LOCK:
+        # Re-checked inside the lock: whoever waited here while another thread
+        # loaded must use that result, not start a second load.
+        if _BUNDLE is not None:
+            return _BUNDLE
+        return _load_bundle()
+
+
+def _load_bundle() -> Bundle:
+    global _BUNDLE
 
     if not REGISTRY_PATH.exists():
         raise ServiceError(
@@ -550,16 +594,35 @@ def _alerts(smiles: str) -> dict:
 
 
 def health() -> dict:
-    try:
-        bundle = get_bundle()
-    except Exception as exc:
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    return {
-        "ok": True,
-        "models": len(bundle.registry["models"]),
-        "targets": len(bundle.targets),
-        "endpoints": len(bundle.endpoints),
-        "calibrated_endpoints": len(bundle.calibrators),
-        "applicability_reference_sizes": {
-            name: len(ref) for name, ref in bundle.references.items()},
+    """Answer immediately, without ever triggering a load.
+
+    This endpoint drives the online/offline indicator, so it is the one request
+    that must never be the one paying the fifteen-second load. It reports the
+    warm-up's outcome instead of causing it; the counts appear only once there
+    is a bundle to count.
+    """
+    state = _LOAD_STATE["state"] if _BUNDLE is None else "ready"
+    out: dict[str, Any] = {
+        "state": state,
+        # `ok` is kept because the shipped interface reads it. It means "usable
+        # right now", which is what the indicator shows; `state` distinguishes
+        # "still loading" from "will never load".
+        "ok": state == "ready",
+        "ready": state == "ready",
+        "error": _LOAD_STATE["error"],
     }
+    if _BUNDLE is None:
+        out["calibration"] = "pending" if state == "loading" else "absent"
+        return out
+
+    bundle = _BUNDLE
+    out.update(
+        calibration="fitted" if bundle.calibrators else "absent",
+        models=len(bundle.registry["models"]),
+        targets=len(bundle.targets),
+        endpoints=len(bundle.endpoints),
+        calibrated_endpoints=len(bundle.calibrators),
+        applicability_reference_sizes={
+            name: len(ref) for name, ref in bundle.references.items()},
+    )
+    return out

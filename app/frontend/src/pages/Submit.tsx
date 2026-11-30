@@ -552,13 +552,21 @@ export function SubmitPage({
 
             {running ? (
               <div className="run-state">
+                {/* 后端按每 100 个一块汇报，所以这里能给真实进度；
+                    第一块跑完之前没有 n_done，那时仍然是来回扫的不确定条。 */}
                 <Progress
-                  value={null}
+                  value={
+                    job?.n_done != null && job.n_input > 0
+                      ? job.n_done / job.n_input
+                      : null
+                  }
                   label={`正在打分，已经 ${Math.round(elapsed / 1000)} 秒`}
                 />
                 <span className="t-caption">
-                  正在给 {job?.n_input ?? good.length} 个分子打分 ·{" "}
-                  {Math.round(elapsed / 1000)} 秒
+                  {job?.n_done != null
+                    ? `已打完 ${job.n_done} / ${job.n_input} 个`
+                    : `正在给 ${job?.n_input ?? good.length} 个分子打分`}{" "}
+                  · {Math.round(elapsed / 1000)} 秒
                 </span>
                 <button type="button" className="btn sm" onClick={cancel}>
                   取消

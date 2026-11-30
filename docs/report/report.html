@@ -540,11 +540,19 @@ three repairs are bounded as “no measurable gain”, not shown equivalent.</li
 we abandoned it deliberately, as it is weakly coupled to the reliability question
 the project answers and could not be evaluated credibly in the time available.
 The DiffDock comparison has a complete, checked harness
-(<code>src/42_diffdock_compare.py</code>) that was never run: DiffDock pins
-Python 3.9.18 and torch 1.13.1+cu117 against our 3.11.17 and 2.14.1+cu126, so it
-requires its official container, whose builder stage consumed over 20 GB of
-intermediate layers twice without finishing on a host disk that was 919 of 931 GB
-full with unrelated data. It is reported as not run rather than estimated. The
+(<code>src/42_diffdock_compare.py</code>) that still has not run, and the reason
+has changed. It was disk: DiffDock pins Python 3.9.18 and torch 1.13.1+cu117
+against our 3.11.17 and 2.14.1+cu126, so it needs its official container, whose
+builder stage consumed over 20 GB of intermediate layers twice without
+finishing. That obstacle is gone &mdash; its authors publish a prebuilt image,
+which skips the builder entirely at 7.0 GB unpacked. With the image pulled the
+container starts, <code>nvidia-smi</code> reports the GPU, and torch enumerates
+one device, but <code>torch.cuda.is_available()</code> is false: the pinned
+CUDA 11.7 runtime cannot initialise against this host's driver 610.88
+(<i>Error 500: named symbol not found</i>, recorded by
+<code>src/55_diffdock_probe.py</code>). Replacing the pinned torch would mean
+comparing against something that is no longer DiffDock's published
+environment. It is reported as not run rather than estimated or substituted. The
 queue and database in the original design were dropped: inference takes 0.19 s for
 eleven molecules, so neither would change any answer.</p>
 
@@ -629,13 +637,13 @@ python -m uvicorn app.backend.main:app --port 8000<br>
 cd app/frontend &amp;&amp; npm install &amp;&amp; npm run dev</div>
 <p class="small">Scripts <code>src/01</code>–<code>src/37</code> produce every
 measurement quoted above, in order; <code>src/38</code> exports the committed
-models and <code>src/39</code>–<code>src/54</code> are the later additions.
+models and <code>src/39</code>–<code>src/55</code> are the later additions.
 <code>src/15_data_audit.py</code> recomputes each quantity from the committed
 artefacts (73 checks, including the sampling pool, the external validation and
 the CLAMP comparison) and <code>src/08_verify_repro.py --with-rf</code> checks
 they rebuild byte-identically. <code>app/backend/test_api.py</code> is the
 contract test for the one endpoint whose output cannot be checked by reading it
-(<code>python -m unittest discover -s app/backend -t .</code>, 7 tests).</p>
+(<code>python -m unittest discover -s app/backend -t .</code>, 18 tests).</p>
 
 <h3>B. AI prompts used</h3>
 <p class="small">Every prompt given to the assistant is logged verbatim, with its

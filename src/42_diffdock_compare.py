@@ -52,6 +52,9 @@ from tox21lib import docking, paths  # noqa: E402
 RDLogger.DisableLog("rdApp.*")
 
 IMAGE = "diffdock"
+#: Published by DiffDock's authors. Pulling this skips the builder stage that
+#: failed twice on disk; `src/55_diffdock_probe.py` records what happens next.
+UPSTREAM_IMAGE = "rbgcsail/diffdock:latest"
 SETS = {
     "posebusters": paths.DATA_RAW / "posebusters" / "posebusters_benchmark_set",
     "astex": paths.DATA_RAW / "posebusters" / "astex_diverse_set",
@@ -77,14 +80,31 @@ def parse_args() -> argparse.Namespace:
 
 
 def require_image() -> str:
-    """Fail loudly if the container is missing; never fall back to a stand-in."""
+    """Fail loudly if the container is missing or unusable; never substitute.
+
+    The guidance here was out of date and sent a reader down the wrong path.
+    It told them to build the image, which is the one route measured to fail:
+    the builder stage consumed over 20 GB of intermediate layers twice without
+    finishing. DiffDock's authors publish a prebuilt image, which skips that
+    stage entirely -- 7.0 GB unpacked -- so pulling is both the cheap path and
+    the one that works.
+
+    What then stops the comparison is the pinned environment, not the image.
+    `src/55_diffdock_probe.py` records the measurement: the GPU is visible
+    inside the container and one device is enumerated, but torch 1.13.1+cu117
+    cannot initialise CUDA against this host's driver.
+    """
     probe = subprocess.run(["docker", "image", "inspect", IMAGE],
                            capture_output=True, text=True)
     if probe.returncode != 0:
         raise SystemExit(
-            f"FAILED: docker image '{IMAGE}' not found. Build it first:\n"
-            f"    docker build external/DiffDock -f external/DiffDock/Dockerfile "
-            f"-t {IMAGE}\n"
+            f"FAILED: docker image '{IMAGE}' not found. Pull the published "
+            f"image rather than building it:\n"
+            f"    docker pull {UPSTREAM_IMAGE}\n"
+            f"    docker tag {UPSTREAM_IMAGE} {IMAGE}\n"
+            "Building from external/DiffDock/Dockerfile is the route that was "
+            "measured to fail: its builder stage consumed over 20 GB twice "
+            "without finishing.\n"
             "There is deliberately no fallback: a 'comparison' against a "
             "substitute method would not be the comparison the proposal promised.")
     gpu = subprocess.run(
@@ -94,8 +114,13 @@ def require_image() -> str:
         capture_output=True, text=True)
     if "True" not in gpu.stdout:
         raise SystemExit(
-            "FAILED: the container cannot see the GPU. DiffDock on CPU is far "
-            f"too slow for a benchmark.\n{gpu.stdout[-500:]}{gpu.stderr[-500:]}")
+            "FAILED: the container cannot use the GPU. DiffDock on CPU is far "
+            "too slow for a benchmark, and swapping the pinned torch for a "
+            "newer build would no longer be DiffDock's published environment.\n"
+            "Run `python src/55_diffdock_probe.py` to record what exactly "
+            "fails; on this host the device is enumerated but CUDA refuses to "
+            "initialise under torch 1.13.1+cu117.\n"
+            f"{gpu.stdout[-500:]}{gpu.stderr[-500:]}")
     return gpu.stdout.strip()
 
 

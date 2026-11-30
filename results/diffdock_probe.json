@@ -1,0 +1,19 @@
+{
+  "generated_by": "src/55_diffdock_probe.py",
+  "question": "can the DiffDock comparison in src/42_diffdock_compare.py run on this host",
+  "image": "diffdock",
+  "upstream": "rbgcsail/diffdock:latest",
+  "image_bytes": 7019909850,
+  "nvidia_smi": "NVIDIA GeForce RTX 3070 Ti, 610.88",
+  "gpu_visible": true,
+  "container": {
+    "python": "3.9.18",
+    "torch": "1.13.1+cu117",
+    "cuda_compiled": "11.7",
+    "device_count": 1,
+    "is_available": false,
+    "allocation": "RuntimeError: Unexpected error from cudaGetDeviceCount(). Did you run some cuda functions before calling NumCudaDevices() that might have already set an error? Error 500: named symbol not found"
+  },
+  "verdict": "cuda_init_fails",
+  "conclusion": "The disk obstacle is gone -- the published image skips the builder stage that failed twice -- and the GPU is visible inside the container, which enumerates one device. The pinned environment is what fails: torch 1.13.1+cu117 cannot initialise CUDA against this driver. Running it would mean replacing the environment DiffDock pins, which is no longer DiffDock's published environment, so the comparison stays reported as not run rather than run against a substitute."
+}
