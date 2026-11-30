@@ -177,7 +177,7 @@ POOL_PATH = ROOT / "data" / "processed" / "sampling_pool.json"
 def get_pool() -> dict:
     """The sampling pool, or a ServiceError naming the script that builds it.
 
-    Loaded lazily and cached: it is 253 KB of JSON that the model endpoints do
+    Loaded lazily and cached: it is 490 KB of JSON that the model endpoints do
     not need, so a deployment that never samples never pays for it.
     """
     global _POOL

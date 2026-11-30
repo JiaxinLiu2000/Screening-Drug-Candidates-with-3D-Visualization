@@ -270,11 +270,14 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
             </h2>
             {agreement && reveal ? (
               <p className="t-caption" style={{ margin: 0 }}>
-                这 {agreement.n} 个有实测值的分子，<b>模型训练时一个都没见过</b>
+                这 {agreement.n} 个有实测值的分子，<b>模型一个都没拟合过</b>
                 （{truth?.split}，种子 {truth?.seed}）。
                 平均差 <b>{agreement.mae.toFixed(3)}</b> 个 KIBA 单位，
                 最差的是 #{agreement.worstIndex + 1}，差 {agreement.worst.toFixed(3)}。
-                <Hint text="平均绝对误差，不是相关系数：这么少的点算出来的相关系数会被一两个分子左右到任何值。拿它和轴上的刻度比——半数真实值只落在 11.20–11.95 之间，所以 0.3 已经是刻度上的一大截。" />
+                {/* 「没拟合过」而不是「没见过」：池子里一半来自 valid 折，那一折
+                    虽然没进拟合，却是挑出这个配置的那一折。说「没见过」会把
+                    "完全没影响过模型"扩大到一半分子上。 */}
+                <Hint text="平均绝对误差，不是相关系数：这么少的点算出来的相关系数会被一两个分子左右到任何值。拿它和轴上的刻度比——半数真实值只落在 11.20–11.95 之间，所以 0.3 已经是刻度上的一大截。&#10;&#10;另：池子里一半分子来自 valid 折。两折都没进过拟合，但 valid 折是挑出这个配置的那一折，所以这里写的是「没拟合过」而不是「没见过」。" />
               </p>
             ) : null}
             <div className="rank scroll" data-reveal={Boolean(reveal && agreement && sort === "bind")}>

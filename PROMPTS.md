@@ -1426,9 +1426,29 @@ push的是这里吗:https://github.com/JiaxinLiu2000/Screening-Drug-Candidates-w
 
 ---
 
+## Prompt 40 — 2026-11-30
+
+**Verbatim message:**
+
+```text
+所以现在整个项目算是做完了，还有啥要做的吗
+```
+
+("So is the whole project done now, is there anything left to do")
+
+**Purpose:** ask again whether the project is finished. Word-for-word identical
+to prompt 38, and recorded separately rather than merged: the first extraction
+of this log de-duplicated by message text, which would silently drop a prompt
+the user genuinely sent twice. It found the pool-size claims that the two-fold
+pool had just made stale, including ones written one turn earlier, and a
+re-measurement of the end-to-end figure (0.527 against the 0.423 measured on the
+smaller pool).
+
+---
+
 ## Note on how the assistant was used
 
-Across all thirty-nine prompts the pattern was the same: the assistant was asked
+Across all forty prompts the pattern was the same: the assistant was asked
 for an outcome, not for code, and the instructions that mattered most were
 constraints on honesty rather than on implementation — pin every dependency,
 commit the split index files, never fabricate or estimate a number, report
@@ -1442,7 +1462,7 @@ training-loop artefact, and the three serving-path defects above were all
 produced by insisting that a number be re-derived from a committed artefact
 instead of quoted from memory.
 
-Prompts 14–39 added a second kind of instruction, about the interface rather
+Prompts 14–40 added a second kind of instruction, about the interface rather
 than the models: fix the token libraries before building anything, reserve
 colours that may never be reused, say the point in the fewest words, and let the
 audience see a clean process rather than the residue of earlier mistakes. Three
@@ -1451,7 +1471,7 @@ of them (28, 36, 39) were answered by taking the costlier option on purpose —
 CLAMP comparison and the two-fold sampling pool exist at all.
 
 **How this log was reconstructed.** Prompts 1–13 were written down as they were
-issued. Prompts 14–39 were recovered afterwards, verbatim, from the session
+issued. Prompts 14–40 were recovered afterwards, verbatim, from the session
 transcripts on disk, because the log had fallen two days behind while the
 interface was being rebuilt — the final report asserted the log was complete, so
 the gap made a graded deliverable untrue. Every message below is the exact text
@@ -1459,4 +1479,7 @@ as recorded; nothing is reconstructed from memory or inferred from the commits.
 The reconciliation was checked rather than assumed: a first extraction returned
 20 messages and missed 6, because messages sent while a task was running are
 stored in a different record shape, and the count was only trusted once both
-shapes were read and the total matched the work in the history.
+shapes were read and the total matched the work in the history. One further
+defect of that extraction is recorded at prompt 40: de-duplicating by message
+text drops a prompt the user sent twice in the same words, so repeated
+messages are kept as separate entries.

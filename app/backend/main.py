@@ -81,7 +81,9 @@ def targets() -> dict:
 
 
 #: Far below /api/screen's 2000: a batch is something a person reads, and the
-#: pool only holds 203 molecules anyway.
+#: pool is a few hundred molecules. Not derived from the pool on purpose -- the
+#: cap is a product decision about how much a person will look at, not a
+#: consequence of how big the pool happens to be.
 MAX_SAMPLE = 200
 
 
