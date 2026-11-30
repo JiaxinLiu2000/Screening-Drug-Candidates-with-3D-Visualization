@@ -154,6 +154,15 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
     [rows, prefs.trustedOnly],
   );
 
+  // 「只看可信」以前只作用在环图上，名单纹丝不动 —— 按钮说只看可信，旁边
+  // 却还列着五十个不可信的。名单收窄，环图保留压暗的点：收窄的是"读哪几
+  // 个"，不是"有哪几个"，被收起来的数量在名单末尾写明。
+  const listed = useMemo(
+    () => (prefs.trustedOnly ? sorted.filter((r) => markOf(r) === "ok") : sorted),
+    [sorted, prefs.trustedOnly],
+  );
+  const hidden = sorted.length - listed.length;
+
   const download = useCallback(() => {
     if (!batch || !result) return;
     const csv = toCsv(result.rows, result.endpoints);
@@ -281,7 +290,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
               </p>
             ) : null}
             <div className="rank scroll" data-reveal={Boolean(reveal && agreement && sort === "bind")}>
-              {sorted.map((r) => {
+              {listed.map((r) => {
                 const kind = markOf(r);
                 const measured = truth ? truth.bySmiles[r.smiles] : undefined;
                 return (
@@ -324,6 +333,11 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                   </button>
                 );
               })}
+              {hidden > 0 ? (
+                <p className="rank-more">
+                  另有 {hidden} 个不可信的没列进来。环图里压暗的就是它们。
+                </p>
+              ) : null}
             </div>
           </div>
         </aside>

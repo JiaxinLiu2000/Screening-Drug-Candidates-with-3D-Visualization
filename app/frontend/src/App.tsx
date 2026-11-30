@@ -11,7 +11,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useStore } from "./lib/store";
-import type { Prefs } from "./lib/storage";
+import { flipPalette, isDarkPalette, type Prefs } from "./lib/storage";
 import { COLD_HINT_MS, useBoot, type Boot } from "./lib/useBoot";
 import { Icon, type IconName } from "./ui/Icon";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
@@ -243,6 +243,7 @@ function TopBar({
   hasBatch: boolean;
   hasFocus: boolean;
 }) {
+  const dark = isDarkPalette(prefs.palette);
   return (
     <header className="topbar">
       <a className="brand" href="#main">
@@ -293,13 +294,12 @@ function TopBar({
         <button
           type="button"
           className="icon-btn"
-          onClick={() =>
-            setPrefs({ theme: prefs.theme === "dark" ? "light" : "dark" })
-          }
-          title={prefs.theme === "dark" ? "切到浅色" : "切到深色"}
-          aria-label={prefs.theme === "dark" ? "切到浅色" : "切到深色"}
+          onClick={() => setPrefs(flipPalette(prefs))}
+          title={dark ? "切到浅色" : "切到深色"}
+          aria-label={dark ? "切到浅色" : "切到深色"}
+          aria-pressed={dark}
         >
-          <Icon name={prefs.theme === "dark" ? "sun" : "moon"} />
+          <Icon name={dark ? "sun" : "moon"} />
         </button>
       </div>
     </header>
@@ -325,7 +325,9 @@ function StatusBar({
       </span>
       {health?.ok ? (
         <>
-          <span className="key">{String(health.models ?? "—")} 个模型</span>
+          <span className="key">
+            {String(health.models_loaded ?? health.models ?? "—")} 个模型
+          </span>
           <span className="key">{String(health.targets ?? "—")} 个蛋白</span>
         </>
       ) : null}

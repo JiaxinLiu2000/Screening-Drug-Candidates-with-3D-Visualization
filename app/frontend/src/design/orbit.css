@@ -92,16 +92,26 @@ textarea {
 /* =====================================================================
    外壳
    ===================================================================== */
+/* 外壳自己的量，不是设计令牌：令牌库描述的是字号、间距、颜色这类跨项目的
+   东西，顶栏多高是这个应用的布局事实，放进去会污染那份库。 */
+:root {
+  --topbar-h: 64px;
+}
+
 .shell {
   height: 100dvh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+/* `--topbar-h` 是提示条用来躲开顶栏的高度。写成 min-height 而不是量一个数
+   抄过去：抄来的数字会在某次改图标尺寸之后悄悄过期，而顶栏自然高度本来就
+   小于它，所以这条约束既不改观感，又让那个变量永远是真的。 */
 .topbar {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-height: var(--topbar-h);
   padding: var(--space-3) var(--space-5);
   border-bottom: var(--border-w-hair) solid var(--border-subtle);
   background: var(--bg-surface);
@@ -311,17 +321,23 @@ textarea {
 }
 
 /* =====================================================================
-   提示窗：固定一角，按严重度上色
+   提示窗：顶部居中，按严重度上色
    ===================================================================== */
+/* 原来挂在右下角，而右下角恰好是主按钮所在的位置：抽完一批，那条"抽了 53
+   个"的提示正好盖住「给 53 个分子打分」—— 偏偏那是用户下一步要按的东西。
+   结果页的右下角是「看结构」，同样是按钮；左下角是名单，整列都是按钮。三个
+   页面里只有顶部中间那条带是空的（标题靠左、图标靠右），所以提示条放在那儿：
+   盖住的最多是一行静态说明，而且几秒后就消失。 */
 .toasts {
   position: fixed;
-  right: var(--space-5);
-  bottom: calc(34px + var(--space-4));
+  top: calc(var(--topbar-h, 61px) + var(--space-3));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: var(--z-toast);
   display: grid;
   gap: var(--space-2);
-  justify-items: end;
-  max-width: min(38ch, calc(100vw - var(--space-8)));
+  justify-items: center;
+  max-width: min(44ch, calc(100vw - var(--space-8)));
   pointer-events: none;
 }
 .toast {
@@ -537,11 +553,17 @@ textarea {
   font-weight: var(--fw-medium);
 }
 
-/* 可滚区：唯一准滚的地方，滚动条细一点 */
+/* 可滚区：唯一准滚的地方，滚动条细一点。
+   `scrollbar-color` 只上色，不保证一直可见：这台机器上 Chromium 用覆盖式
+   滚动条，静止时 `offsetWidth - clientWidth` 实测为 0。所以"下面还有内容"
+   不能只靠滚动条交代 —— 靶点名单下那句"还有 109 个没列出来"、以及筛选后
+   名单末尾那句，才是真正负责交代的。`::-webkit-scrollbar` 在这里没用：标准
+   属性一旦写了，Chromium 就不再认那组伪元素。 */
 .scroll {
   overflow: auto;
   min-height: 0;
   scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
   overscroll-behavior: contain;
 }
 
@@ -1358,6 +1380,15 @@ figure.port figcaption b {
 .rank button b {
   font-weight: var(--fw-regular);
   color: var(--fg-default);
+}
+/* 「只看可信」收起来的那些，数量要写出来。名单短一截却没有交代，读者会以为
+   这批本来就只有这么几个。 */
+.rank-more {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-w-hair) dashed var(--border-subtle);
+  color: var(--fg-muted);
+  font-size: var(--fs-xs);
 }
 .rank svg {
   width: 10px;

@@ -276,6 +276,24 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
     molecules = pool["molecules"]
     rng = random.Random(seed)
 
+    # An unknown target must fail, not quietly become a generic draw.
+    #
+    # `by_target.get(target_id, {})` returns an empty entry for a name that is
+    # not in the pool, so a misspelled or stale id used to produce a perfectly
+    # valid-looking batch with zero measured values -- which an interface shows
+    # as "this target has no measurements" rather than "there is no such
+    # target". `/api/screen` already refuses the same id outright, so the two
+    # endpoints disagreed about whether it existed.
+    #
+    # `None` still means "draw from the whole pool, no target": that is a
+    # different request, not an unidentified one.
+    if target_id is not None and target_id not in pool["by_target"]:
+        raise ServiceError(
+            f"unknown target {target_id!r}. The draw pool covers "
+            f"{len(pool['by_target'])} proteins; a target outside that set has "
+            "no held-out molecules to draw and is not substituted by a "
+            "similar one.")
+
     entry = pool["by_target"].get(target_id or "", {})
     measured = list(entry.get("measured", []))
     rng.shuffle(measured)
@@ -328,12 +346,23 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
     }
 
 
+def _loaded_map(bundle: "Bundle") -> dict[str, bool]:
+    """Which registry entries actually hold a model in memory.
+
+    Shared with `health` so the footer's count and the provenance page's list
+    cannot disagree: the registry has four entries but one of them is not
+    served, and two places counting that independently is how a page ends up
+    claiming four models are running when three are.
+    """
+    return {"toxicity_gin": bundle.toxicity is not None,
+            AFFINITY_MODEL: bundle.affinity is not None,
+            "multitask_gin": bundle.multitask is not None}
+
+
 def list_models() -> dict:
     """The registry plus whether each entry actually loaded."""
     bundle = get_bundle()
-    loaded = {"toxicity_gin": bundle.toxicity is not None,
-              AFFINITY_MODEL: bundle.affinity is not None,
-              "multitask_gin": bundle.multitask is not None}
+    loaded = _loaded_map(bundle)
     models = []
     for name, entry in bundle.registry["models"].items():
         models.append({**entry, "name": name, "loaded": loaded.get(name, False)})
@@ -619,6 +648,11 @@ def health() -> dict:
     out.update(
         calibration="fitted" if bundle.calibrators else "absent",
         models=len(bundle.registry["models"]),
+        # The registry lists every model this build knows about; one of them is
+        # deliberately not served. The indicator sits next to "service running",
+        # so it has to show the number that is running, not the number on file.
+        models_loaded=sum(_loaded_map(bundle).get(name, False)
+                          for name in bundle.registry["models"]),
         targets=len(bundle.targets),
         endpoints=len(bundle.endpoints),
         calibrated_endpoints=len(bundle.calibrators),

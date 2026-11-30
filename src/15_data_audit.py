@@ -1490,6 +1490,117 @@ def _():
         f"{n_catalogue} targets")
 
 
+@check("KIBA scale", "the band quoted to the user matches the measured fold")
+def _():
+    """The shaded band on the ring, recomputed from the split it claims.
+
+    This figure is written in two places by hand -- `app/backend/service.py`'s
+    `affinity_unit` sentence and `app/frontend/src/lib/scale.ts` -- and neither
+    derives from an artefact, so a change of split would leave both quoting a
+    distribution that no longer exists. Nothing was checking that until now.
+
+    It is parsed out of the source rather than imported, because the point is to
+    catch the copies a reader actually sees.
+    """
+    if not paths.CLEAN_PARQUET.exists():
+        return None, "KIBA data absent (gitignored); run src/00_fetch_data.py"
+    split_csv = paths.SPLITS / "kiba_cold_drug_seed0.csv"
+    if not split_csv.exists():
+        return None, f"{rel(split_csv)} absent"
+
+    from tox21lib import datasets, dti
+
+    raw = datasets.load_dti("KIBA")
+    clean, _ = datasets.unique_molecules(raw)
+    pairs, _ = dti.build_pairs(raw, clean)
+    subsets = (pd.read_csv(split_csv).sort_values("pair_index")["subset"]
+               .to_numpy())
+    y = pairs.loc[subsets == "test", "affinity"].to_numpy()
+    median = float(np.median(y))
+    measured = {
+        "median": median,
+        "q1": float(np.percentile(y, 25)),
+        "q3": float(np.percentile(y, 75)),
+        "within": float(np.mean(np.abs(y - median) <= 0.6)),
+    }
+
+    sources = {
+        "app/backend/service.py": paths.ROOT / "app" / "backend" / "service.py",
+        "app/frontend/src/lib/scale.ts": (
+            paths.ROOT / "app" / "frontend" / "src" / "lib" / "scale.ts"),
+    }
+    problems = []
+    for name, path in sources.items():
+        if not path.exists():
+            problems.append(f"{name} absent")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for label in ("median", "q1", "q3"):
+            value = measured[label]
+            # Both files spell these to one decimal in some places and four in
+            # others, so either spelling of the same number counts.
+            if not any(f"{value:.{places}f}" in text for places in (1, 4)):
+                problems.append(f"{name} does not quote {label} {value:.4f}")
+        pct = f"{measured['within'] * 100:.1f}"
+        if pct not in text:
+            problems.append(f"{name} does not quote {pct}% within the band")
+
+    return not problems, (
+        f"test fold n={len(y)}: median {measured['median']:.4f}, IQR "
+        f"{measured['q1']:.4f}-{measured['q3']:.4f}, "
+        f"{measured['within'] * 100:.1f}% within +-0.6; "
+        + ("; ".join(problems) if problems
+           else "both hand-written copies agree"))
+
+
+@check("Target sets", "the draw pool and the model cover the same proteins")
+def _():
+    """Everything that can be selected must be drawable and scorable.
+
+    Three files answer "which proteins exist" and the interface mixes all
+    three: the catalogue fills the list, the pool decides what a draw returns,
+    and the embeddings decide what can be scored. `/api/sample` now refuses an
+    id the pool does not hold, so a protein that is listed but missing from the
+    pool would turn a legitimate click into a 404. They agree today; this check
+    is what notices when they stop.
+    """
+    pool_path = paths.PROCESSED / "sampling_pool.json"
+    cat_path = paths.PROCESSED / "kiba_target_catalogue.json"
+    for path in (pool_path, cat_path):
+        if not path.exists():
+            return None, f"{rel(path)} absent"
+
+    pool = json.loads(pool_path.read_text(encoding="utf-8"))
+    catalogue = json.loads(cat_path.read_text(encoding="utf-8"))
+    pool_ids = set(pool["by_target"])
+    cat_rows = (catalogue["targets"] if isinstance(catalogue, dict)
+                else catalogue)
+    cat_ids = {row["accession"] for row in cat_rows}
+
+    problems = []
+    if cat_ids - pool_ids:
+        problems.append(
+            f"{len(cat_ids - pool_ids)} listed but not drawable, e.g. "
+            f"{sorted(cat_ids - pool_ids)[:3]}")
+    if pool_ids - cat_ids:
+        problems.append(
+            f"{len(pool_ids - cat_ids)} drawable but not listed, e.g. "
+            f"{sorted(pool_ids - cat_ids)[:3]}")
+
+    empty = [t for t, entry in pool["by_target"].items()
+             if not entry.get("measured")]
+    if empty:
+        # Such a target is legitimate in principle -- it would draw an
+        # all-filler batch -- but today none exist, and if one appeared the
+        # interface's "N 条" column would read 0 for a selectable protein.
+        problems.append(f"{len(empty)} targets have no measured molecule")
+
+    return not problems, (
+        f"{len(pool_ids)} proteins, catalogue and pool identical, every one "
+        f"with at least one measured molecule"
+        if not problems else "; ".join(problems))
+
+
 @check("External validation", "PDBbind summary matches its per-target rows")
 def _():
     """The headline 0.1572 against the 124 rows it averages.

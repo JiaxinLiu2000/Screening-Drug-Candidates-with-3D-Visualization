@@ -219,6 +219,12 @@ def sample(target_id: str | None = None, n: int = 50, seed: int = 0) -> dict:
     try:
         return service.sample_batch(target_id, n, seed)
     except service.ServiceError as exc:
+        # Two failures reach here and they need opposite advice. A missing pool
+        # is the operator's problem and has a command that fixes it; an id the
+        # pool does not contain is the caller's, and telling them to rebuild
+        # the pool would send them to rerun a job that cannot help.
+        if str(exc).startswith("unknown target"):
+            raise ApiError(404, "target_unknown", str(exc)) from exc
         raise ApiError(503, "pool_missing", str(exc),
                        fix="python src/51_sampling_pool.py") from exc
 

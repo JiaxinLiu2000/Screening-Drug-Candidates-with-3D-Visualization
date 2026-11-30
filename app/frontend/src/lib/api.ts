@@ -168,7 +168,10 @@ export interface HealthResponse {
   /** 统一错误对象；`null` 表示没出错。旧后端会回字符串。 */
   error?: { code?: string; message?: string; fix?: string } | string | null;
   calibration?: string;
+  /** 注册表里一共几个模型，含没装入的。 */
   models?: number;
+  /** 真正在内存里、能打分的几个。页脚显示的是这个。 */
+  models_loaded?: number;
   targets?: number;
   endpoints?: number;
   [k: string]: unknown;

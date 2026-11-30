@@ -58,9 +58,51 @@ export interface Batch {
   truth?: { split: string; seed: number; bySmiles: Record<string, number> };
 }
 
+/** 「抽一批」抽出来的那批，连同它的实测答案。 */
+export interface Drawn {
+  targetId: string | null;
+  split: string;
+  seed: number;
+  bySmiles: Record<string, number>;
+  counts: { measured: number; filler: number; control: number };
+  folds: Record<string, number>;
+  poolSize: number;
+  caveat: string;
+  foldCaveat: string;
+}
+
+/**
+ * 投入页上还没提交的东西。
+ *
+ * 放在 store 里而不是页面的 useState 里，因为换页会把页面卸载：打完分去结果
+ * 页看一眼，再回来改两个分子，输入框却空了，连"这批是从哪儿抽的"也一起没
+ * 了。抽一批要跑一次网络请求，把它丢掉等于让用户重抽 —— 而重抽会换种子，
+ * 于是回来的根本不是刚才那批。
+ *
+ * 只活在内存里，不落盘：这是正在编辑的东西，不是偏好。
+ */
+export interface Draft {
+  /** 用户点过的靶点；null 表示还没点，由页面决定默认值。 */
+  picked: string | null;
+  text: string;
+  threshold: number;
+  drawn: Drawn | null;
+}
+
+export const DRAFT_EMPTY: Draft = {
+  picked: null,
+  text: "",
+  threshold: 0.4,
+  drawn: null,
+};
+
 interface Store {
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs>) => void;
+
+  /** 投入页上还没提交的输入。换页不丢。 */
+  draft: Draft;
+  setDraft: (patch: Partial<Draft>) => void;
 
   batch: Batch | null;
   setBatch: (batch: Batch) => void;
@@ -83,6 +125,7 @@ const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const [draft, setDraftState] = useState<Draft>(DRAFT_EMPTY);
   const [batch, setBatchState] = useState<Batch | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
@@ -93,13 +136,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // 都会在另一种解析下报错。
   const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
-  // 主题与配色写到 <html> 上，CSS 自己接管。写 DOM 属性而不是切 class，
-  // 是为了和令牌库的 [data-theme] / [data-palette] 选择器对齐。
+  // 配色写到 <html> 上，CSS 自己接管。写 DOM 属性而不是切 class，是为了和
+  // 令牌库的 [data-palette] 选择器对齐。深浅也由配色决定：令牌库里
+  // [data-theme] 和 [data-palette] 权重相同，而 palettes.css 后加载，所以
+  // 再写一个 data-theme 只会得到一个永远被覆盖、看着却像在生效的属性。
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = prefs.theme;
-    root.dataset.palette = prefs.palette;
-  }, [prefs.theme, prefs.palette]);
+    document.documentElement.dataset.palette = prefs.palette;
+  }, [prefs.palette]);
 
   useEffect(() => {
     // 卸载时清掉所有待触发的定时器，否则热更新会堆出一串幽灵提示。
@@ -116,6 +159,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       savePrefs(next);
       return next;
     });
+  }, []);
+
+  const setDraft = useCallback((patch: Partial<Draft>) => {
+    setDraftState((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const dismiss = useCallback((id: number) => {
@@ -183,6 +230,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       prefs,
       setPrefs,
+      draft,
+      setDraft,
       batch,
       setBatch,
       clearBatch,
@@ -198,6 +247,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [
       prefs,
       setPrefs,
+      draft,
+      setDraft,
       batch,
       setBatch,
       clearBatch,

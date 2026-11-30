@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light" data-palette="journal">
+<html lang="zh-CN" data-palette="journal">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,6 +29,10 @@
       type="font/woff2"
       crossorigin
     />
+
+    <!-- 必须同步、必须在样式之前：它负责在第一帧之前把保存的配色写上去。
+         独立文件而不是内联，因为 CSP 不允许内联脚本。 -->
+    <script src="/boot-palette.js"></script>
   </head>
   <body>
     <div id="root"></div>

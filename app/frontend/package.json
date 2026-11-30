@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "audit": "npm audit --omit=dev --audit-level=moderate",
-    "test": "node --test src/lib/svg.test.ts"
+    "test": "node --test src/lib/*.test.ts"
   },
   "dependencies": {
     "3dmol": "2.5.2",

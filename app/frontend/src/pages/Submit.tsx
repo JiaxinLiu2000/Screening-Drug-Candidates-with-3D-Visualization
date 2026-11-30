@@ -126,37 +126,16 @@ export function SubmitPage({
   /** 打完分跳到结果页。 */
   onDone: () => void;
 }) {
-  const { toast, setBatch } = useStore();
+  const { toast, setBatch, draft, setDraft } = useStore();
   const [query, setQuery] = useState("");
-  // null 表示"还没选过"；渲染时才解析成默认值。用 effect 去设会多跑一轮
-  // 渲染，而且第一帧会显示"没选中任何蛋白"然后闪一下。
-  const [picked, setPicked] = useState<string | null>(null);
-  const [text, setText] = useState("");
-  const [threshold, setThreshold] = useState(0.4);
+  // 这四个在 store 里，不在这儿：换页会卸载这个页面，而输入框里的东西、抽到
+  // 的那批、以及它的种子，都不该因为去结果页看了一眼就消失。
+  const { picked, text, threshold, drawn } = draft;
   const [job, setJob] = useState<Job | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const abort = useRef<AbortController | null>(null);
-  const running = job?.status === "running";
-
-  /**
-   * 上一次抽出来的那批，连同它的实测答案。
-   *
-   * 带着 `targetId` 一起存：实测值是「这个分子对**这个**蛋白」的值，换了蛋白
-   * 就全部作废。只比对 SMILES 而不看蛋白，会把 A 蛋白的答案贴到 B 蛋白的
-   * 预测旁边 —— 那是这个页面能犯的最严重的错。
-   */
-  const [drawn, setDrawn] = useState<{
-    targetId: string | null;
-    split: string;
-    seed: number;
-    bySmiles: Record<string, number>;
-    counts: { measured: number; filler: number; control: number };
-    folds: Record<string, number>;
-    poolSize: number;
-    caveat: string;
-    foldCaveat: string;
-  } | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const running = job?.status === "running";
 
   // 默认选 EGFR：它是整个项目的参照靶点，报告里的数字都是对着它的。
   const targetId =
@@ -218,21 +197,25 @@ export function SubmitPage({
     try {
       const seed = drawn && drawn.targetId === targetId ? drawn.seed + 1 : 0;
       const batch = await getSample(targetId, 50, seed);
-      setText(batch.molecules.map((m) => m.smiles).join("\n"));
       const bySmiles: Record<string, number> = {};
       for (const m of batch.molecules) {
         if (m.measured_affinity !== null) bySmiles[m.smiles] = m.measured_affinity;
       }
-      setDrawn({
-        targetId,
-        split: batch.split,
-        seed: batch.seed,
-        bySmiles,
-        counts: batch.counts,
-        folds: batch.folds,
-        poolSize: batch.pool_size,
-        caveat: batch.caveat,
-        foldCaveat: batch.fold_caveat,
+      // 分子和它的出处一次写进去。分两次写会出现中间那一帧：输入框已经是新
+      // 的一批，旁边的"抽自…种子 N"还是上一批的。
+      setDraft({
+        text: batch.molecules.map((m) => m.smiles).join("\n"),
+        drawn: {
+          targetId,
+          split: batch.split,
+          seed: batch.seed,
+          bySmiles,
+          counts: batch.counts,
+          folds: batch.folds,
+          poolSize: batch.pool_size,
+          caveat: batch.caveat,
+          foldCaveat: batch.fold_caveat,
+        },
       });
       toast(
         "ok",
@@ -250,7 +233,7 @@ export function SubmitPage({
     } finally {
       setDrawing(false);
     }
-  }, [targetId, drawn, toast]);
+  }, [targetId, drawn, toast, setDraft]);
 
   const submit = useCallback(async () => {
     if (good.length === 0) return;
@@ -394,7 +377,7 @@ export function SubmitPage({
                         className="target-row"
                         role="option"
                         aria-selected={t.accession === targetId}
-                        onClick={() => setPicked(t.accession)}
+                        onClick={() => setDraft({ picked: t.accession })}
                         title={
                           t.name
                             ? `${t.accession} · ${t.name}`
@@ -443,7 +426,7 @@ export function SubmitPage({
                 <button
                   type="button"
                   className="btn sm ghost"
-                  onClick={() => setText(EXAMPLE)}
+                  onClick={() => setDraft({ text: EXAMPLE })}
                   disabled={running || drawing}
                   title="固定的十二个分子，四种可信状态都有"
                 >
@@ -478,7 +461,7 @@ export function SubmitPage({
               <div className="field" data-invalid={bad.length > 0}>
                 <textarea
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => setDraft({ text: e.target.value })}
                   placeholder={"一行一个分子，例如\nCCO\nCC(=O)Oc1ccccc1C(=O)O"}
                   spellCheck={false}
                   disabled={running}
@@ -544,7 +527,7 @@ export function SubmitPage({
                   max={1}
                   step={0.05}
                   value={threshold}
-                  onChange={(e) => setThreshold(Number(e.target.value))}
+                  onChange={(e) => setDraft({ threshold: Number(e.target.value) })}
                   disabled={running}
                 />
               </div>

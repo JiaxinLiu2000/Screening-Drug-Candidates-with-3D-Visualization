@@ -76,6 +76,46 @@ class SampleEndpoint(unittest.TestCase):
         self.assertEqual(a.json(), b.json())
         self.assertNotEqual(a.json()["molecules"], c.json()["molecules"])
 
+    def test_unknown_target_is_refused_not_quietly_generalised(self) -> None:
+        """A gene name, a typo or a stale id must fail loudly.
+
+        `by_target.get(target_id, {})` returns an empty entry for an id the
+        pool has never heard of, so `/api/sample?target_id=EGFR` used to answer
+        200 with a full batch of filler and controls and zero measured values.
+        An interface renders that as "this protein has no measurements", which
+        is a statement about a protein that does not exist in this build.
+        `/api/screen` refused the same id all along, so the two endpoints
+        disagreed about what existed.
+
+        "EGFR" is the realistic case: the catalogue shows gene names and the
+        ids are UniProt accessions, so it is the first thing a human types.
+        """
+        for bad in ("EGFR", "P00533 ", "", "nonsense"):
+            with self.subTest(target_id=bad):
+                r = self.client.get("/api/sample",
+                                    params={"target_id": bad, "n": 10})
+                self.assertEqual(r.status_code, 404, r.text)
+                self.assertEqual(r.json()["error"]["code"], "target_unknown")
+                # Not the pool-rebuild advice: rerunning that job cannot
+                # conjure a protein the dataset does not contain.
+                self.assertNotIn("fix", r.json()["error"])
+
+    def test_no_target_still_draws_from_the_whole_pool(self) -> None:
+        """Omitting the target is a different request, not an unknown one."""
+        r = self.client.get("/api/sample", params={"n": 10})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        # `n` counts the drawn molecules; the controls are added on top, which
+        # is why the row count is larger than `n`.
+        self.assertEqual(body["counts"]["measured"], 0)
+        self.assertEqual(body["counts"]["filler"], 10)
+        self.assertEqual(len(body["molecules"]),
+                         10 + body["counts"]["control"])
+        # "Measured" means "against this target"; without one there is nothing
+        # a measured value could be measured against.
+        self.assertTrue(
+            all(m["measured_affinity"] is None for m in body["molecules"]))
+
     def test_filler_never_has_a_measurement_for_this_target(self) -> None:
         """A filler row says "no measured value"; it must be true.
 
@@ -130,14 +170,33 @@ class SampleEndpoint(unittest.TestCase):
         self.assertEqual(sum(body["folds"].values()),
                          body["counts"]["measured"] + body["counts"]["filler"])
 
-    def test_target_with_nothing_measured_is_not_an_error(self) -> None:
-        """`counts` tells the interface; an exception would tell it nothing."""
+    def test_a_target_that_does_not_exist_is_not_a_target_with_no_data(self) -> None:
+        """Two different answers, and the old behaviour gave the wrong one.
+
+        This test used to send "NOT-A-TARGET" and assert 200 with
+        `counts.measured == 0`, under the name "a target with nothing measured
+        is not an error". That conflates two statements:
+
+        * "this protein exists and has no held-out measurements" -- true of no
+          protein in this build; `src/15_data_audit.py` checks that every one
+          of the 229 has at least one, so the branch is unreachable by any id
+          the interface can offer;
+        * "there is no such protein" -- which is what a made-up id means, and
+          what the endpoint was answering 200 to.
+
+        An interface shown `measured: 0` reports "no measurements for this
+        protein", which is a claim about a protein that does not exist. The
+        old assertion kept that wording honest-looking while the answer was
+        wrong, so it is replaced rather than re-pinned.
+        """
         response = self.client.get("/api/sample",
                                    params={"target_id": "NOT-A-TARGET", "n": 5})
-        self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertEqual(body["counts"]["measured"], 0)
-        self.assertEqual(body["counts"]["filler"], 5)
+        self.assertEqual(response.status_code, 404, response.text)
+        error = response.json()["error"]
+        self.assertEqual(error["code"], "target_unknown")
+        # Still machine-readable, which is what the original test was for: the
+        # interface must be able to act on this without parsing prose.
+        self.assertIn("NOT-A-TARGET", error["message"])
 
     def test_n_outside_the_documented_range_is_refused(self) -> None:
         """Silently clamping would make the response disagree with the request."""

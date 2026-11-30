@@ -79,8 +79,9 @@ function write<T>(store: Storage | null, key: string, data: T): boolean {
 /* ---------------------------------------------------------------- 偏好 */
 
 export interface Prefs {
-  theme: "light" | "dark";
   palette: string;
+  /** 上一次用的配色，给深浅切换按钮当"回去"的落点。 */
+  paletteBack: string;
   /** 看过第一次的引导没有 */
   onboarded: boolean;
   /** 结果页里只看可信的 */
@@ -88,8 +89,8 @@ export interface Prefs {
 }
 
 export const PREFS_DEFAULT: Prefs = {
-  theme: "light",
   palette: "journal",
+  paletteBack: "observatory",
   onboarded: false,
   trustedOnly: false,
 };
@@ -104,18 +105,50 @@ const PALETTES: Record<string, true> = {
   observatory: true,
 };
 
+/**
+ * 哪几套是深色的。
+ *
+ * 深浅由配色决定，没有第二个开关。曾经有过一个 `theme: "light" | "dark"`
+ * 偏好，写成 `<html data-theme>`；它永远不起作用 —— 令牌库里
+ * `[data-palette="…"]` 和 `[data-theme="…"]` 权重相同，而 palettes.css 在
+ * tokens.css 之后加载，所以配色块总是赢。按钮的图标会换，页面纹丝不动。
+ * 与其让两个来源抢同一组变量，不如只留一个。
+ */
+const DARK: Record<string, true> = { darkroom: true, observatory: true };
+
+export const isDarkPalette = (id: string): boolean => Object.hasOwn(DARK, id);
+
+/**
+ * 深浅切换按钮按下去之后的新偏好。
+ *
+ * 记着上一次是从哪儿来的，所以「单色铅字 → 深色 → 浅色」回到单色铅字，而不是
+ * 粗暴地回到默认的冷白期刊。`paletteBack` 如果和要去的那一侧不符（比如用户
+ * 中途在设置里直接挑了另一套），就退回该侧的默认值。
+ */
+export function flipPalette(prefs: Prefs): Pick<Prefs, "palette" | "paletteBack"> {
+  const wantDark = !isDarkPalette(prefs.palette);
+  const back = prefs.paletteBack;
+  const target =
+    Object.hasOwn(PALETTES, back) && isDarkPalette(back) === wantDark
+      ? back
+      : wantDark
+        ? "observatory"
+        : "journal";
+  return { palette: target, paletteBack: prefs.palette };
+}
+
 export function loadPrefs(): Prefs {
   const raw = read<Partial<Prefs>>(local, "prefs", {});
   // 逐字段校验，不是整体 spread：localStorage 是用户可写的，一个被改成
-  // `{theme: "<img onerror=...>"}` 的值会直接进 DOM 属性。
+  // `{palette: "<img onerror=...>"}` 的值会直接进 DOM 属性。
+  //
+  // `Object.hasOwn`，不是 `in`：`in` 会走原型链，所以 `"toString"` 会被
+  // 当成合法配色，然后 data-palette 上就出现一个没有样式块的值。
+  const pick = (v: unknown, fallback: string) =>
+    typeof v === "string" && Object.hasOwn(PALETTES, v) ? v : fallback;
   return {
-    theme: raw.theme === "dark" ? "dark" : "light",
-    // `Object.hasOwn`，不是 `in`：`in` 会走原型链，所以 `"toString"` 会被
-    // 当成合法配色，然后 data-palette 上就出现一个没有样式块的值。
-    palette:
-      typeof raw.palette === "string" && Object.hasOwn(PALETTES, raw.palette)
-        ? raw.palette
-        : PREFS_DEFAULT.palette,
+    palette: pick(raw.palette, PREFS_DEFAULT.palette),
+    paletteBack: pick(raw.paletteBack, PREFS_DEFAULT.paletteBack),
     onboarded: raw.onboarded === true,
     trustedOnly: raw.trustedOnly === true,
   };
