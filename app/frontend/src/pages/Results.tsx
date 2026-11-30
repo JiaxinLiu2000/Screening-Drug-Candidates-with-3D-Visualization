@@ -296,7 +296,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
         <aside>
           <div className="panel" style={{ gridRow: "1 / -1" }}>
             <h2>
-              排名
+              排名 {listed.length}
               <Hint label="说明：排名怎么排的" text="环图告诉你好不好，这一列告诉你是哪一个。不可信的永远排在后面。" />
               <span className="sp">
                 <div className="seg">
