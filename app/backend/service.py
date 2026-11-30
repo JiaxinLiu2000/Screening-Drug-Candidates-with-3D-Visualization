@@ -218,11 +218,15 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
       the negative control: a purely random draw is almost all in-domain and
       would never exercise the "do not trust" state the product is built around.
 
-    The fold is fixed in the pool file and **not** a parameter. Letting a
-    caller pick would allow sampling the random split's test fold, whose
-    molecules are all in the cold-drug model's training set -- the model would
-    be examined on what it memorised, which is the one thing this endpoint
-    exists to prevent.
+    Which folds the pool holds is fixed in the pool file and is **not** a
+    parameter. Letting a caller pick would allow sampling the random split's
+    test fold, whose molecules are all in the cold-drug model's training set --
+    the model would be examined on what it memorised, which is the one thing
+    this endpoint exists to prevent.
+
+    Each drawn molecule carries the fold it came from. Both are held out of the
+    fit, but the valid fold is what chose this configuration, so a batch that
+    reported them as one thing would overstate what the test fold alone shows.
     """
     pool = get_pool()
     molecules = pool["molecules"]
@@ -248,15 +252,15 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
 
     rows = [
         {"smiles": molecules[m["i"]]["smiles"], "origin": "measured",
-         "measured_affinity": m["y"]}
+         "fold": molecules[m["i"]]["fold"], "measured_affinity": m["y"]}
         for m in measured
     ] + [
         {"smiles": molecules[i]["smiles"], "origin": "filler",
-         "measured_affinity": None}
+         "fold": molecules[i]["fold"], "measured_affinity": None}
         for i in filler
     ] + [
         {"smiles": c["smiles"], "origin": "control",
-         "measured_affinity": None, "note": c["why"]}
+         "fold": None, "measured_affinity": None, "note": c["why"]}
         for c in pool["controls"]
     ]
 
@@ -267,8 +271,15 @@ def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
         "n_requested": n,
         "counts": {"measured": len(measured), "filler": len(filler),
                    "control": len(pool["controls"])},
+        # How the drawn molecules split across the two held-out folds, so the
+        # interface can report the mix instead of implying one fold.
+        "folds": {
+            fold: sum(1 for r in rows if r["fold"] == fold)
+            for fold in sorted(pool["folds"])
+        },
         "pool_size": len(molecules),
         "caveat": pool["caveat"],
+        "fold_caveat": pool["fold_caveat"],
         "molecules": rows,
     }
 

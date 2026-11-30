@@ -573,6 +573,13 @@ export interface SampleMolecule {
   origin: "measured" | "filler" | "control";
   /** 这个分子对这个靶点的实测 KIBA 值；filler 与 control 没有。 */
   measured_affinity: number | null;
+  /**
+   * 这个分子来自哪一折（`test` / `valid`），control 段为 null。
+   *
+   * 两折都没进过拟合，但 valid 折是**挑出这个配置**的那一折，所以不能并成
+   * 一句话说。界面照实分开报。
+   */
+  fold: string | null;
   /** 只有 control 段有：为什么它是故意掺进来的。 */
   note: string | null;
 }
@@ -584,9 +591,13 @@ export interface SampleResponse {
   seed: number;
   n_requested: number;
   counts: { measured: number; filler: number; control: number };
+  /** 抽出来的分子在两折之间怎么分；键名由后端给，不在前端写死。 */
+  folds: Record<string, number>;
   pool_size: number;
   /** 后端自己写的保留话术，原样转述。 */
   caveat: string;
+  /** 两折不等价这件事，后端自己的措辞。 */
+  fold_caveat: string;
   molecules: SampleMolecule[];
 }
 
@@ -603,8 +614,14 @@ function checkSample(v: unknown): SampleResponse {
       filler: numOrNull(counts.filler) ?? 0,
       control: numOrNull(counts.control) ?? 0,
     },
+    folds: Object.fromEntries(
+      Object.entries(obj(o.folds ?? {}, "folds"))
+        .map(([k, v]) => [k, numOrNull(v) ?? 0] as const)
+        .filter(([, v]) => v > 0),
+    ),
     pool_size: numOrNull(o.pool_size) ?? 0,
     caveat: str(o.caveat),
+    fold_caveat: str(o.fold_caveat),
     molecules: arr(o.molecules, "molecules").map((m) => {
       const r = obj(m, "molecule");
       // origin 决定界面怎么标这一行，所以不认识的值一律降级成 filler，
@@ -616,6 +633,7 @@ function checkSample(v: unknown): SampleResponse {
         smiles: str(r.smiles),
         origin,
         measured_affinity: origin === "measured" ? numOrNull(r.measured_affinity) : null,
+        fold: typeof r.fold === "string" && r.fold ? r.fold : null,
         note: typeof r.note === "string" && r.note ? r.note : null,
       };
     }),

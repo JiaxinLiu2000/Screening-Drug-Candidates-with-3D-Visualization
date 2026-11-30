@@ -1,5 +1,5 @@
 {
-  "n_pass": 70,
+  "n_pass": 73,
   "n_fail": 0,
   "n_skip": 0,
   "checks": [
@@ -227,9 +227,9 @@
     },
     {
       "section": "Repository",
-      "name": "no raw or processed data is tracked by git",
+      "name": "only the two allowed indices are tracked under data/",
       "status": "PASS",
-      "detail": "tracked data files 0, committed artefacts 308"
+      "detail": "tracked data files 2 (allowed 2), committed artefacts 327; all within the allowlist"
     },
     {
       "section": "Phase 3 / KIBA overlap",
@@ -349,7 +349,7 @@
       "section": "Repository",
       "name": "every source module compiles",
       "status": "PASS",
-      "detail": "64 modules under src/; compileall exit 0"
+      "detail": "78 modules under src/; compileall exit 0"
     },
     {
       "section": "Repository",
@@ -409,19 +409,37 @@
       "section": "FINAL_REPORT.md",
       "name": "headline numbers agree with their artefacts",
       "status": "PASS",
-      "detail": "176 lines; absent headline values none; hand-written placement claim present: False"
+      "detail": "204 lines; absent headline values none; hand-written placement claim present: False"
     },
     {
       "section": "Models",
       "name": "shipped models load, verify and honour their contract",
       "status": "PASS",
-      "detail": "3 models + 229 protein embeddings; problems: none"
+      "detail": "4 models + 229 protein embeddings; problems: none"
     },
     {
       "section": "Models",
       "name": "serving paths reproduce the metrics their models were trained to",
       "status": "PASS",
       "detail": "11720 held-out pairs; affinity_frozen_mlp served 0.8487 vs trained 0.8487; multitask_gin served 0.6834 vs trained 0.6834; largest gap 9.14e-08"
+    },
+    {
+      "section": "Sampling pool",
+      "name": "no pool molecule was fitted on, and the catalogue agrees",
+      "status": "PASS",
+      "detail": "406 molecules (203 test, 203 valid), 0 in the training fold, every fold label matches splits/kiba_cold_drug_seed0.csv, catalogue agrees on 229 targets"
+    },
+    {
+      "section": "External validation",
+      "name": "PDBbind summary matches its per-target rows",
+      "status": "PASS",
+      "detail": "124 targets, mean 0.1572 against in-benchmark 0.5167, recomputed from results/pdbbind_external_per_target.csv"
+    },
+    {
+      "section": "CLAMP",
+      "name": "the reported win is recomputable from the search CSV",
+      "status": "PASS",
+      "detail": "3 fold/algorithm comparisons recomputed from results/tox_algorithm_search.csv; means and win counts agree"
     }
   ]
 }

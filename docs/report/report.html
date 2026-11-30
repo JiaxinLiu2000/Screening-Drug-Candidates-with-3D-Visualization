@@ -631,24 +631,35 @@ cd app/frontend &amp;&amp; npm install &amp;&amp; npm run dev</div>
 measurement quoted above, in order; <code>src/38</code> exports the committed
 models and <code>src/39</code>–<code>src/54</code> are the later additions.
 <code>src/15_data_audit.py</code> recomputes each quantity from the committed
-artefacts (70 checks) and <code>src/08_verify_repro.py --with-rf</code> checks
-they rebuild byte-identically.</p>
+artefacts (73 checks, including the sampling pool, the external validation and
+the CLAMP comparison) and <code>src/08_verify_repro.py --with-rf</code> checks
+they rebuild byte-identically. <code>app/backend/test_api.py</code> is the
+contract test for the one endpoint whose output cannot be checked by reading it
+(<code>python -m unittest discover -s app/backend -t .</code>, 7 tests).</p>
 
 <h3>B. AI prompts used</h3>
 <p class="small">Every prompt given to the assistant is logged verbatim, with its
-date and purpose, in <code>PROMPTS.md</code> in the repository (13 prompts, 986
-lines, including the full text of every design document referenced by a prompt).
-The log is reproduced there rather than here only because of its length; it is
-part of the submission.</p>
-<p class="small">In summary: prompts 1–5 set up the repository and ran Phases 1–3
+date and purpose, in <code>PROMPTS.md</code> in the repository (39 prompts,
+1,462 lines, including the full text of every design document referenced by a
+prompt). The log is reproduced there rather than here only because of its
+length; it is part of the submission. Prompts 14&ndash;39 were recovered from
+the session transcripts after the log fell behind during the interface rebuild;
+the log says so and marks nothing as reconstructed, because every message in it
+is the exact recorded text.</p>
+<p class="small">In summary: prompts 1&ndash;5 set up the repository and ran Phases 1&ndash;3
 (baseline, data-foundation validation, the shared-encoder ablation); prompt 6 ran
 Phase 4 (external comparison, calibration, abstention, retuned baselines); prompt
-7 drafted résumé text; prompts 8–9 packaged the repository for distribution and
+7 drafted résumé text; prompts 8&ndash;9 packaged the repository for distribution and
 moved it to GitHub; prompt 10 surveyed literature and tooling released since
 development stopped and drafted the application's functional design; prompt 11
 addressed the instructor's two comments and built the application; prompt 12
-produced the presentation deck; prompt 13 produced the progress report. The
-assistant was asked for outcomes rather than for code, and the constraints that
+produced the presentation deck; prompt 13 produced the progress report; prompts
+14&ndash;27 specified and built the interface, beginning with the token libraries
+and ending with a security audit of it; prompts 28&ndash;39 asked what remained
+worth doing and chose the costlier option each time, which is what produced the
+three negative results of &sect;4.6, the external validation, and the CLAMP
+comparison. The assistant was asked for outcomes rather than for code, and the
+constraints that
 mattered most were on honesty rather than implementation: pin every dependency,
 commit the split index files, never fabricate or estimate a number, report
 negative results plainly, and never let a failing tool degrade into a heuristic

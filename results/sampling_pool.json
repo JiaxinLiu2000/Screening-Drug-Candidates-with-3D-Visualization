@@ -1,14 +1,19 @@
 {
   "generated_by": "src/51_sampling_pool.py",
-  "split": "kiba_cold_drug_seed0:test",
-  "claim": "Every molecule here is held out of the served model's training fold. Verified at build time: 0 of the 203 appear in the training fold.",
-  "caveat": "A cold-drug fold holds out whole molecules, so the pool is small (203 molecules) and different targets will draw overlapping sets. The interface may say so; it must not claim every batch is a fresh set of molecules.",
-  "n_molecules": 203,
-  "n_pairs": 12126,
+  "split": "kiba_cold_drug_seed0:test+valid",
+  "folds": {
+    "test": 203,
+    "valid": 203
+  },
+  "claim": "Every molecule here is held out of the served model's training fold. Verified at build time: 0 of the 406 appear in the training fold, and src/45_export_affinity_cold.py fits on the train fold alone.",
+  "fold_caveat": "The two folds are not equivalent and the interface says which is which. No label from either entered the fit, but the valid fold is what chose this configuration (src/43_algorithm_search.py screens on valid), so its labels influenced which model exists. Test-fold molecules influenced nothing at all.",
+  "caveat": "A cold-drug fold holds out whole molecules, so the pool is finite (406 molecules) and different targets will draw overlapping sets. The interface may say so; it must not claim every batch is a fresh set of molecules.",
+  "n_molecules": 406,
+  "n_pairs": 23034,
   "n_targets": 229,
-  "median_measured_per_target": 61,
-  "targets_with_50_or_more": 131,
-  "targets_with_20_or_more": 167,
+  "median_measured_per_target": 114,
+  "targets_with_50_or_more": 163,
+  "targets_with_20_or_more": 178,
   "controls": [
     {
       "smiles": "CCO",
@@ -26,5 +31,5 @@
       "why": "not a drug-like molecule at all"
     }
   ],
-  "bytes": 259484
+  "bytes": 502258
 }

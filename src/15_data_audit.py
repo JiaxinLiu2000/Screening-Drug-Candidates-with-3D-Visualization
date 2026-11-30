@@ -693,8 +693,25 @@ def _():
         f"pinned-but-absent {sorted(locked - installed) or 'none'}")
 
 
-@check("Repository", "no raw or processed data is tracked by git")
+#: The only files under `data/` that may be committed, each an index rather
+#: than bulk data and each with its reason recorded in `.gitignore`. Anything
+#: else under `data/` is a dataset about to enter the history.
+COMMITTABLE_DATA = {
+    "data/processed/kiba_target_catalogue.json": 128 * 1024,
+    "data/processed/sampling_pool.json": 1024 * 1024,
+}
+
+
+@check("Repository", "only the two allowed indices are tracked under data/")
 def _():
+    """Bulk data must stay out of the history; two small indices may not.
+
+    This began as "nothing under `data/` is tracked" and failed the moment the
+    target catalogue was committed on purpose -- a check nobody re-ran, so the
+    failure sat unnoticed for two days. The invariant that actually matters is
+    unchanged: a dataset must never enter the history. So the allowlist is
+    explicit and size-capped, and anything outside it still fails.
+    """
     out = subprocess.run(["git", "ls-files", "data"], cwd=paths.ROOT,
                          capture_output=True, text=True)
     tracked = [f for f in out.stdout.splitlines() if f.strip()]
@@ -702,7 +719,19 @@ def _():
         ["git", "ls-files", "splits", "receptors", "results", "figures"],
         cwd=paths.ROOT, capture_output=True, text=True,
     ).stdout.splitlines()
-    return not tracked, f"tracked data files {len(tracked)}, committed artefacts {len(committed)}"
+
+    unexpected = sorted(set(tracked) - set(COMMITTABLE_DATA))
+    oversize = []
+    for name, cap in COMMITTABLE_DATA.items():
+        path = paths.ROOT / name
+        if name in tracked and path.exists() and path.stat().st_size > cap:
+            oversize.append(f"{name} is {path.stat().st_size / 1024:.0f} KB, "
+                            f"over its {cap / 1024:.0f} KB cap")
+    problems = ([f"unexpected: {unexpected}"] if unexpected else []) + oversize
+    return not problems, (
+        f"tracked data files {len(tracked)} (allowed {len(COMMITTABLE_DATA)}), "
+        f"committed artefacts {len(committed)}; "
+        + ("; ".join(problems) if problems else "all within the allowlist"))
 
 
 # --------------------------------------------------------------------------
@@ -1383,6 +1412,163 @@ def _():
         + "; ".join(f"{k} served {a:.4f} vs trained {b:.4f}"
                     for k, (a, b) in served.items())
         + f"; largest gap {worst:.2e}")
+
+
+# --------------------------------------------------------------------------
+# Artefacts added after the report was first written
+# --------------------------------------------------------------------------
+
+@check("Sampling pool", "no pool molecule was fitted on, and the catalogue agrees")
+def _():
+    """The one claim the interface makes about every batch it draws.
+
+    `src/51_sampling_pool.py` asserts this at build time, which is exactly why
+    it is re-checked here: this audit does not trust any script's own
+    assertions. Recomputed from the committed split file and the committed
+    catalogue, not from the pool's own summary.
+    """
+    pool_path = paths.DATA_PROCESSED / "sampling_pool.json"
+    if not pool_path.exists():
+        return None, "sampling_pool.json absent; run src/51_sampling_pool.py"
+    pool = json.loads(pool_path.read_text(encoding="utf-8"))
+
+    split_csv = paths.SPLITS / "kiba_cold_drug_seed0.csv"
+    if not split_csv.exists():
+        return None, f"{rel(split_csv)} absent"
+    if not paths.CLEAN_PARQUET.exists():
+        return None, "KIBA data absent (gitignored); run src/00_fetch_data.py"
+
+    from tox21lib import datasets, dti
+
+    raw = datasets.load_dti("KIBA")
+    clean, _ = datasets.unique_molecules(raw)
+    pairs, _ = dti.build_pairs(raw, clean)
+    subsets = (pd.read_csv(split_csv).sort_values("pair_index")["subset"]
+               .to_numpy())
+    train_keys = set(pairs.loc[subsets == "train", "inchikey"])
+
+    keys = [m["inchikey"] for m in pool["molecules"]]
+    leaked = sorted(set(keys) & train_keys)
+    if leaked:
+        return False, (f"{len(leaked)} pool molecules appear in the training "
+                       f"fold, e.g. {leaked[:3]}")
+
+    # Each molecule's recorded fold, against the split file itself.
+    fold_by_key = {}
+    for key, rows in pairs.assign(subset=subsets).groupby("inchikey"):
+        folds = set(rows["subset"])
+        if len(folds) == 1:
+            fold_by_key[key] = folds.pop()
+    mislabelled = [m["inchikey"] for m in pool["molecules"]
+                   if fold_by_key.get(m["inchikey"]) != m["fold"]]
+    if mislabelled:
+        return False, (f"{len(mislabelled)} molecules carry a fold the split "
+                       f"file disagrees with, e.g. {mislabelled[:3]}")
+
+    # The per-target count the interface displays comes from the catalogue, so
+    # the two files must still agree on the test fold.
+    cat_path = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
+    n_catalogue = 0
+    if cat_path.exists():
+        catalogue = json.loads(cat_path.read_text(encoding="utf-8"))
+        n_catalogue = len(catalogue["targets"])
+        disagree = [
+            r["accession"] for r in catalogue["targets"]
+            if r["measured"] != pool["by_target"].get(
+                r["accession"], {}).get("n_measured_test", 0)
+        ]
+        if disagree:
+            return False, (f"{len(disagree)} targets disagree between the "
+                           f"catalogue and the pool, e.g. {disagree[:3]}")
+
+    mix = ", ".join(f"{v} {k}" for k, v in pool["folds"].items())
+    return True, (
+        f"{len(keys)} molecules ({mix}), 0 in the training fold, every fold "
+        f"label matches {rel(split_csv)}, catalogue agrees on "
+        f"{n_catalogue} targets")
+
+
+@check("External validation", "PDBbind summary matches its per-target rows")
+def _():
+    """The headline 0.1572 against the 124 rows it averages.
+
+    The summary JSON is what the report quotes; the CSV is what it was computed
+    from. A rounding or filtering change in one would otherwise be invisible.
+    """
+    summary_path = paths.RESULTS / "pdbbind_external.json"
+    csv_path = paths.RESULTS / "pdbbind_external_per_target.csv"
+    if not summary_path.exists() or not csv_path.exists():
+        return None, "PDBbind artefacts absent; run src/52_pdbbind_external.py"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    rows = pd.read_csv(csv_path)
+
+    bad = []
+    if len(rows) != summary["per_target_spearman"]["n"]:
+        bad.append(f"{len(rows)} rows vs n={summary['per_target_spearman']['n']}")
+    if (rows["n_ligands"] < summary["min_ligands_per_target"]).any():
+        bad.append("a row is below the stated ligand minimum")
+    for key, got in (("mean", rows["spearman_rho"].mean()),
+                     ("median", rows["spearman_rho"].median()),
+                     ("frac_positive", (rows["spearman_rho"] > 0).mean())):
+        if abs(got - summary["per_target_spearman"][key]) > 5e-5:
+            bad.append(f"{key} {got:.4f} vs {summary['per_target_spearman'][key]}")
+
+    # The in-benchmark reference is the number that gives the external one a
+    # scale, so it must be present rather than quietly missing.
+    if "mean" not in summary.get("reference_in_benchmark", {}):
+        bad.append("no in-benchmark reference; the external mean has no scale")
+    if bad:
+        return False, "; ".join(bad)
+    return True, (
+        f"{len(rows)} targets, mean {summary['per_target_spearman']['mean']} "
+        f"against in-benchmark {summary['reference_in_benchmark']['mean']}, "
+        f"recomputed from {rel(csv_path)}")
+
+
+@check("CLAMP", "the reported win is recomputable from the search CSV")
+def _():
+    """The only positive representation result, recomputed end to end.
+
+    Both halves live in one CSV keyed by `features`, so this re-derives the
+    paired means and win counts rather than reading them back from the
+    comparison's own summary.
+    """
+    comparison_path = paths.RESULTS / "clamp_comparison.json"
+    csv_path = paths.RESULTS / "tox_algorithm_search.csv"
+    if not comparison_path.exists():
+        return None, "clamp_comparison.json absent; run src/54_clamp_compare.py"
+    comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+    table = pd.read_csv(csv_path)
+    if "features" not in table.columns:
+        return False, f"{rel(csv_path)} has no `features` column"
+    table["features"] = table["features"].fillna("ecfp")
+
+    bad = []
+    for label, entry in comparison["comparisons"].items():
+        fold, algorithm = label.split("/", 1)
+        rows = table[(table["scored_on"] == fold)
+                     & (table["split"] == "scaffold")
+                     & (table["algorithm"] == algorithm)]
+        per_seed = (rows.groupby(["features", "seed"])[["pr_auc", "roc_auc"]]
+                    .mean().reset_index())
+        for metric, got in entry.items():
+            if "refused" in got:
+                continue
+            wide = per_seed.pivot(index="seed", columns="features",
+                                  values=metric)
+            for level, stated in got["mean"].items():
+                if abs(wide[level].mean() - stated) > 5e-5:
+                    bad.append(f"{label}/{metric}/{level} "
+                               f"{wide[level].mean():.4f} vs {stated}")
+            pair = got["pairwise"][0]
+            wins = int((wide[pair["a"]] > wide[pair["b"]]).sum())
+            if wins != pair["a_wins"]:
+                bad.append(f"{label}/{metric} wins {wins} vs {pair['a_wins']}")
+    if bad:
+        return False, "; ".join(bad[:4])
+    return True, (
+        f"{len(comparison['comparisons'])} fold/algorithm comparisons "
+        f"recomputed from {rel(csv_path)}; means and win counts agree")
 
 
 # --------------------------------------------------------------------------

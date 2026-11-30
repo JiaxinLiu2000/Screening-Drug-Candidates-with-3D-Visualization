@@ -151,8 +151,10 @@ export function SubmitPage({
     seed: number;
     bySmiles: Record<string, number>;
     counts: { measured: number; filler: number; control: number };
+    folds: Record<string, number>;
     poolSize: number;
     caveat: string;
+    foldCaveat: string;
   } | null>(null);
   const [drawing, setDrawing] = useState(false);
 
@@ -227,8 +229,10 @@ export function SubmitPage({
         seed: batch.seed,
         bySmiles,
         counts: batch.counts,
+        folds: batch.folds,
         poolSize: batch.pool_size,
         caveat: batch.caveat,
+        foldCaveat: batch.fold_caveat,
       });
       toast(
         "ok",
@@ -454,9 +458,20 @@ export function SubmitPage({
                 同一批）。{drawn.counts.measured} 个有实测答案、
                 {drawn.counts.filler} 个没跟这个蛋白配过、
                 {drawn.counts.control} 个是<b>我们故意掺的</b>域外分子。
-                这一折共 {drawn.poolSize} 个分子，<b>模型一个都没见过</b>
+                池子共 {drawn.poolSize} 个分子，<b>模型一个都没拟合过</b>
                 （建池时实测：0 个出现在训练折）。
-                <Hint text={drawn.caveat} />
+                {/* 两折分开报。都没进过拟合，但 valid 折是挑出这个配置的那一折，
+                    合成一句话说，等于把"完全没影响过模型"扩大到了一半分子上。 */}
+                {Object.keys(drawn.folds).length > 0 ? (
+                  <>
+                    {" "}其中{" "}
+                    {Object.entries(drawn.folds)
+                      .map(([fold, n]) => `${n} 个来自 ${fold} 折`)
+                      .join("、")}
+                    。
+                  </>
+                ) : null}
+                <Hint text={`${drawn.caveat}\n\n${drawn.foldCaveat}`} />
               </p>
             ) : null}
             <div className="smiles-box fill">

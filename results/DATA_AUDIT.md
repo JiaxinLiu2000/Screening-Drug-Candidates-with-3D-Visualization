@@ -1,6 +1,6 @@
 # Data audit
 
-**70 passed, 0 failed, 0 skipped** of 70 checks.
+**73 passed, 0 failed, 0 skipped** of 73 checks.
 
 Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and does not trust any script's own assertions: it recomputes each quantity from the committed artefacts and checks that independent sources agree — summary statistics against per-fit rows, pocket geometry against ligand coordinates, split partitions against the molecule tables, document text against the source tables, and the dependency lock against the installed environment.
 
@@ -95,8 +95,8 @@ Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and 
 
 | check | result | measured |
 | --- | --- | --- |
-| no raw or processed data is tracked by git | PASS | tracked data files 0, committed artefacts 308 |
-| every source module compiles | PASS | 64 modules under src/; compileall exit 0 |
+| only the two allowed indices are tracked under data/ | PASS | tracked data files 2 (allowed 2), committed artefacts 327; all within the allowlist |
+| every source module compiles | PASS | 78 modules under src/; compileall exit 0 |
 | ablation checkpoints are newer than the metric table they produced | PASS | 6 checkpoints for configs ['A', 'B', 'C', 'D', 'E', 'F']; missing none; stale none |
 
 ## Phase 3 / KIBA overlap
@@ -200,14 +200,32 @@ Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and 
 
 | check | result | measured |
 | --- | --- | --- |
-| headline numbers agree with their artefacts | PASS | 176 lines; absent headline values none; hand-written placement claim present: False |
+| headline numbers agree with their artefacts | PASS | 204 lines; absent headline values none; hand-written placement claim present: False |
 
 ## Models
 
 | check | result | measured |
 | --- | --- | --- |
-| shipped models load, verify and honour their contract | PASS | 3 models + 229 protein embeddings; problems: none |
+| shipped models load, verify and honour their contract | PASS | 4 models + 229 protein embeddings; problems: none |
 | serving paths reproduce the metrics their models were trained to | PASS | 11720 held-out pairs; affinity_frozen_mlp served 0.8487 vs trained 0.8487; multitask_gin served 0.6834 vs trained 0.6834; largest gap 9.14e-08 |
+
+## Sampling pool
+
+| check | result | measured |
+| --- | --- | --- |
+| no pool molecule was fitted on, and the catalogue agrees | PASS | 406 molecules (203 test, 203 valid), 0 in the training fold, every fold label matches splits/kiba_cold_drug_seed0.csv, catalogue agrees on 229 targets |
+
+## External validation
+
+| check | result | measured |
+| --- | --- | --- |
+| PDBbind summary matches its per-target rows | PASS | 124 targets, mean 0.1572 against in-benchmark 0.5167, recomputed from results/pdbbind_external_per_target.csv |
+
+## CLAMP
+
+| check | result | measured |
+| --- | --- | --- |
+| the reported win is recomputable from the search CSV | PASS | 3 fold/algorithm comparisons recomputed from results/tox_algorithm_search.csv; means and win counts agree |
 
 ## Verdict
 

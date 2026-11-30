@@ -969,9 +969,466 @@ part of its pocket is a different problem and its RMSD must not be pooled.
 
 ---
 
+## Prompt 14 — 2026-11-27
+
+**Verbatim message:**
+
+```text
+前端有开始做还是还没开始
+```
+
+("Has the frontend been started or not")
+
+**Purpose:** ask whether frontend work had begun.
+
+---
+
+## Prompt 15 — 2026-11-27
+
+**Verbatim message:**
+
+```text
+打开前端
+```
+
+("Open the frontend")
+
+**Purpose:** open the frontend.
+
+---
+
+## Prompt 16 — 2026-11-27
+
+**Verbatim message:**
+
+```text
+前端使用react实现，在设计过程中如果遇到任何复杂的功能，或者效果，优先通过github查找是否存在可复用的库，避免重复造轮子。
+
+在做前端之前，首先应该规划好一个固定的颜色库，文本库，文字样式库，组件库，动效库，确保在之后的前端设计和搭建时，只使用库内现成的，或者添加新的/优化原本的库里的后再调用。确保日后在更换配色/语言，或者调整字体组件时可以一键更改。颜色需要预留特殊的警告色，作为不可用于其他用途的特殊颜色。颜色选去需要符合产品风格。
+
+确保前端的布局，排版，符合用户使用习惯，即便不需要过多的文字描述也能让用户理解如何使用前端。同时，应当避免大量的文字提示，可以恰当的使用icon代替，同时在必要的地方可以选择折叠，鼠标悬浮时再展开/浮现对应的文字详情。确保整个页面的信息不要太杂乱，让页面时刻有重点的阅读方向。可以在恰当的地方使用悬浮窗，弹窗，侧栏，顶/底栏，跟随窗口，小卡片等组件来优化用户体验。
+
+需要添加一个固定的报错/提示窗口，可以在前端的中间偏上/右上角/右下角添加，在遇到后端返回的错误时，会弹出相应的报错提示，或者在一些不明显的用户操作后弹出提示，比如保存成功，需要根据内容应用不同的警告色。
+
+整个网页的文字语言描述需要直接了当，不要拖泥带水，干脆，直接的向用户说明问题/内容即可，只需要表达重点，用最少的字涵盖尽可能多的信息。使用尽可能简单易懂的语言进行描述，把用户当成小孩。
+
+
+你想一下这个项目的前端需要怎么设计比较专业，比较合理，如何方便使用。然后化学成分和蛋白质单独如何通过3d展示（你去找一下github的工具）然后不要做成上下滚动的页面，所有的改变都通过转换来丝滑过渡。然后可能需要导航栏之类的，全部的设计你看着来，设计完全不同的几个方案给我看看
+
+如果在前端的设计过程中，需要后端/数据库配合搭建相应的接口或者优化前后端的协作，必须整理好并交给我来决定下一步的安排。
+
+确保在初步的设计前端时使用：https://github.com/pbakaus/impeccable 的把受众、用途、方向、内容，约束写进 PRODUCT.md。做为此次前端整体框架， 对整个网页进行初步的设计，设计好整个前端的use case, 确保贴合项目的使用流程，设计合理的，便于使用的ui/ux 和交互逻辑。需要从使用者的角度出发，确保所有功能都能在尽可能少的操作下实现。以及重要信息可以尽可能快的被看到。
+
+然后使用：https://github.com/leonxlnx/taste-skill , ,https://github.com/nextlevelbuilder/ui-ux-pro-max-skill  	，在当前的设计基础上，根据项目的方向，用途和用户的背景，分别针对排版，组件，风格，颜色，字体，布局，动效等方向，先挑选2-3个页面，设计3-6个不同的浅色配色。以及1-3个不同的深色配色。外加4-6个完全不同的风格，排版，组件，布局设计。等我检查后再拍板使用什么设计方案。然后整体的设计要轻量化，需要有简单的动效，以及各种交互反馈来让整体体验丝滑，有个性的同时符合氛围。
+
+需要添加网页标签页的图标，以及设计http code页面的模板如404
+
+然后把前端的设计方案做成一个可以浏览不同页面并手动切换不同排版和配色的html本地页面，不需要具体功能的实现，只是用于敲定风格设计。
+
+过程中遇到任何问题或者有更好的建议，都需要问我。
+```
+
+**Purpose:** the frontend brief: React, reuse libraries rather than reinvent, and fix the token libraries (colour, text, type, components, motion) **before** building, with reserved warning colours that may never be used for anything else. Also the layout, copy and accessibility constraints the interface was then judged against.
+
+---
+
+## Prompt 17 — 2026-11-27
+
+**Verbatim message:**
+
+```text
+额度回复了，恢复任务和子代理
+```
+
+("Quota is back, resume the task and the subagents")
+
+**Purpose:** resume the paused work and subagents after the usage limit reset.
+
+---
+
+## Prompt 18 — 2026-11-28
+
+**Verbatim message:**
+
+```text
+然后感觉现在的流程一点都不用户有好啊，用户还得手动输入Molecules (one SMILES per line)？ 不能随机生成一大堆吗
+```
+
+("The current flow is not user-friendly at all — the user still has to type Molecules (one SMILES per line)? Can't we just generate a pile at random")
+
+**Purpose:** the judgement that killed the manual SMILES box: pasting SMILES is not a usable entry point. This is the origin of `GET /api/sample` and the 「抽一批」 button (BACKEND_GAPS §G0).
+
+---
+
+## Prompt 19 — 2026-11-28
+
+**Verbatim message:**
+
+```text
+然后目前的项目，如果还有哪里可以尝试新的算法的，都试试，我们要选一个效果最好的
+```
+
+("For the current project, wherever a new algorithm can still be tried, try them all; we want to pick whichever works best")
+
+**Purpose:** try every remaining algorithm choice and keep the best — this produced `src/43_algorithm_search.py` and `src/44_tox_algorithm_search.py`, and ultimately the decision to serve the cold-drug ExtraTrees model.
+
+---
+
+## Prompt 20 — 2026-11-28
+
+**Verbatim message:**
+
+```text
+[Image #1, 1568x200] 目前这个观感最好，你看着在优化一下，尤其是同时展示2d的物质结构以及风格一致的3d的为什么蛋白质和物质能结合/有害的3d细节，确保网页像是连贯丝滑的ppt一样
+```
+
+("This one looks best; refine it, especially showing the 2D structure and a style-consistent 3D of why the protein and molecule bind / are harmful at once, so the page feels like a smooth continuous slide deck")
+
+**Purpose:** pick the best-looking mock-up and refine it, with the 2D structure and a matching-style 3D view of *why* the molecule binds or is toxic shown together, the page reading like a continuous slide deck.
+
+---
+
+## Prompt 21 — 2026-11-28
+
+**Verbatim message:**
+
+```text
+要确保观众看我们的网页，要的是一个干净清爽的过程，而不是我们之前错误的残留
+```
+
+("Make sure what the audience sees is a clean, fresh process, not the residue of our earlier errors")
+
+**Purpose:** the audience must see a clean process, not leftovers of our earlier mistakes.
+
+---
+
+## Prompt 22 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+ok, 然后现在整个项目算是做完了？
+```
+
+("OK, so is the whole project basically done")
+
+**Purpose:** ask whether the project was finished.
+
+---
+
+## Prompt 23 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+你打开之前的网页
+```
+
+("Open the earlier page")
+
+**Purpose:** open the earlier page.
+
+---
+
+## Prompt 24 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+不是，是风格的网页
+```
+
+("No, the style page")
+
+**Purpose:** clarify: the *style* page, not the application.
+
+---
+
+## Prompt 25 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+[Image #1, 1398x200] 在这个基础上，出3-4个更完整的设计
+```
+
+("On this basis, produce 3-4 more complete designs")
+
+**Purpose:** produce 3–4 more complete designs on the chosen basis.
+
+---
+
+## Prompt 26 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+我需要你帮我彻底弄懂你之前替我完成的这个机器学习项目。我只知道项目的大致开头，不清楚你具体做了什么、用了什么数据、为什么这样做。我之后要独立讲解这个项目，并回答老师和同学的提问，所以请你按下面的要求逐条回答。
+
+一、回答规则
+
+1. 只说你真正做过的事情。如果某个细节你不确定、记不清，或者当时是你自己假设的，请直接写明"这一点我不确定"或"这是我当时的假设"，不要补编内容。
+2. 每个说法尽量指出依据，例如对应的文件名、代码位置、数据的网址或论文名称，方便我自己核对。
+3. 用大白话解释。假设我懂基础数学和统计，但不熟悉这个项目的具体领域。
+4. 技术术语保留英文，并在括号里给出中文意思，例如 overfitting（过拟合）。非技术的普通词语一律用中文，不要中英混杂。
+5. 用完整的句子写，主语和宾语要写清楚，不要让我猜"它"指的是什么。
+6. 解释要有逻辑顺序：先说做了什么，再说为什么这样做，最后说这样做带来什么结果。不要跳过理解所必需的中间步骤。
+7. 不要用空泛的形容词和夸张说法，比如"强大的""显著提升""全面优化"。如果要说效果好，请给出具体数字和比较对象。
+8. 不要自己发明缩写、代号或标签。如果代码里有变量名或自定义名称，第一次出现时解释它代表什么。
+9. 在完整的前提下尽量简洁。
+10. 涉及公式时，请用排版好的数学公式展示，并在公式后面用一两句话解释每个符号的含义。
+
+二、问题清单
+
+（一）项目整体
+1. 这个项目要解决的具体问题是什么？用一句话说清楚输入是什么、输出是什么。
+2. 这个问题属于哪一类机器学习任务，例如分类、回归还是聚类？为什么归为这一类？
+3. 整个项目从头到尾分成哪几个步骤？请按顺序列出，每一步用一两句话说明。
+
+（二）数据
+4. 数据从哪里来？请给出数据集名称、来源网站或论文、下载方式和获取日期。
+5. 数据的使用许可是什么？我在课程项目里使用它有没有限制？
+6. 数据有多少条记录、多少个字段？每个重要字段代表什么意思？
+7. 预测目标（标签）是哪一列？它是怎么得到的，可靠程度如何？
+8. 数据里有没有缺失值、重复值、异常值或类别不平衡的情况？你分别是怎么处理的，为什么选择这种处理方法？
+9. 你有没有删除、筛选或合并任何数据？删掉了多少，标准是什么？
+10. 训练集、验证集和测试集是怎么划分的？比例是多少？划分方式是随机划分还是有其他考虑？有没有可能出现 data leakage（数据泄漏）？
+
+（三）特征
+11. 模型最终用了哪些特征？每个特征是原始数据里直接有的，还是你计算出来的？
+12. 如果做了特征转换，例如标准化、编码或降维，具体做了什么，为什么需要这样做？
+13. 有没有做特征筛选？依据是什么？
+
+（四）模型
+14. 你一共尝试了哪些模型？每个模型的基本原理是什么？请用大白话解释。
+15. 最终选定的是哪个模型？为什么选它而不选其他模型？
+16. 有没有设置 baseline（基准模型）作为比较对象？它是什么？
+17. 模型的主要 hyperparameters（超参数）有哪些？最终取值是多少？这些取值是怎么确定的，例如手动设定、网格搜索还是使用默认值？
+
+（五）训练过程
+18. 训练时用的 loss function（损失函数）是什么？它在衡量什么？
+19. 有没有用 cross-validation（交叉验证）？具体怎么做的？
+20. 你用了什么方法防止过拟合？
+21. 训练用了多长时间、什么硬件环境？结果能否稳定复现，有没有固定随机种子？
+
+（六）评估与结果
+22. 用了哪些评估指标？每个指标在衡量什么？为什么这些指标适合这个问题？
+23. 最终模型在测试集上的具体结果是多少？和基准模型及其他模型相比差多少？
+24. 模型在哪些情况下表现好，在哪些情况下表现差？有没有具体例子？
+25. 哪些特征对预测结果影响最大？你是用什么方法判断的？
+26. 项目里的每张图表分别展示了什么？我应该怎么解读它们？
+
+（七）代码与复现
+27. 项目包含哪些文件？每个文件的作用是什么？应该按什么顺序运行？
+28. 运行需要安装哪些库和版本？
+29. 如果我想从零重新跑一遍，完整步骤是什么？
+
+（八）局限与风险
+30. 这个项目有哪些局限？例如数据量、数据代表性、模型假设等方面。
+31. 项目里有哪些地方是你自己做的假设或简化，而我可能并没有要求？
+32. 有哪些结论目前证据还不够充分，我在讲解时应该避免说得太绝对？
+33. 如果还有时间继续改进，最值得做的三件事是什么？
+
+（九）准备答辩
+34. 老师最可能问的十个问题是什么？请给出每个问题的参考回答。
+35. 哪些问题是这个项目最容易被追问、我最需要提前准备的？
+
+三、输出格式
+
+请先按上面的编号逐条回答。全部回答完以后，再写一段不超过五百字的项目总结，让我能用这段话在两分钟内向别人讲清楚这个项目做了什么、怎么做的、结果如何。 根据这些要求，整理成ppt进行详细解答
+```
+
+**Purpose:** the defence-preparation brief: explain the entire project so it can be presented and defended independently, with explicit rules — say only what was actually done, mark anything uncertain or assumed as such, cite a file or paper for every claim, and explain in plain language. This produced `项目讲解与答辩问答.md`.
+
+---
+
+## Prompt 27 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+继续
+```
+
+("Continue")
+
+**Purpose:** continue the interrupted answer.
+
+---
+
+## Prompt 28 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+切换回opus5
+```
+
+("Switch back to opus5")
+
+**Purpose:** switch the model back.
+
+---
+
+## Prompt 29 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+现在可以将暂时完成的内容push到git上面吗
+```
+
+("Can the finished parts be pushed to git now")
+
+**Purpose:** ask whether the finished work could be pushed.
+
+---
+
+## Prompt 30 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+push的是这里吗:https://github.com/JiaxinLiu2000/Screening-Drug-Candidates-with-3D-Visualization
+```
+
+("Is this the one to push to: <repository URL>")
+
+**Purpose:** confirm the remote. This is where the LFS problem surfaced: the 236 MB affinity model had to be removed from history before the first push and is now a release asset fetched by `src/47_fetch_affinity_model.py`.
+
+---
+
+## Prompt 31 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+给我打开网页看看
+```
+
+("Open the page so I can see it")
+
+**Purpose:** open the page.
+
+---
+
+## Prompt 32 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+[Image #1, 1568x200] 这个最好在这个方案和设计风格上，使用之前我提到的skill，按照相同的设计思路对剩余的页面进行设计和功能的添加，确保整体的风格统一，同时完善整个前端所有的功能，交互，最终递交给我一个可交付的最终版本，确保符合生产需求，需要考虑完整的前端安全问题，以及临时网页信息的保存（local storage和cookie）使用security-guidance.skill 排查潜在的网页安全隐患和漏洞。
+
+整个网页的文字语言描述需要直接了当，不要拖泥带水，干脆，直接的向用户说明问题即可，只需要表达重点，用最少的字涵盖尽可能多的信息。使用尽可能简单易懂的语言进行描述，把用户当成小孩。应当避免大量的文字提示，可以恰当的使用icon代替，同时在必要的地方可以选择折叠，鼠标悬浮时再展开/浮现对应的文字详情。确保整个页面的信息不要太杂乱，让页面时刻有重点的阅读方向。可以在恰当的地方使用悬浮窗，弹窗，侧栏，顶/底栏，跟随窗口，小卡片等组件来优化用户体验。
+
+同时需要确保每一个网页的加载速度足够迅速，应用异步加载，在潜在的数据库或者需要时间加载的模块/第三方接口，确保网页功能和接口的鲁棒性，需要添加可视化的进度条和文字提示，不要让用户觉得页面卡死了。同时在面对可能为空的图表，表格和数据的地方，都需要有如果为空的提示，占位符或者进一步的按钮引导。同时如果用户第一次进入网页也需要长时间加载，需要添加一个针对整个网页的加载进度显示。
+```
+
+**Purpose:** the final frontend brief: take the chosen direction and finish every page, interaction and function to a deliverable production standard; audit the security of the whole frontend with the security-guidance skill, including what is kept in localStorage and cookies; and write every string in blunt, minimal language that says the point and nothing else.
+
+---
+
+## Prompt 33 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+额度恢复了，继续任务，恢复子代理
+```
+
+("Quota is back, continue the task, restore the subagents")
+
+**Purpose:** resume after the usage limit reset.
+
+---
+
+## Prompt 34 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+那这个项目目前算是基本做完了？还有啥别的可以做的吗，比如寻找更多的数据，训练更多的模型？
+```
+
+("So is the project basically done now? Is there anything else worth doing, like finding more data or training more models")
+
+**Purpose:** ask what else was worth doing — more data, more models. This produced the three measurements the report had left open.
+
+---
+
+## Prompt 35 — 2026-11-29
+
+**Verbatim message:**
+
+```text
+把这些值得做的按重要度顺序都做了，然后这三个问题，哪个更追求质量和完美用哪个。
+```
+
+("Do all the worthwhile ones in order of importance, and for those three questions, use whichever pursues quality and completeness")
+
+**Purpose:** do everything worth doing in order of importance, and for each of the three open questions take whichever option is better for quality.
+
+---
+
+## Prompt 36 — 2026-11-30
+
+**Verbatim message:**
+
+```text
+用中文回复我刚刚的总结，然后告诉我接下来应该做什么
+```
+
+("Reply to the summary you just gave in Chinese, then tell me what to do next")
+
+**Purpose:** reply in Chinese and say what to do next.
+
+---
+
+## Prompt 37 — 2026-11-30
+
+**Verbatim message:**
+
+```text
+第一梯队和第二梯队都做了，然后未知的分子要做吗
+```
+
+("Both the first and second tier are done — so should the unknown molecules be done")
+
+**Purpose:** both tiers done; asks whether unknown molecules should be attempted. This produced the PDBbind external validation, the CLAMP comparison and the sampling endpoint.
+
+---
+
+## Prompt 38 — 2026-11-30
+
+**Verbatim message:**
+
+```text
+所以现在整个项目算是做完了，还有啥要做的吗
+```
+
+("So is the whole project done now, is there anything left to do")
+
+**Purpose:** ask whether the project is finished and what remains. This found the gap this log was closing.
+
+---
+
+## Prompt 39 — 2026-11-30
+
+**Verbatim message:**
+
+```text
+这三个问题统统选择质量优先的
+```
+
+("For all three of those questions, choose whichever is quality-first")
+
+**Purpose:** choose the quality-first option for all three remaining questions.
+
+---
+
 ## Note on how the assistant was used
 
-Across all thirteen prompts the pattern was the same: the assistant was asked
+Across all thirty-nine prompts the pattern was the same: the assistant was asked
 for an outcome, not for code, and the instructions that mattered most were
 constraints on honesty rather than on implementation — pin every dependency,
 commit the split index files, never fabricate or estimate a number, report
@@ -984,3 +1441,22 @@ lead once the baseline was tuned, the shared-encoder penalty turning out to be a
 training-loop artefact, and the three serving-path defects above were all
 produced by insisting that a number be re-derived from a committed artefact
 instead of quoted from memory.
+
+Prompts 14–39 added a second kind of instruction, about the interface rather
+than the models: fix the token libraries before building anything, reserve
+colours that may never be reused, say the point in the fewest words, and let the
+audience see a clean process rather than the residue of earlier mistakes. Three
+of them (28, 36, 39) were answered by taking the costlier option on purpose —
+"use whichever pursues quality" — which is why the external validation, the
+CLAMP comparison and the two-fold sampling pool exist at all.
+
+**How this log was reconstructed.** Prompts 1–13 were written down as they were
+issued. Prompts 14–39 were recovered afterwards, verbatim, from the session
+transcripts on disk, because the log had fallen two days behind while the
+interface was being rebuilt — the final report asserted the log was complete, so
+the gap made a graded deliverable untrue. Every message below is the exact text
+as recorded; nothing is reconstructed from memory or inferred from the commits.
+The reconciliation was checked rather than assumed: a first extraction returned
+20 messages and missed 6, because messages sent while a task was running are
+stored in a different record shape, and the count was only trusted once both
+shapes were read and the total matched the work in the history.

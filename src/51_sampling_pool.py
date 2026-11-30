@@ -48,7 +48,16 @@ SPLIT_KIND = "cold_drug"
 SPLIT_SEED = 0
 #: The name the interface shows, so the two cannot drift apart.
 SPLIT = f"kiba_{SPLIT_KIND}_seed{SPLIT_SEED}"
-FOLD = "test"
+#: Both folds the served model was **not** fitted on. `src/45_export_affinity_cold.py`
+#: fits on `train` alone (`model.fit(X[train], y[train])`), so a valid-fold
+#: molecule is as unseen by the estimator as a test-fold one.
+#:
+#: They are not equivalent, though, and the difference is recorded per molecule
+#: rather than averaged away: the valid fold is what *chose* this configuration
+#: (`src/43_algorithm_search.py` screens on valid), so its labels influenced
+#: which model exists, even though no label entered the fit. Test-fold molecules
+#: influenced nothing. A batch may draw from both; the interface says which.
+FOLDS = ("test", "valid")
 
 #: Deliberate out-of-domain controls, fixed so a batch is reproducible.
 #: Each is far from the training distribution for a different reason: too small
@@ -65,33 +74,52 @@ def main() -> int:
     paths.ensure_dirs()
     pairs, clean = algosearch.load_pairs()
     subset = algosearch.subsets_for(SPLIT_KIND, SPLIT_SEED, len(pairs))
-    held = pairs.assign(subset=subset).query("subset == @FOLD")
+    held = pairs.assign(subset=subset).query("subset in @FOLDS")
 
     # The claim the interface makes about this pool, checked rather than
     # trusted. If a future split change breaks it, this fails loudly instead of
     # letting the interface keep saying "the model has not seen these".
     train_keys = set(pairs.loc[subset == "train", "inchikey"])
-    test_keys = set(held["inchikey"])
-    leaked = train_keys & test_keys
+    held_keys = set(held["inchikey"])
+    leaked = train_keys & held_keys
     if leaked:
         raise SystemExit(
-            f"{len(leaked)} of the {len(test_keys)} held-out molecules also "
+            f"{len(leaked)} of the {len(held_keys)} held-out molecules also "
             f"appear in the training fold. The pool's central claim is false; "
             f"refusing to write it.")
 
+    # Which fold each molecule came from. A cold-drug split partitions whole
+    # molecules, so this is a property of the molecule and not of the pair --
+    # asserted rather than assumed, because a molecule appearing in two folds
+    # would make the label below a lie about half its pairs.
+    fold_of: dict[str, str] = {}
+    for key, rows in held.groupby("inchikey"):
+        folds = set(rows["subset"])
+        if len(folds) != 1:
+            raise SystemExit(
+                f"{key} appears in folds {sorted(folds)}; a cold-drug split "
+                f"should hold out whole molecules. Refusing to label it.")
+        fold_of[str(key)] = folds.pop()
+
     smiles_by_key = dict(zip(clean["inchikey"], clean["canonical_smiles"]))
-    missing = [k for k in test_keys if k not in smiles_by_key]
+    missing = [k for k in held_keys if k not in smiles_by_key]
     if missing:
         raise SystemExit(f"{len(missing)} held-out molecules have no SMILES")
 
     # Molecules, in a stable order so a seeded draw is reproducible across runs.
-    molecules = [{"inchikey": k, "smiles": smiles_by_key[k]}
-                 for k in sorted(test_keys)]
-    index = {k: i for i, (k) in enumerate(sorted(test_keys))}
+    ordered = sorted(held_keys)
+    molecules = [{"inchikey": k, "smiles": smiles_by_key[k], "fold": fold_of[k]}
+                 for k in ordered]
+    index = {k: i for i, k in enumerate(ordered)}
 
     # Per target: which pool molecules have a measured affinity against it.
     # Stored as indices into `molecules` rather than repeated SMILES, which
     # keeps the file small enough to commit without thinking about it.
+    #
+    # `n_measured_test` is kept alongside the total because the committed target
+    # catalogue (src/46) counts the test fold only; the two are cross-checked
+    # below, and comparing a total against a test-fold count would fail for the
+    # wrong reason.
     by_target: dict[str, dict] = {}
     for target_id, rows in held.groupby("target_id"):
         entries = sorted(
@@ -100,22 +128,33 @@ def main() -> int:
             key=lambda e: e["i"])
         by_target[str(target_id)] = {
             "n_measured": len(entries),
+            "n_measured_test": sum(
+                1 for e in entries if molecules[e["i"]]["fold"] == "test"),
             "measured": entries,
         }
 
     counts = np.array([v["n_measured"] for v in by_target.values()])
+    per_fold = {f: sum(1 for m in molecules if m["fold"] == f) for f in FOLDS}
     report = {
         "generated_by": "src/51_sampling_pool.py",
-        "split": f"{SPLIT}:{FOLD}",
+        "split": f"{SPLIT}:{'+'.join(FOLDS)}",
+        "folds": per_fold,
         "claim": (
             "Every molecule here is held out of the served model's training "
-            "fold. Verified at build time: 0 of the "
-            f"{len(test_keys)} appear in the training fold."),
+            f"fold. Verified at build time: 0 of the {len(held_keys)} appear "
+            "in the training fold, and src/45_export_affinity_cold.py fits on "
+            "the train fold alone."),
+        "fold_caveat": (
+            "The two folds are not equivalent and the interface says which is "
+            "which. No label from either entered the fit, but the valid fold is "
+            "what chose this configuration (src/43_algorithm_search.py screens "
+            "on valid), so its labels influenced which model exists. Test-fold "
+            "molecules influenced nothing at all."),
         "caveat": (
-            "A cold-drug fold holds out whole molecules, so the pool is small "
-            f"({len(test_keys)} molecules) and different targets will draw "
-            "overlapping sets. The interface may say so; it must not claim "
-            "every batch is a fresh set of molecules."),
+            "A cold-drug fold holds out whole molecules, so the pool is "
+            f"finite ({len(molecules)} molecules) and different targets will "
+            "draw overlapping sets. The interface may say so; it must not "
+            "claim every batch is a fresh set of molecules."),
         "n_molecules": len(molecules),
         "n_pairs": int(len(held)),
         "n_targets": len(by_target),
@@ -138,17 +177,20 @@ def main() -> int:
     catalogue_path = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
     if catalogue_path.exists():
         catalogue = json.loads(catalogue_path.read_text(encoding="utf-8"))
-        if catalogue.get("split") != report["split"]:
+        if catalogue.get("split") != f"{SPLIT}:test":
             raise SystemExit(
-                f"catalogue is built on {catalogue.get('split')!r} but this "
-                f"pool is {report['split']!r}; regenerate "
-                "src/46_target_catalogue.py first")
+                f"catalogue is built on {catalogue.get('split')!r}, which is "
+                f"not {SPLIT}:test; regenerate src/46_target_catalogue.py "
+                "first")
+        # Compared against the test-fold count, not the total: the catalogue
+        # counts the test fold only, so comparing it against a two-fold total
+        # would fail on every target for the wrong reason.
         mismatched = [
             (row["accession"], row["measured"],
-             by_target.get(row["accession"], {}).get("n_measured", 0))
+             by_target.get(row["accession"], {}).get("n_measured_test", 0))
             for row in catalogue["targets"]
             if row["measured"] != by_target.get(row["accession"], {}).get(
-                "n_measured", 0)
+                "n_measured_test", 0)
         ]
         if mismatched:
             raise SystemExit(
@@ -169,12 +211,13 @@ def main() -> int:
     (paths.RESULTS / "sampling_pool.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
-    print(f"{SPLIT}:{FOLD} -> {len(molecules)} molecules, {len(held)} pairs, "
-          f"{len(by_target)} targets")
+    print(f"{report['split']} -> {len(molecules)} molecules "
+          f"({', '.join(f'{v} {k}' for k, v in per_fold.items())}), "
+          f"{len(held)} pairs, {len(by_target)} targets")
     print(f"  median {int(np.median(counts))} measured per target; "
           f"{int((counts >= 50).sum())} targets can fill a 50-molecule batch, "
           f"{int((counts >= 20).sum())} can fill 20")
-    print(f"  0 of {len(test_keys)} molecules appear in the training fold")
+    print(f"  0 of {len(held_keys)} molecules appear in the training fold")
     print(f"  wrote {destination.relative_to(paths.ROOT)} "
           f"({destination.stat().st_size / 1024:.0f} KB)")
     return 0
