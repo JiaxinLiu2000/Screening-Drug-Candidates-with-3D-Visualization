@@ -218,7 +218,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
               title={
                 reveal
                   ? "藏起实测值"
-                  : `揭晓这 ${agreement.n} 个分子的实测值（模型训练时没见过它们）`
+                  : `揭晓这 ${agreement.n} 个分子的实测值（模型一个都没拟合过）`
               }
             >
               <Icon name={reveal ? "eye-off" : "eye"} />

@@ -428,7 +428,7 @@ export function SubmitPage({
           <div className="panel grow">
             <h2>
               打什么分
-              <Hint text="不知道从哪儿找分子？按「抽一批」，从模型没见过的那一折里抽 50 个。" />
+              <Hint text="不知道从哪儿找分子？按「抽一批」，从模型没拟合过的两折里抽 50 个。" />
               <span className="sp">
                 <button
                   type="button"
