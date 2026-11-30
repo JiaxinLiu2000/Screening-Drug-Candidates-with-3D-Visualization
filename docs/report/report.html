@@ -96,7 +96,17 @@ not a tooltip. Two further results came from auditing our own earlier work: the
 apparent cost of multi-task sharing (0.0869 macro ROC-AUC) was an artefact of
 update ordering in the training loop rather than task interference, and our
 20-structure docking benchmark was replaced by 513 cross-target complexes with
-physical-validity checking.
+physical-validity checking. Re-running the toxicity pipeline on the original
+Tox21 Challenge release, partitioned by its own folds, lands within 0.0024 of our
+scaffold figure and 0.0689 below our random one &mdash; the benchmark's own
+partitioning behaves like a scaffold split, so the degradation we report is a
+property of the task rather than of our choice of split. The affinity side
+leaves its benchmark for the first time on PDBbind's refined set: per-target rank
+correlation falls from 0.5167 on our own held-out fold to 0.1572, and the share
+of targets ordered in the right direction at all from 98% to 62%. Against that,
+the one positive representation result: the CLAMP embedding beats binary Morgan
+bits on the held-out scaffold test fold by 0.0835 PR-AUC, winning every seed,
+where count-ECFP and a GIN had both made no difference at all.
 </div>
 
 <h2>1. Introduction</h2>
@@ -334,7 +344,90 @@ excluded complexes are therefore if anything slightly easier, so the exclusion
 pushes the reported rate down. The per-target spread that one binding site could
 never have shown: Astex 62.3% against PoseBusters 50.8% on the same protocol.</p>
 
-<h3>4.6 The application</h3>
+<h3>4.6 Five questions left open, and the answers</h3>
+
+<p>Four questions were left open when this report was first written, and a fifth
+was added once those were answered. Three found no effect where we expected one,
+the third of those nearly went the other way, the fourth found an effect we would
+rather not have, and the fifth is the only positive representation result in this
+project.</p>
+
+<p><b>The original Tox21 Challenge data agrees with our scaffold split, not our
+random one.</b> Every toxicity figure above comes from TDC's redistribution.
+Running the identical pipeline &mdash; same standardiser, same Morgan
+fingerprint, same forest, same metrics &mdash; on the challenge release
+(<code>ml-jku/tox21</code>, 8,337 molecules after standardisation) partitioned by
+<i>its own</i> <code>CVfold</code> column gives macro ROC-AUC
+<b>0.7635&nbsp;&plusmn;&nbsp;0.0231</b>: 0.0024 from our scaffold split and
+0.0689 below our random one. The challenge's own partitioning therefore behaves
+like a scaffold split, which makes the scaffold figure the honest summary of this
+task and the random-split figure the flattering one. The affinity side reaches
+the same conclusion through the cold-drug split, from a different dataset and a
+different task. These are cross-validation means, not leaderboard scores: the
+release publishes train and validation only.</p>
+
+<p><b>Holding out both entities costs 0.2024 Pearson r and no model recovers
+it</b> (Table 2, last row). Every other affinity split holds out one entity; the
+question a screening tool is actually asked needs both. Across the four
+configurations run on both splits the drop is 29% relative, and it is uniform
+&mdash; no algorithm and no protein representation claws any of it back.</p>
+
+<p><b>The architecture ranking does not reverse under dual holdout; it
+collapses.</b> The literature reports rankings reversing there, and our own
+modality ablation pointed the same way on cold-target alone. Over five seeds the
+four configurations span 0.0163 Pearson r while the seed-to-seed spread
+<i>within</i> a configuration is 0.0503 &mdash; three times larger &mdash; and no
+paired comparison approaches significance. Seed&nbsp;0 alone <i>did</i> show the
+predicted reversal, with the shipped configuration fifth of seven; four further
+seeds dissolved it. This is the rule stated in &sect;3.1 &mdash; one seed cannot
+separate candidates whose spread is 0.03 &mdash; catching a conclusion that was
+one run from being written into this report. Count-ECFP against binary Morgan
+bits is the same shape of result: mean difference &minus;0.0009, 2/5 matched
+seeds, <i>p</i>&nbsp;=&nbsp;0.46, so the featurisation is not what separates the
+published benchmark from this work either.</p>
+
+<p><b>And the one effect we did find is the one we would rather not have.</b>
+The fourth question was whether any affinity number here survives leaving the
+benchmark. PDBbind's refined set answers it: a different curator, a different
+protocol, and the first physical unit in this project (pKd/pKi, 2.00&ndash;11.92).
+Of 5,311 complexes, 285 fall outside the training standardiser and property
+filter &mdash; metal-containing ligands, peptides, fragments the pipeline
+excludes by construction &mdash; leaving 5,026 scored, of which 5,014 share
+neither a molecule nor a protein sequence with the training fold. Only the
+<i>ordering</i> can be compared, since a KIBA-unit error against a pKd label
+would be meaningless, and only within one target, since pooling across proteins
+measures mainly which protein is easy to bind. Per-target Spearman over the 124
+external targets with at least five ligands averages <b>0.1572</b>, against
+<b>0.5167</b> for the identical statistic on our own held-out KIBA fold. The
+share of targets ordered in the right direction at all falls from 98% to 62%:
+on more than a third of external targets the model ranks the ligands backwards.
+A weak signal survives the change of curator, and little else does. This is
+external validation, not prospective validation &mdash; PDBbind's measurements
+predate the model, so nothing here was predicted before its label existed.</p>
+
+<p><b>And one representation does beat the fingerprint.</b> A fifth question was
+added once the first four were answered, because three of them had all failed in
+the same direction: no representation we tried mattered. CLAMP is the exception a
+25-model benchmark singles out [13], and it is the only positive representation
+result here. Both halves come from one script run twice (<code>--features
+ecfp</code> and <code>--features clamp</code>) so they are comparable by
+construction; the winner
+was chosen on the valid fold and the test fold spent once afterwards. On that
+test fold CLAMP beats binary Morgan bits by <b>+0.0835 PR-AUC</b> (0.3763 &rarr;
+0.4598) and <b>+0.0819 ROC-AUC</b> (0.7512 &rarr; 0.8330), winning <b>5/5
+seeds</b>, with paired <i>t</i> <i>p</i>&nbsp;=&nbsp;0.0015 and 0.0000. The gap
+is two to four times the seed-to-seed spread &mdash; the inverse of every other
+comparison in this report, where it was a fraction of the spread. Wilcoxon
+returns 0.0625 for every row, which is the smallest two-sided value that test can
+return with five pairs; it is attained, not approached. Two caveats the number
+does not survive without: CLAMP is pretrained on ChEMBL bioactivity assays and we
+cannot check from the released checkpoint whether any Tox21 molecule appeared
+there, so this compares a large-corpus pretrained embedding against a
+fingerprint rather than two representations with matched data access; and 768
+dense dimensions against 2,048 sparse bits changes capacity and sparsity
+alongside the pretraining.</p>
+
+<h3>4.7 The application</h3>
 
 <figure>
   <img src="../report-app-table.png"
@@ -381,13 +474,20 @@ preprocessing, so this is not like-for-like.</caption>
 <p>Three of our negative results have since been reproduced independently, which
 changes how they should be read. A 25-model, 25-dataset benchmark under scaffold
 splits finds almost no pretrained molecular embedding significantly better than
-count-ECFP fingerprints, with GIN ranking 20th of 23 [13] — our GIN matching but
-never beating the random forest is the same observation. ToxBench reports a
+count-ECFP fingerprints, with GIN ranking 20th of 23 [13] &mdash; our GIN matching
+but never beating the random forest is the same observation, and we reproduce
+that benchmark's one exception as well: CLAMP, the embedding it singles out, is
+the only representation that beat the fingerprint here too (&sect;4.6). ToxBench
+reports a
 Tox21 scaffold penalty of 0.057–0.079 across four model classes [14], inside our
 interval. And a 718,800-pair study finds architecture rankings reverse under dual
-distribution shift [15], of which our modality ablation is an instance: on the
-cold-target split a drug-only model beats the two-modality model by 0.0927
-Pearson. The headline is therefore not that our models were weak, but that the
+distribution shift [15]. Our cold-target ablation looks like an instance &mdash; a
+drug-only model beats the two-modality model by 0.0927 Pearson &mdash; but when we
+built that split and tested the claim directly (&sect;4.6), the ranking did not
+reverse; it stopped existing. The two results are compatible: a 0.016 gap is
+resolvable at their sample size and is a third of the seed-to-seed noise at ours.
+The honest statement is that we could not reproduce the reversal here, not that it
+is absent. The headline is therefore not that our models were weak, but that the
 weakness is a property of the problem setup that several groups measured
 concurrently.</p>
 
@@ -422,8 +522,12 @@ comes from the crystal ligand of the structure being redocked, so the site is
 given.</li>
 <li><b>Atom attribution is a hint, not an explanation.</b> Masking one atom of a
 three-atom epoxide leaves a near-identical environment.</li>
-<li><b>Affinity has no external validation.</b> Every affinity number comes from
-KIBA or DAVIS; PDBbind is mirrored but not yet used for evaluation.</li>
+<li><b>Affinity generalises out of benchmark only weakly.</b> On PDBbind's
+refined set &mdash; a different curator, a different protocol, a physical unit
+&mdash; per-target rank correlation falls from <b>0.5167</b> on our own held-out
+KIBA fold to <b>0.1572</b>, and the share of targets whose ligands are ordered in
+the right direction at all falls from 98% to 62%. On more than a third of
+external targets the model ranks them <i>backwards</i> (&sect;4.6).</li>
 <li><b>No prospective validation.</b> Nothing was tested on a molecule whose label
 was unknown at prediction time.</li>
 <li><b>Three seeds per multi-task arm</b> resolves the ordering effect only; the
@@ -447,13 +551,17 @@ eleven molecules, so neither would change any answer.</p>
 <h3>5.5 Future work</h3>
 
 <ol>
-<li><b>Rebuild the toxicity results on the original Tox21 challenge data</b>
-(available with official CV folds). This is the only item that would change an
-existing conclusion rather than add one.</li>
-<li><b>A dual-OOD split</b> (cold-drug ∧ cold-target), where the literature finds
-rankings reverse and our own ablation already points the same way.</li>
-<li><b>Count-based fingerprints and the CLAMP embedding</b>, the one
-representation shown to significantly beat ECFP.</li>
+<li><b>CLAMP on the affinity task.</b> The toxicity half is now done
+(&sect;4.6), and it is the only representation change in this project that
+mattered. Carrying it to affinity needs a decision this benchmark does not
+answer: how a 768-dimensional molecule vector should be paired with a
+1,280-dimensional protein vector.</li>
+<li><b>A stronger protein representation, or a different problem.</b> The
+external result in &sect;4.6 bounds what this architecture can do: a frozen
+per-sequence ESM-2 mean, concatenated to a fingerprint, ranks ligands within an
+unseen target barely above chance once the curator changes. Nothing in the
+algorithm search closed that gap, so the next step is a representation of the
+binding site rather than of the whole chain &mdash; not another estimator.</li>
 <li><b>Prospective validation.</b> Until a prediction is made before its label is
 known, every number here describes retrospective behaviour on curated
 benchmarks.</li>
@@ -521,7 +629,7 @@ python -m uvicorn app.backend.main:app --port 8000<br>
 cd app/frontend &amp;&amp; npm install &amp;&amp; npm run dev</div>
 <p class="small">Scripts <code>src/01</code>–<code>src/37</code> produce every
 measurement quoted above, in order; <code>src/38</code> exports the committed
-models and <code>src/39</code>–<code>src/42</code> are the later additions.
+models and <code>src/39</code>–<code>src/54</code> are the later additions.
 <code>src/15_data_audit.py</code> recomputes each quantity from the committed
 artefacts (70 checks) and <code>src/08_verify_repro.py --with-rf</code> checks
 they rebuild byte-identically.</p>

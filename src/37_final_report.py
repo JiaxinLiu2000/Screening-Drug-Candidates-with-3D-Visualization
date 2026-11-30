@@ -392,6 +392,162 @@ def main() -> int:
         f"result about our encoders, not about multi-task learning.")
     add("")
 
+    # Findings 6 and 7 were measured after the report was first written, from
+    # the two items DISCUSSION.md §7 ranked highest. Both are read from their
+    # artefacts rather than typed in, so a re-run of either script moves the
+    # report with it. Written defensively: the report must still generate on a
+    # clone that has not run src/48-50 yet.
+    tox_original = load_optional("tox21_original.json")
+    if tox_original:
+        cv = tox_original["official_cv_folds_0_to_4"]
+        tdc_contrast = tox_original["our_tdc_numbers_for_contrast"]
+        add("### Finding 6 — the challenge's own folds agree with our scaffold "
+            "split, not our random one")
+        add("")
+        add(f"Every toxicity number above comes from TDC's redistribution. Run "
+            f"the identical pipeline — same standardiser, same Morgan "
+            f"fingerprint, same forest, same metrics — on the original Tox21 "
+            f"Challenge release (🤗 `ml-jku/tox21`, "
+            f"{tox_original['n_molecules_original']} molecules) partitioned by "
+            f"**its own `CVfold` column**, and macro ROC-AUC is "
+            f"**{cv['macro_roc_auc']:.4f} ± {cv['roc_auc_std_across_folds']:.4f}**. "
+            f"That is {abs(cv['macro_roc_auc'] - tdc_contrast['scaffold_split_macro_roc_auc']):.4f} "
+            f"from our scaffold split ({tdc_contrast['scaffold_split_macro_roc_auc']:.4f}) and "
+            f"{abs(cv['macro_roc_auc'] - tdc_contrast['random_split_macro_roc_auc']):.4f} below "
+            f"our random one ({tdc_contrast['random_split_macro_roc_auc']:.4f}). The "
+            f"challenge's own partitioning behaves like a scaffold split, so the "
+            f"scaffold figure was the honest summary of this task and the "
+            f"random-split figure flatters it. Finding 6 and the cold-drug "
+            f"result reach that conclusion from different datasets and "
+            f"different tasks. These are cross-validation means, **not** "
+            f"leaderboard scores: the release publishes train and validation "
+            f"only.")
+        add("")
+
+    dual = load_optional("dual_ood_comparison.json")
+    if dual:
+        rank = dual["dual_holdout"]
+        hard = dual["difficulty_vs_cold_drug"]
+        add("### Finding 7 — on the hardest realistic question nothing "
+            "separates, and everything is worse")
+        add("")
+        add(f"Every affinity split above holds out one entity. The question a "
+            f"screening tool is actually asked — a new molecule against a "
+            f"protein with no measured data — needs both held out at once. "
+            f"That split costs **{hard['drop']:.4f} Pearson r** "
+            f"({hard['mean_pearson_r_cold_drug']:.4f} → "
+            f"{hard['mean_pearson_r_cold_both']:.4f}, "
+            f"{100 * hard['relative_drop']:.0f}% relative) across the "
+            f"{len(hard['configurations_compared'])} configurations run on "
+            f"both, and no algorithm or protein representation recovers any of "
+            f"it.")
+        add("")
+        add(f"We expected the architecture *ranking* to reverse there, as the "
+            f"literature reports. It does not: the four configurations span "
+            f"{rank['spread_between_levels']:.4f} Pearson r while the "
+            f"seed-to-seed spread within one is "
+            f"{rank['seed_to_seed_std_mean']:.4f}, three times larger, and no "
+            f"paired comparison approaches significance. **Seed 0 alone did "
+            f"show the reversal**, and four more seeds dissolved it — this "
+            f"project's own rule that one seed cannot separate candidates "
+            f"whose spread is 0.03, catching a conclusion one run from being "
+            f"written down. Count-ECFP against binary bits is the same story: "
+            f"{dual['questions']['count_ecfp_vs_binary_bits']}.")
+        add("")
+    external = load_optional("pdbbind_external.json")
+    if external:
+        overall = external["per_target_spearman"]
+        clean = external["per_target_spearman_disjoint"]
+        add("### Finding 8 — the first affinity number in this project that "
+            "does not come from KIBA or DAVIS")
+        add("")
+        add(f"Every affinity figure above comes from one of two benchmarks "
+            f"that report the same kind of aggregated bioactivity over "
+            f"overlapping kinase panels. PDBbind's refined set supplies a "
+            f"different curator, a different protocol and a physical unit. "
+            f"Of {external['n_complexes_raw']} complexes, "
+            f"{external['n_dropped_by_training_filter']} fall outside the "
+            f"training standardiser and property filter — metal-containing "
+            f"ligands, peptides, fragments the pipeline excludes by "
+            f"construction — leaving {external['n_scored']} scored.")
+        add("")
+        add(f"**Rank correlation only, and only within one target.** The model "
+            f"predicts a KIBA score and the labels are pKd/pKi "
+            f"({external['label_pkd_range'][0]}–"
+            f"{external['label_pkd_range'][1]}); an error in KIBA units "
+            f"against a pKd label would be meaningless, so it is not computed. "
+            f"Pooling ligands across proteins would mostly measure which "
+            f"protein is easy to bind, which is not a question a screening "
+            f"tool is asked. Over the "
+            f"{overall['n']} targets with at least "
+            f"{external['min_ligands_per_target']} ligands, per-target "
+            f"Spearman has mean **{overall['mean']}** and median "
+            f"{overall['median']} — against "
+            f"**{external['reference_in_benchmark']['mean']}** for the "
+            f"identical statistic on the model's own held-out KIBA fold "
+            f"({external['reference_in_benchmark']['n']} targets). The share "
+            f"of targets ordered in the right direction at all falls from "
+            f"{external['reference_in_benchmark']['frac_positive']:.0%} to "
+            f"{overall['frac_positive']:.0%}: on more than a third of external "
+            f"targets the model ranks the ligands backwards. A weak signal "
+            f"survives the change of curator, and little else does.")
+        if clean["n"]:
+            add("")
+            add(f"Restricted to the {clean['n']} targets sharing neither a "
+                f"molecule nor a protein sequence with the training fold, the "
+                f"mean is **{clean['mean']}** (median {clean['median']}, "
+                f"{clean['frac_positive']:.0%} positive). This is a harder "
+                f"test than the dual split of Finding 7: both entities are "
+                f"new *and* the measurement comes from somewhere else.")
+        add("")
+        add("This is external validation, not prospective validation. "
+            "PDBbind's measurements predate the model, so nothing here was "
+            "predicted before its label existed.")
+        add("")
+    clamp = load_optional("clamp_comparison.json")
+    if clamp:
+        test = clamp["comparisons"].get("test/extra_trees")
+        if test and "refused" not in test["pr_auc"]:
+            pr, roc = test["pr_auc"], test["roc_auc"]
+            pr_pair, roc_pair = pr["pairwise"][0], roc["pairwise"][0]
+            add("### Finding 9 — one representation does beat the fingerprint")
+            add("")
+            add(f"Three representation questions here returned nothing: a GIN "
+                f"matching but never beating the forest, count-ECFP "
+                f"indistinguishable from binary bits, and no protein "
+                f"representation recovering the dual-holdout loss. CLAMP is "
+                f"the exception a 25-model benchmark singles out, and it is "
+                f"the only positive representation result in this project. "
+                f"Both halves come from one script run twice "
+                f"(`--features ecfp` and `--features clamp`), so they are "
+                f"comparable by construction; the winner was chosen on the "
+                f"valid fold and the test fold spent once afterwards.")
+            add("")
+            add(f"On that test fold CLAMP beats binary Morgan bits by "
+                f"**{pr_pair['mean_difference']:+.4f} PR-AUC** "
+                f"({pr['mean']['ecfp']:.4f} → {pr['mean']['clamp']:.4f}) and "
+                f"**{roc_pair['mean_difference']:+.4f} ROC-AUC** "
+                f"({roc['mean']['ecfp']:.4f} → {roc['mean']['clamp']:.4f}), "
+                f"winning **{pr_pair['a_wins']}/{pr_pair['n_seeds']} seeds** "
+                f"on both, with paired *t* p = {pr_pair['paired_t_p']} and "
+                f"{roc_pair['paired_t_p']}. The gap is two to four times the "
+                f"seed-to-seed spread ({roc['seed_to_seed_std_mean']:.4f} on "
+                f"ROC-AUC) — the inverse of every other comparison above, "
+                f"where it was a fraction of the spread. Wilcoxon returns "
+                f"{pr_pair['wilcoxon_p']} for every row, which is the smallest "
+                f"two-sided value that test can return with five pairs: "
+                f"attained, not approached.")
+            add("")
+            add("Two caveats the number does not survive without. CLAMP is "
+                "pretrained on ChEMBL bioactivity assays and the released "
+                "checkpoint does not let us check whether any Tox21 molecule "
+                "appeared there, so this compares a large-corpus pretrained "
+                "embedding against a fingerprint, not two representations with "
+                "matched data access. And 768 dense dimensions against 2,048 "
+                "sparse bits changes capacity and sparsity alongside the "
+                "pretraining.")
+            add("")
+
     # ================= 5 calibration + docking =================
     add("## 5. Can the output be used?")
     add("")

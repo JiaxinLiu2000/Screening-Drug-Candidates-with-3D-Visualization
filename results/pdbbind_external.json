@@ -1,0 +1,46 @@
+{
+  "generated_by": "src/52_pdbbind_external.py",
+  "model": "affinity_extra_trees_cold",
+  "what_this_is": "Retrospective external validation, not prospective: PDBbind's measurements predate the model. It supplies a different curator, a different protocol and a physical unit (pKd/pKi), which an in-benchmark split cannot.",
+  "why_rank_only": "The model predicts a KIBA score and the labels are pKd/pKi. These are different quantities on different scales, so an error in KIBA units against a pKd label would be meaningless. Only the ordering survives the change of unit, and only within one target: pooling across proteins measures how easy each protein is to bind, which is not a question a screening tool is asked.",
+  "n_complexes_raw": 5311,
+  "n_dropped_by_training_filter": 285,
+  "drop_reasons": {
+    "too_few_heavy_atoms": 219,
+    "too_many_heavy_atoms": 66
+  },
+  "n_scored": 5026,
+  "n_molecules_shared_with_training": 11,
+  "n_proteins_shared_with_training": 1,
+  "n_complexes_fully_disjoint": 5014,
+  "min_ligands_per_target": 5,
+  "per_target_spearman": {
+    "n": 124,
+    "mean": 0.1572,
+    "median": 0.1824,
+    "sd": 0.4698,
+    "frac_positive": 0.621,
+    "frac_above_0.3": 0.4274
+  },
+  "per_target_spearman_disjoint": {
+    "n": 123,
+    "mean": 0.1634,
+    "median": 0.1846,
+    "sd": 0.4666,
+    "frac_positive": 0.626,
+    "frac_above_0.3": 0.4309
+  },
+  "label_pkd_range": [
+    2.0,
+    11.92
+  ],
+  "reference_in_benchmark": {
+    "note": "the same statistic on the model's own held-out KIBA fold (kiba_cold_drug_seed0:test), so the external number has a scale to be read against",
+    "n": 192,
+    "mean": 0.5167,
+    "median": 0.5422,
+    "sd": 0.1885,
+    "frac_positive": 0.9792,
+    "frac_above_0.3": 0.9062
+  }
+}

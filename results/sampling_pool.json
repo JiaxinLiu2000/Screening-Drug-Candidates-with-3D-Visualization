@@ -1,0 +1,30 @@
+{
+  "generated_by": "src/51_sampling_pool.py",
+  "split": "kiba_cold_drug_seed0:test",
+  "claim": "Every molecule here is held out of the served model's training fold. Verified at build time: 0 of the 203 appear in the training fold.",
+  "caveat": "A cold-drug fold holds out whole molecules, so the pool is small (203 molecules) and different targets will draw overlapping sets. The interface may say so; it must not claim every batch is a fresh set of molecules.",
+  "n_molecules": 203,
+  "n_pairs": 12126,
+  "n_targets": 229,
+  "median_measured_per_target": 61,
+  "targets_with_50_or_more": 131,
+  "targets_with_20_or_more": 167,
+  "controls": [
+    {
+      "smiles": "CCO",
+      "name": "ethanol",
+      "why": "too small to resemble any training molecule"
+    },
+    {
+      "smiles": "CC(C)C[C@H](N)C(=O)N[C@@H](Cc1ccccc1)C(=O)O",
+      "name": "a dipeptide",
+      "why": "a peptide, not a small molecule"
+    },
+    {
+      "smiles": "O",
+      "name": "water",
+      "why": "not a drug-like molecule at all"
+    }
+  ],
+  "bytes": 259484
+}

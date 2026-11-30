@@ -1,0 +1,28 @@
+{
+  "generated_by": "src/53_clamp_embed.py",
+  "interpreter": ".venv-clamp (separate from the project environment)",
+  "model": "CLAMP clamp_clip checkpoint",
+  "checkpoint_url": "https://cloud.ml.jku.at/s/7nxgpAQrTr69Rp2/download/checkpoint.pt",
+  "checkpoint_bytes": 667072057,
+  "readme_probe_reproduced": [
+    0.257999986410141,
+    0.23499999940395355,
+    0.27000001072883606,
+    0.2370000034570694
+  ],
+  "readme_probe_published": [
+    0.258,
+    0.235,
+    0.269,
+    0.236
+  ],
+  "readme_probe_max_drift": 0.001,
+  "embeddings": {
+    "tox21": {
+      "n": 6143,
+      "dim": 768,
+      "bytes": 17598157,
+      "file": "clamp_tox21.npz"
+    }
+  }
+}

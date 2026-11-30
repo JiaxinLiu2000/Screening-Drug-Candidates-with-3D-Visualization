@@ -545,6 +545,193 @@ svg{display:block}
   <div class="pagenum"></div>
 </section>
 
+<!-- 13b 差一步就写错的那个结论 -->
+<section class="slide">
+  <div class="kicker">差一步就写错</div>
+  <h2>我们预期排名会反转。一个种子说会，五个种子说不会。</h2>
+  <div class="body">
+    <div class="row">
+      <div class="col" style="flex:0 0 470px">
+        <svg viewBox="0 0 460 262" width="100%" height="262" aria-label="四个配置在双重留出划分上的结果">
+          <text x="8" y="18" font-size="15" fill="#67707d">同一个划分下，四个配置的 Pearson r</text>
+          <text x="8" y="46" font-size="15" font-weight="700" fill="#b4231c">只看种子 0</text>
+          <text x="118" y="46" font-size="15" fill="#b4231c">hist_gbm 第一，上线配置掉到第五</text>
+          <rect x="8" y="56" width="444" height="2" fill="#b4231c" fill-opacity=".35"/>
+          <text x="8" y="86" font-size="15" font-weight="700" fill="#047857">五个种子</text>
+          <text x="118" y="86" font-size="15" fill="#047857">四个配置挤在 0.0163 之内</text>
+          <rect x="8" y="104" width="300" height="20" rx="2" fill="#047857" fill-opacity=".22"/>
+          <text x="14" y="119" font-size="14" fill="#1b2430">esm2+hist_gbm</text>
+          <text x="314" y="119" font-size="14" font-weight="700" fill="#1b2430">0.4980</text>
+          <rect x="8" y="128" width="297" height="20" rx="2" fill="#047857" fill-opacity=".22"/>
+          <text x="14" y="143" font-size="14" fill="#1b2430">aac_dpc+extra_trees</text>
+          <text x="314" y="143" font-size="14" font-weight="700" fill="#1b2430">0.4965</text>
+          <rect x="8" y="152" width="288" height="20" rx="2" fill="#047857" fill-opacity=".22"/>
+          <text x="14" y="167" font-size="14" fill="#1b2430">aac_dpc+hist_gbm</text>
+          <text x="314" y="167" font-size="14" font-weight="700" fill="#1b2430">0.4845</text>
+          <rect x="8" y="176" width="284" height="20" rx="2" fill="#1b4ea0" fill-opacity=".30"/>
+          <text x="14" y="191" font-size="14" font-weight="700" fill="#1b2430">esm2+extra_trees（上线）</text>
+          <text x="314" y="191" font-size="14" font-weight="700" fill="#1b2430">0.4817</text>
+          <line x1="378" y1="104" x2="378" y2="196" stroke="#b4231c" stroke-width="2"/>
+          <text x="386" y="140" font-size="13" fill="#b4231c">配置间</text>
+          <text x="386" y="156" font-size="13" font-weight="700" fill="#b4231c">0.0163</text>
+          <text x="8" y="222" font-size="14" fill="#67707d">种子间波动 0.0503，是配置间差距的 3 倍</text>
+          <text x="8" y="242" font-size="14" fill="#67707d">没有任何一对比较接近显著，最好的 p = 0.236</text>
+        </svg>
+      </div>
+      <div class="col">
+        <h3>我们本来要写什么</h3>
+        <p class="small">文献报告：分子和蛋白同时留出时，架构排名会<b>反转</b>。我们自己的模态消融在
+        单独留出蛋白时也指向同一个方向。<b>种子 0 跑出来，正是那个反转。</b></p>
+        <h3 style="margin-top:14px">为什么没写进报告</h3>
+        <p class="small">项目自己定的规矩：<b>一个种子分不开跨度 0.03 的候选</b>。再跑四个种子，
+        反转散掉了。<b class="err">排名不是反转，是塌掉了</b>——四个配置之间的差距，只有它们各自
+        种子间波动的三分之一。</p>
+        <div class="note" style="font-size:17px">均值最高的那个配置，一对一<b>只赢 2/5</b>；
+        排第二的赢 4/5。<b>均值能把两个配置排成和配对比较相反的顺序。</b></div>
+      </div>
+    </div>
+    <div class="note warnbox" style="font-size:17px;margin-top:4px">
+      <b>这个划分真正立得住的发现：</b>连蛋白一起留出来，要掉 <b>0.2024</b> Pearson r
+      （0.6926 → 0.4902，相对 29%），<b>换算法、换蛋白表示都补不回来</b>。
+      这才是一个筛选工具真正会被问到的问题：一个新分子，配一个没有实测数据的蛋白。
+    </div>
+    <div class="slide-foot">同期还测了计数型指纹：均差 −0.0009，2/5 种子，p=0.46，和二值指纹无法区分。
+      三个预期中的效应，三个都没出现——<b>而其中一个差一步就被写进报告了</b>。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
+<!-- 13c 第一次离开自家基准 -->
+<section class="slide">
+  <div class="kicker">第一次离开自家基准</div>
+  <h2>换一个策展方,模型只剩一点很弱的信号</h2>
+  <div class="body">
+    <div class="row">
+      <div class="col" style="flex:0 0 470px">
+        <svg viewBox="0 0 460 268" width="100%" height="268" aria-label="自家留出折与 PDBbind 外部集的每蛋白秩相关对比">
+          <text x="8" y="18" font-size="15" fill="#67707d">每个蛋白<tspan font-weight="700" fill="#1b2430">内部</tspan>给配体排序的能力（Spearman ρ）</text>
+
+          <text x="8" y="48" font-size="15" fill="#047857" font-weight="700">自家留出的 KIBA 折</text>
+          <rect x="8" y="58" width="258" height="26" rx="3" fill="#047857" fill-opacity=".75"/>
+          <text x="18" y="76" font-size="18" font-weight="700" fill="#fff">0.5167</text>
+          <text x="276" y="76" font-size="14" fill="#67707d">192 个蛋白 · 顺序排对 <tspan font-weight="700" fill="#047857">98%</tspan></text>
+
+          <text x="8" y="112" font-size="15" fill="#b4231c" font-weight="700">PDBbind refined(外部)</text>
+          <rect x="8" y="122" width="79" height="26" rx="3" fill="#b4231c" fill-opacity=".75"/>
+          <text x="18" y="140" font-size="18" font-weight="700" fill="#fff">0.1572</text>
+          <text x="276" y="140" font-size="14" fill="#67707d">124 个蛋白 · 顺序排对 <tspan font-weight="700" fill="#b4231c">62%</tspan></text>
+
+          <text x="8" y="176" font-size="15" fill="#67707d">其中完全不重叠的那一批</text>
+          <rect x="8" y="186" width="82" height="20" rx="3" fill="#67707d" fill-opacity=".45"/>
+          <text x="98" y="201" font-size="14" fill="#67707d">0.1634 &#8212; <tspan font-weight="700" fill="#1b2430">数字没有变化</tspan></text>
+
+          <text x="8" y="232" font-size="14" fill="#1b2430">条形长度按 ρ 等比例绘制(满格 = 1.0)</text>
+          <text x="8" y="252" font-size="14" font-weight="700" fill="#b4231c">超过三分之一的外部蛋白,配体强弱被排反了</text>
+        </svg>
+      </div>
+      <div class="col">
+        <h3>为什么非做不可</h3>
+        <p class="small">在这之前,<b>所有</b>结合强度的数字都来自 KIBA 或 DAVIS ——
+        同一类聚合生物活性、重叠的激酶盘。PDBbind refined 是<b>另一个策展方、另一套实验协议</b>,
+        而且是本项目<b>第一份有物理单位的结合数据</b>(pKd/pKi,2.00–11.92)。</p>
+        <h3 style="margin-top:14px">只能比顺序,而且只能在同一个蛋白内部比</h3>
+        <p class="small">模型预测的是 <b>KIBA score</b>,标签是 <b>pKd/pKi</b> ——
+        两个不同的量、两套不同的标度。拿 KIBA 单位的误差去对 pKd 的标签,<b class="err">这个数没有意义</b>,
+        所以<b>根本没算</b>。把所有蛋白混在一起算一个相关系数,量到的主要是
+        "哪个蛋白本身容易结合",那不是筛选工具会被问的问题。</p>
+        <div class="note" style="font-size:17px">把完全不重叠的那一批单拎出来,数字<b>没有变化</b>。
+        所以这不是数据污染把自家成绩抬高了,是<b>基准本身比真实世界容易</b>。</div>
+      </div>
+    </div>
+    <div class="note warnbox" style="font-size:17px;margin-top:4px">
+      <b>这是外部验证,不是前瞻验证。</b>PDBbind 的测量早于我们的模型,
+      所以<b>没有任何一条预测是在标签存在之前做出的</b>。真正的前瞻验证需要实验室,本项目没有,<b>也不假装有</b>。
+    </div>
+    <div class="slide-foot">分母照例交代:5,311 个复合物中,<b>285 个被训练用的标准化器和性质过滤器挡掉</b>
+      (219 个太小、66 个太大),剩 5,026 个打分;其中仅 11 个与训练折共享分子、1 个共享蛋白序列,
+      <b>5,014 个完全不重叠</b>。不过滤就去打分,量到的是"模型怎么处理它根本不该接受的输入",
+      却会被当成外部准确率报出来。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
+<!-- 13d 唯一一个正面的表示结果 -->
+<section class="slide">
+  <div class="kicker">唯一一个正面结果</div>
+  <h2>四个表示问题，三个没效果。第四个有。</h2>
+  <div class="body">
+    <div class="row">
+      <div class="col" style="flex:0 0 480px">
+        <svg viewBox="0 0 470 272" width="100%" height="272" aria-label="CLAMP 与 Morgan 指纹在骨架划分上的对比">
+          <text x="8" y="18" font-size="15" fill="#67707d">Tox21 骨架划分，valid 折，五个种子配对</text>
+
+          <text x="8" y="46" font-size="14" fill="#67707d">PR-AUC</text>
+          <text x="100" y="46" font-size="13" fill="#67707d">Morgan 位串</text>
+          <text x="200" y="46" font-size="13" fill="#1b4ea0" font-weight="700">CLAMP</text>
+          <text x="306" y="46" font-size="13" fill="#67707d">CLAMP 赢</text>
+
+          <text x="8" y="72" font-size="13" fill="#1b2430">extra_trees</text>
+          <rect x="100" y="58" width="84" height="18" rx="2" fill="#67707d" fill-opacity=".35"/>
+          <text x="106" y="72" font-size="13" fill="#1b2430">0.3959</text>
+          <rect x="200" y="58" width="105" height="18" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="206" y="72" font-size="13" font-weight="700" fill="#1b2430">0.4525</text>
+          <text x="310" y="72" font-size="14" font-weight="700" fill="#047857">5/5</text>
+          <text x="352" y="72" font-size="13" fill="#67707d">+0.0565</text>
+
+          <text x="8" y="98" font-size="13" fill="#1b2430">random_forest</text>
+          <rect x="100" y="84" width="84" height="18" rx="2" fill="#67707d" fill-opacity=".35"/>
+          <text x="106" y="98" font-size="13" fill="#1b2430">0.3968</text>
+          <rect x="200" y="84" width="101" height="18" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="206" y="98" font-size="13" font-weight="700" fill="#1b2430">0.4358</text>
+          <text x="310" y="98" font-size="14" font-weight="700" fill="#047857">5/5</text>
+          <text x="352" y="98" font-size="13" fill="#67707d">+0.0390</text>
+
+          <text x="8" y="130" font-size="14" fill="#67707d">ROC-AUC</text>
+          <text x="8" y="156" font-size="13" fill="#1b2430">extra_trees</text>
+          <rect x="100" y="142" width="84" height="18" rx="2" fill="#67707d" fill-opacity=".35"/>
+          <text x="106" y="156" font-size="13" fill="#1b2430">0.7599</text>
+          <rect x="200" y="142" width="100" height="18" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="206" y="156" font-size="13" font-weight="700" fill="#1b2430">0.8223</text>
+          <text x="310" y="156" font-size="14" font-weight="700" fill="#047857">5/5</text>
+          <text x="352" y="156" font-size="13" fill="#67707d">+0.0623</text>
+
+          <text x="8" y="182" font-size="13" fill="#1b2430">random_forest</text>
+          <rect x="100" y="168" width="84" height="18" rx="2" fill="#67707d" fill-opacity=".35"/>
+          <text x="106" y="182" font-size="13" fill="#1b2430">0.7655</text>
+          <rect x="200" y="168" width="99" height="18" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="206" y="182" font-size="13" font-weight="700" fill="#1b2430">0.8209</text>
+          <text x="310" y="182" font-size="14" font-weight="700" fill="#047857">5/5</text>
+          <text x="352" y="182" font-size="13" fill="#67707d">+0.0554</text>
+
+          <line x1="8" y1="200" x2="462" y2="200" stroke="#67707d" stroke-opacity=".3"/>
+          <text x="8" y="222" font-size="14" fill="#1b2430">差距 <tspan font-weight="700">0.039–0.062</tspan>，种子间波动只有 <tspan font-weight="700">0.011–0.024</tspan></text>
+          <text x="8" y="242" font-size="14" font-weight="700" fill="#047857">是噪声的 2–4 倍 — 本项目其余每个比较都正好相反</text>
+          <text x="8" y="264" font-size="13" fill="#67707d">条形长度按数值等比例绘制（起点 0.30 / 0.70）</text>
+        </svg>
+      </div>
+      <div class="col">
+        <h3>为什么专门测它</h3>
+        <p class="small">那篇 25 模型 × 25 数据集的基准里，<b>几乎没有一个预训练分子表示显著强过
+        count-ECFP</b> —— 只有一个例外，就是 <b>CLAMP</b>。我们自己三个表示结论全是"没差别"，
+        所以这是最后一个、也是唯一一个<b>有已发表效应撑着</b>的候选。</p>
+        <h3 style="margin-top:14px">显著性必须讲准</h3>
+        <p class="small">配对 t 检验 p = 0.0027 / 0.0001 / 0.0051 / 0.0000；
+        <b>Wilcoxon 四行全是 p = 0.0625</b>。这<b class="err">不是</b>"不显著"——
+        0.0625 就是<b>五对样本下符号秩检验能给出的最小双侧 p</b>，而且取到了，
+        这正是"5/5、一次都没翻车"在这个检验下的样子。
+        <b>只报 Wilcoxon 会低估，只报 t 会依赖五个点撑不起的正态假设。两个都报。</b></p>
+        <div class="note" style="font-size:17px">CLAMP 在 <b>ChEMBL 生物活性实验</b>上预训练。
+        Tox21 的分子有没有进过它的预训练，<b>从发布的权重里查不出来</b>。
+        所以这是「大语料预训练的冻结嵌入」对「指纹」，<b>不是两个数据访问量相同的表示在比</b>。</div>
+      </div>
+    </div>
+    <div class="slide-foot">实现上的一条:CLAMP 的依赖和本项目冲突,所以它跑在<b>另一个解释器</b>里,只写出一个 .npz;
+      拟合仍由本项目的脚本完成,两个环境从不共享同一个进程。载入的权重会先和 CLAMP 自己 README 里的概率对一遍
+      (实测最大偏差 0.001)再写出嵌入——<b>权重被截断时,嵌入的形状仍然是对的</b>,下游每个数都会静悄悄地失去意义。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
 <!-- 13 边界 -->
 <section class="slide">
   <div class="kicker">诚实的边界</div>
