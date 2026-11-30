@@ -1564,8 +1564,8 @@ def _():
     pool would turn a legitimate click into a 404. They agree today; this check
     is what notices when they stop.
     """
-    pool_path = paths.PROCESSED / "sampling_pool.json"
-    cat_path = paths.PROCESSED / "kiba_target_catalogue.json"
+    pool_path = paths.DATA_PROCESSED / "sampling_pool.json"
+    cat_path = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
     for path in (pool_path, cat_path):
         if not path.exists():
             return None, f"{rel(path)} absent"

@@ -1,6 +1,6 @@
 # Data audit
 
-**73 passed, 0 failed, 0 skipped** of 73 checks.
+**75 passed, 0 failed, 0 skipped** of 75 checks.
 
 Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and does not trust any script's own assertions: it recomputes each quantity from the committed artefacts and checks that independent sources agree — summary statistics against per-fit rows, pocket geometry against ligand coordinates, split partitions against the molecule tables, document text against the source tables, and the dependency lock against the installed environment.
 
@@ -95,8 +95,8 @@ Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and 
 
 | check | result | measured |
 | --- | --- | --- |
-| only the two allowed indices are tracked under data/ | PASS | tracked data files 2 (allowed 2), committed artefacts 327; all within the allowlist |
-| every source module compiles | PASS | 78 modules under src/; compileall exit 0 |
+| only the two allowed indices are tracked under data/ | PASS | tracked data files 2 (allowed 2), committed artefacts 328; all within the allowlist |
+| every source module compiles | PASS | 79 modules under src/; compileall exit 0 |
 | ablation checkpoints are newer than the metric table they produced | PASS | 6 checkpoints for configs ['A', 'B', 'C', 'D', 'E', 'F']; missing none; stale none |
 
 ## Phase 3 / KIBA overlap
@@ -214,6 +214,18 @@ Produced by `src/15_data_audit.py`. This audit does not re-run the pipeline and 
 | check | result | measured |
 | --- | --- | --- |
 | no pool molecule was fitted on, and the catalogue agrees | PASS | 406 molecules (203 test, 203 valid), 0 in the training fold, every fold label matches splits/kiba_cold_drug_seed0.csv, catalogue agrees on 229 targets |
+
+## KIBA scale
+
+| check | result | measured |
+| --- | --- | --- |
+| the band quoted to the user matches the measured fold | PASS | test fold n=12126: median 11.5000, IQR 11.2000-11.9000, 73.6% within +-0.6; both hand-written copies agree |
+
+## Target sets
+
+| check | result | measured |
+| --- | --- | --- |
+| the draw pool and the model cover the same proteins | PASS | 229 proteins, catalogue and pool identical, every one with at least one measured molecule |
 
 ## External validation
 

@@ -192,6 +192,42 @@ export function useBoot(): Boot {
     };
   }, [attempt]);
 
+  /**
+   * 启动之后继续量健康状态。
+   *
+   * 引导只跑一次，所以页脚那个"服务在跑"曾经是一句开机时为真、之后再也没
+   * 核对过的话：实测把网络断掉，打分请求立刻弹出"连不上"，页脚却还亮着绿
+   * 点说服务在跑。这个项目对别处的要求是"没量过就别说"，指示灯不能例外。
+   *
+   * 二十秒一次。`/api/health` 不再触发装载，实测 30 毫秒，所以这是笔小钱；
+   * 而且是真的重新量，服务恢复时指示灯自己会变回来 —— 只在失败时打个标记
+   * 做不到这一点。标签页不在前台时不量：那种时候没人看。
+   */
+  useEffect(() => {
+    if (!ready) return;
+    let stopped = false;
+    const beat = async () => {
+      if (document.hidden) return;
+      try {
+        const health = await getHealth();
+        if (!stopped) setData((d) => ({ ...d, health }));
+      } catch {
+        // 量不到就是连不上，如实写进去，而不是留着上一次的好消息。
+        if (!stopped) {
+          setData((d) => ({
+            ...d,
+            health: { ok: false, state: "unreachable", error: null },
+          }));
+        }
+      }
+    };
+    const timer = setInterval(() => void beat(), 20_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [ready]);
+
   const retry = useCallback(() => {
     abort.current?.abort();
     setElapsed(0);

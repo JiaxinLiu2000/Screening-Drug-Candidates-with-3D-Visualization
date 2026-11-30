@@ -1,5 +1,5 @@
 {
-  "n_pass": 73,
+  "n_pass": 75,
   "n_fail": 0,
   "n_skip": 0,
   "checks": [
@@ -229,7 +229,7 @@
       "section": "Repository",
       "name": "only the two allowed indices are tracked under data/",
       "status": "PASS",
-      "detail": "tracked data files 2 (allowed 2), committed artefacts 327; all within the allowlist"
+      "detail": "tracked data files 2 (allowed 2), committed artefacts 328; all within the allowlist"
     },
     {
       "section": "Phase 3 / KIBA overlap",
@@ -349,7 +349,7 @@
       "section": "Repository",
       "name": "every source module compiles",
       "status": "PASS",
-      "detail": "78 modules under src/; compileall exit 0"
+      "detail": "79 modules under src/; compileall exit 0"
     },
     {
       "section": "Repository",
@@ -428,6 +428,18 @@
       "name": "no pool molecule was fitted on, and the catalogue agrees",
       "status": "PASS",
       "detail": "406 molecules (203 test, 203 valid), 0 in the training fold, every fold label matches splits/kiba_cold_drug_seed0.csv, catalogue agrees on 229 targets"
+    },
+    {
+      "section": "KIBA scale",
+      "name": "the band quoted to the user matches the measured fold",
+      "status": "PASS",
+      "detail": "test fold n=12126: median 11.5000, IQR 11.2000-11.9000, 73.6% within +-0.6; both hand-written copies agree"
+    },
+    {
+      "section": "Target sets",
+      "name": "the draw pool and the model cover the same proteins",
+      "status": "PASS",
+      "detail": "229 proteins, catalogue and pool identical, every one with at least one measured molecule"
     },
     {
       "section": "External validation",

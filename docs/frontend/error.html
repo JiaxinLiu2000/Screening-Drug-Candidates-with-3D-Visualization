@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh" data-theme="light" data-palette="journal">
+<html lang="zh" data-palette="journal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -151,13 +151,26 @@ body[data-has-fix="1"] .err-fix { display: block; }
     document.body.setAttribute("data-has-fix", "1");
   }
 
-  // Keep whichever palette and theme the reader had chosen, so an error
-  // does not also look like a different product.
+  // 沿用读者选过的配色，免得出错页看起来像换了个产品。
+  //
+  // 读的是 `orbit.prefs`，因为那才是应用写的键：原来这里读的是裸键
+  // `palette` 和 `theme`，而应用从来没有写过它们 —— 这段恢复逻辑自始至终
+  // 没生效过一次。`theme` 整个去掉了：明暗由配色决定，`data-theme` 会被
+  // palettes.css 盖掉。
+  //
+  // 白名单和 app/frontend/public/boot-palette.js 一致：localStorage 是用户
+  // 可写的，任意字符串不能直接进 data 属性。
   try {
-    var saved = localStorage.getItem("palette");
-    if (saved) document.documentElement.setAttribute("data-palette", saved);
-    var theme = localStorage.getItem("theme");
-    if (theme) document.documentElement.setAttribute("data-theme", theme);
+    var ALLOWED = {
+      vellum: 1, journal: 1, blueprint: 1,
+      letterpress: 1, darkroom: 1, observatory: 1
+    };
+    var raw = localStorage.getItem("orbit.prefs");
+    var saved = raw ? JSON.parse(raw) : null;
+    var palette = saved && saved.d && saved.d.palette;
+    if (typeof palette === "string" && Object.hasOwn(ALLOWED, palette)) {
+      document.documentElement.setAttribute("data-palette", palette);
+    }
   } catch (e) { /* private mode: the defaults above are fine */ }
 })();
 </script>

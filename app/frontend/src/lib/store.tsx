@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ScreenResult } from "./api";
+import { trustOf } from "./trust";
 import {
   clearAll,
   clearHistory,
@@ -95,6 +96,35 @@ export const DRAFT_EMPTY: Draft = {
   threshold: 0.4,
   drawn: null,
 };
+
+/**
+ * 打完分之后默认选中哪一个。
+ *
+ * 以前取的是"第一个打分成功的行"，也就是输入顺序的第一个。实测那一行常常
+ * 正好是被判为**不可信**的：结果页刚说完"53 个里只有 3 个两个数都能信"，
+ * 右下角那个「看 #1 的结构」就把人领到一个它自己说不要信的分子上。
+ *
+ * 现在用结果页名单的同一套顺序：不可信的沉底，其余按结合分数从高到低。
+ * 选中的于是就是这一页真正在推荐的那一个。排序必须和名单一致，否则"默认
+ * 选中的"和"排在第一的"会是两个分子，而页面没有任何地方解释这个差别。
+ */
+function defaultFocus(rows: ScreenResult["rows"]): number | null {
+  const usable = rows.filter((r) => r.error === null);
+  if (usable.length === 0) return null;
+  const rank = (r: (typeof usable)[number]) => {
+    const t = trustOf(r);
+    return t.failed || !t.both ? 1 : 0;
+  };
+  let best = usable[0];
+  for (const row of usable.slice(1)) {
+    const better =
+      rank(row) - rank(best) ||
+      -((row.affinity_kiba_score ?? -Infinity) -
+        (best.affinity_kiba_score ?? -Infinity));
+    if (better < 0) best = row;
+  }
+  return best.input_index;
+}
 
 interface Store {
   prefs: Prefs;
@@ -192,9 +222,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setBatch = useCallback((next: Batch) => {
     setBatchState(next);
-    // 第一行就是默认焦点：进单体页总得有东西可看。
-    const first = next.result.rows.find((r) => r.error === null);
-    setFocus(first ? first.input_index : null);
+    // 默认焦点 = 这一页推荐的那一个，不是输入顺序的第一个。见 defaultFocus。
+    setFocus(defaultFocus(next.result.rows));
     setHistory(
       pushHistory({
         id: next.id,

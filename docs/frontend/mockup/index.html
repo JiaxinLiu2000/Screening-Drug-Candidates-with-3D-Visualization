@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh" data-theme="light" data-palette="journal">
+<html lang="zh" data-palette="journal">
 <head>
 <meta charset="utf-8">
 <title>设计方案预览 · 挑一个方向</title>
@@ -652,13 +652,7 @@ body {
     root.setAttribute("data-palette", wanted.id);
     pal.addEventListener("change", function () {
       root.setAttribute("data-palette", pal.value);
-      // A dark palette hard-codes its own surfaces, so the light/dark toggle
-      // has nothing left to switch. Reflect that rather than leaving a
-      // control that looks live and does nothing.
-      var fixed = pal.value === "darkroom" || pal.value === "observatory";
-      document.getElementById("seg-theme").style.opacity = fixed ? ".45" : "";
-      document.getElementById("seg-theme").title =
-        fixed ? "这套配色自带固定明暗,主题开关不起作用" : "";
+      syncThemeSeg(pal.value);
     });
   } else {
     pal.disabled = true;
@@ -673,10 +667,29 @@ body {
     render(from);
   });
 
+  // 明暗由配色决定，所以这两个按钮换的是配色，不是 data-theme。
+  //
+  // 原来它们写 `<html data-theme>`，而那在这个页面里什么也做不到：
+  // tokens.css 的 [data-theme] 和 palettes.css 的 [data-palette] 权重相同，
+  // palettes.css 后加载，于是配色块永远赢。上面那段注释已经发现"深色配色
+  // 自带固定明暗，开关没东西可切"，但漏了同一句话对浅色配色一样成立 ——
+  // 所以开关不是在某些配色下失灵，而是一直失灵：实测点「深」之后背景色
+  // 一个分量都没变。应用里是同一个毛病，一起改了。
+  function isDarkPalette(id) {
+    return id === "darkroom" || id === "observatory";
+  }
+
+  function syncThemeSeg(paletteId) {
+    press(document.getElementById("seg-theme"), "data-theme",
+          isDarkPalette(paletteId) ? "dark" : "light");
+  }
+
   document.getElementById("seg-theme").addEventListener("click", function (e) {
     var t = e.target.getAttribute && e.target.getAttribute("data-theme");
     if (!t) return;
-    root.setAttribute("data-theme", t);
+    var next = t === "dark" ? "observatory" : "journal";
+    root.setAttribute("data-palette", next);
+    if (!pal.disabled) pal.value = next;
     press(this, "data-theme", t);
   });
 

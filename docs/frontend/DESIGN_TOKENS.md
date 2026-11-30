@@ -5,7 +5,13 @@
 **铁律**
 1. 组件只能用**语义层**变量（`--bg-*` `--fg-*` `--border-*` `--accent*` `--sem-*` `--chart-*` 以及字体/间距/动效令牌）。组件里出现 `--c-*` 或裸色值（`#…` `rgb(…)`）= 违规。
 2. 库里没有的，先在 `tokens.css` 里加令牌、在本文件登记，再用。
-3. 深浅色只靠 `<html data-theme="light|dark">` 切换，组件不感知主题。
+3. 深浅色由**配色**决定，组件不感知主题。只用 `tokens.css` 不加 `palettes.css` 时，`<html data-theme="light|dark">` 有效；一旦页面挂了 `data-palette`（应用和两个静态页都挂了），**`data-theme` 就永远不起作用** —— 见下。
+
+> **一个踩过的坑：`data-theme` 会被配色块静默盖掉。**
+>
+> `[data-theme="dark"]`（tokens.css）和 `[data-palette="journal"]`（palettes.css）权重相同（都是 0-1-0），而 `palettes.css` 在后面加载，所以**配色块永远赢**。结果是：切换按钮改了 `<html data-theme>`，图标也跟着换了，页面却一个像素都不动。
+>
+> 这个毛病当时同时存在于应用、`mockup/index.html` 和 `error.html` 三处，而且三处都看不出来 —— 按钮有反馈，只是没效果。**挂了 `data-palette` 的页面，明暗开关必须换配色**（浅 `journal` ↔ 深 `observatory`），不要写 `data-theme`。
 
 ---
 
