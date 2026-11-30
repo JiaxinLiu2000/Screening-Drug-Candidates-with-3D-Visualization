@@ -52,13 +52,39 @@ CHUNK = 60
 BATCH = 50
 
 
-def counts_by_target() -> pd.Series:
-    """Measured pairs per target in the fold the served model was scored on."""
+def counts_by_target() -> tuple[pd.Series, str]:
+    """Measured pairs per target, taken from the committed sampling pool.
+
+    Read from the pool rather than recomputed from the split CSV, because this
+    is the number the interface prints next to each gene name and the pool is
+    what `/api/sample` actually draws from. Recomputing it independently is how
+    the two came apart once already: the pool grew to hold both held-out folds
+    and the catalogue, still counting the test fold alone, understated every
+    target by about half and marked 32 targets as unable to fill a batch they
+    can in fact fill.
+
+    Falls back to the split CSV when the pool is absent, so a clean rebuild in
+    pool-then-catalogue order still works; the fallback counts the test fold
+    only and says so in the returned label.
+    """
+    pool_path = paths.DATA_PROCESSED / "sampling_pool.json"
+    if pool_path.exists():
+        pool = json.loads(pool_path.read_text(encoding="utf-8"))
+        counts = pd.Series(
+            {t: entry["n_measured"] for t, entry in pool["by_target"].items()},
+            dtype=int)
+        if counts.empty:
+            raise RuntimeError(f"{pool_path.name} has no targets")
+        return counts, pool["split"]
+
     frame = pd.read_csv(paths.SPLITS / f"{SPLIT}.csv")
     test = frame[frame["subset"] == "test"]
     if test.empty:
         raise RuntimeError(f"{SPLIT}.csv has no test subset")
-    return test["target_id"].value_counts()
+    print(f"  {pool_path.name} absent; counting the test fold from "
+          f"{SPLIT}.csv instead. Rerun after src/51_sampling_pool.py to get "
+          f"the count the interface should show.")
+    return test["target_id"].value_counts(), f"{SPLIT}:test"
 
 
 def fetch_names(accessions: list[str]) -> dict[str, dict[str, str]]:
@@ -106,11 +132,24 @@ def fetch_names(accessions: list[str]) -> dict[str, dict[str, str]]:
 
 
 def main() -> int:
-    counts = counts_by_target()
+    counts, split = counts_by_target()
     accessions = sorted(counts.index)
-    print(f"{SPLIT} test fold: {int(counts.sum())} pairs over {len(accessions)} targets")
+    print(f"{split}: {int(counts.sum())} pairs over {len(accessions)} targets")
 
-    names = fetch_names(accessions)
+    # Names already committed are reused; UniProt is queried only for
+    # accessions we have never resolved. A rebuild that only needs to refresh
+    # the counts should not depend on a network service being up, and the names
+    # of 229 kinases do not change between runs.
+    names: dict[str, dict[str, str]] = {}
+    if OUT.exists():
+        previous = json.loads(OUT.read_text(encoding="utf-8"))
+        names = {r["accession"]: {"gene": r["gene"], "name": r["name"]}
+                 for r in previous["targets"] if r.get("gene")}
+        print(f"  reusing {len(names)} names already in {OUT.name}")
+    unresolved = [a for a in accessions if a not in names]
+    if unresolved:
+        names.update(fetch_names(unresolved))
+
     missing = [a for a in accessions if a not in names or not names[a]["gene"]]
     if missing:
         raise RuntimeError(
@@ -135,7 +174,7 @@ def main() -> int:
         json.dumps(
             {
                 "generated_by": "src/46_target_catalogue.py",
-                "split": f"{SPLIT}:test",
+                "split": split,
                 "source_names": "UniProt REST (rest.uniprot.org/uniprotkb)",
                 "batch_size": BATCH,
                 "n_targets": len(rows),

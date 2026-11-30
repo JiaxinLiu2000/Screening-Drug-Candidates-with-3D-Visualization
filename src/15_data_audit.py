@@ -1465,8 +1465,10 @@ def _():
         return False, (f"{len(mislabelled)} molecules carry a fold the split "
                        f"file disagrees with, e.g. {mislabelled[:3]}")
 
-    # The per-target count the interface displays comes from the catalogue, so
-    # the two files must still agree on the test fold.
+    # The per-target count the interface displays comes from the catalogue,
+    # which derives it from this pool. The count a user reads must equal the
+    # count a batch can draw, so this is checked on the total rather than on
+    # any one fold.
     cat_path = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
     n_catalogue = 0
     if cat_path.exists():
@@ -1475,7 +1477,7 @@ def _():
         disagree = [
             r["accession"] for r in catalogue["targets"]
             if r["measured"] != pool["by_target"].get(
-                r["accession"], {}).get("n_measured_test", 0)
+                r["accession"], {}).get("n_measured", 0)
         ]
         if disagree:
             return False, (f"{len(disagree)} targets disagree between the "

@@ -116,10 +116,10 @@ def main() -> int:
     # Stored as indices into `molecules` rather than repeated SMILES, which
     # keeps the file small enough to commit without thinking about it.
     #
-    # `n_measured_test` is kept alongside the total because the committed target
-    # catalogue (src/46) counts the test fold only; the two are cross-checked
-    # below, and comparing a total against a test-fold count would fail for the
-    # wrong reason.
+    # `n_measured_test` is kept alongside the total so the fold breakdown stays
+    # inspectable per target. The interface's displayed count is the total --
+    # it has to be the number a batch can actually draw -- and src/46 derives
+    # that from this file rather than recomputing it.
     by_target: dict[str, dict] = {}
     for target_id, rows in held.groupby("target_id"):
         entries = sorted(
@@ -177,20 +177,24 @@ def main() -> int:
     catalogue_path = paths.DATA_PROCESSED / "kiba_target_catalogue.json"
     if catalogue_path.exists():
         catalogue = json.loads(catalogue_path.read_text(encoding="utf-8"))
-        if catalogue.get("split") != f"{SPLIT}:test":
+        if catalogue.get("split") != report["split"]:
             raise SystemExit(
-                f"catalogue is built on {catalogue.get('split')!r}, which is "
-                f"not {SPLIT}:test; regenerate src/46_target_catalogue.py "
-                "first")
-        # Compared against the test-fold count, not the total: the catalogue
-        # counts the test fold only, so comparing it against a two-fold total
-        # would fail on every target for the wrong reason.
+                f"catalogue is built on {catalogue.get('split')!r} but this "
+                f"pool is {report['split']!r}; rerun "
+                "src/46_target_catalogue.py, which now reads its counts from "
+                "this file")
+        # Compared against the **total**, because the number the interface
+        # prints has to be the number a batch can actually draw. It was
+        # test-fold-only until the pool grew to two folds, at which point the
+        # interface understated every target by about half; src/46 now derives
+        # the count from this file, so this is an equality check on one source
+        # rather than a reconciliation of two.
         mismatched = [
             (row["accession"], row["measured"],
-             by_target.get(row["accession"], {}).get("n_measured_test", 0))
+             by_target.get(row["accession"], {}).get("n_measured", 0))
             for row in catalogue["targets"]
             if row["measured"] != by_target.get(row["accession"], {}).get(
-                "n_measured_test", 0)
+                "n_measured", 0)
         ]
         if mismatched:
             raise SystemExit(

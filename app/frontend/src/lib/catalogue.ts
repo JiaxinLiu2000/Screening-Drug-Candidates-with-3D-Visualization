@@ -5,7 +5,7 @@
  * 没有意义：`O00141` 说不出它是什么，而 1280 是向量长度 —— 把它显示在"有多少
  * 条实测"的位置上，是在用一个无关的数字冒充证据。
  *
- * 真正有用的那两样（基因名、这个靶点在 cold-drug test 折里有多少条实测）
+ * 真正有用的那两样（基因名、这个靶点有多少条实测可抽）
  * 在 `data/processed/kiba_target_catalogue.json` 里，由 `src/46_target_catalogue.py`
  * 生成，已经提交进仓库。这里把它当静态资源发（36 KB，gzip 后更小），
  * 而不是给后端加一个端点 —— **后端改动要先交给你定**，而这份数据是构建期就
@@ -20,7 +20,13 @@ export interface TargetMeta {
   gene: string;
   /** 蛋白全称，鼠标悬停时显示。 */
   name: string;
-  /** 这个靶点在 kiba_cold_drug_seed0 的 test 折里有多少条实测配对。 */
+  /**
+   * 这个靶点在抽样池里有多少条实测配对 —— 也就是`/api/sample` 真能抽出来的条数。
+   *
+   * 由 `src/46_target_catalogue.py` 从 `data/processed/sampling_pool.json` 直接取，
+   * 不是另算一遍：这两个数曾经各算各的，池子扩到两折之后目录还在只数 test 折，
+   * 于是界面把每个靶点都少报了一半，并且把 32 个其实能凑满一批的靶点标成了凑不满。
+   */
   measured: number;
   /** 实测条数够抽满一个批次。 */
   fillsBatch: boolean;
