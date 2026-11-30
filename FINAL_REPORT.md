@@ -132,6 +132,34 @@ Abstaining where the score is near 0.5, or where the forest's trees disagree, *r
 
 The four-way ablation plus pretrained single-task controls concluded **shared encoding does not help, and the chemical-space measurement explains why**: sharing from scratch costs -0.0869 toxicity and -0.0404 affinity against noise floors of 0.0310 / 0.0658; with the pretrained encoder it is +0.0016 / -0.0054. Two measurements bound the claim. The two input distributions are adjacent rather than overlapping (median cross-set nearest-neighbour Tanimoto 0.2597 against within-set 0.6000 and 0.7143); and the frozen MLP, with no learnable molecular encoder, beats every encoder we trained (0.8510 vs 0.6936). So this is a result about our encoders, not about multi-task learning.
 
+### Finding 6 — the challenge's own folds agree with our scaffold split, not our random one
+
+Every toxicity number above comes from TDC's redistribution. Run the identical pipeline — same standardiser, same Morgan fingerprint, same forest, same metrics — on the original Tox21 Challenge release (🤗 `ml-jku/tox21`, 8337 molecules) partitioned by **its own `CVfold` column**, and macro ROC-AUC is **0.7635 ± 0.0231**. That is 0.0024 from our scaffold split (0.7611) and 0.0689 below our random one (0.8324). The challenge's own partitioning behaves like a scaffold split, so the scaffold figure was the honest summary of this task and the random-split figure flatters it. Finding 6 and the cold-drug result reach that conclusion from different datasets and different tasks. These are cross-validation means, **not** leaderboard scores: the release publishes train and validation only.
+
+### Finding 7 — on the hardest realistic question nothing separates, and everything is worse
+
+Every affinity split above holds out one entity. The question a screening tool is actually asked — a new molecule against a protein with no measured data — needs both held out at once. That split costs **0.2024 Pearson r** (0.6926 → 0.4902, 29% relative) across the 4 configurations run on both, and no algorithm or protein representation recovers any of it.
+
+We expected the architecture *ranking* to reverse there, as the literature reports. It does not: the four configurations span 0.0163 Pearson r while the seed-to-seed spread within one is 0.0503, three times larger, and no paired comparison approaches significance. **Seed 0 alone did show the reversal**, and four more seeds dissolved it — this project's own rule that one seed cannot separate candidates whose spread is 0.03, catching a conclusion one run from being written down. Count-ECFP against binary bits is the same story: indistinguishable on matched seeds; the published benchmark's featurisation is not what separates it from this work.
+
+### Finding 8 — the first affinity number in this project that does not come from KIBA or DAVIS
+
+Every affinity figure above comes from one of two benchmarks that report the same kind of aggregated bioactivity over overlapping kinase panels. PDBbind's refined set supplies a different curator, a different protocol and a physical unit. Of 5311 complexes, 285 fall outside the training standardiser and property filter — metal-containing ligands, peptides, fragments the pipeline excludes by construction — leaving 5026 scored.
+
+**Rank correlation only, and only within one target.** The model predicts a KIBA score and the labels are pKd/pKi (2.0–11.92); an error in KIBA units against a pKd label would be meaningless, so it is not computed. Pooling ligands across proteins would mostly measure which protein is easy to bind, which is not a question a screening tool is asked. Over the 124 targets with at least 5 ligands, per-target Spearman has mean **0.1572** and median 0.1824 — against **0.5167** for the identical statistic on the model's own held-out KIBA fold (192 targets). The share of targets ordered in the right direction at all falls from 98% to 62%: on more than a third of external targets the model ranks the ligands backwards. A weak signal survives the change of curator, and little else does.
+
+Restricted to the 123 targets sharing neither a molecule nor a protein sequence with the training fold, the mean is **0.1634** (median 0.1846, 63% positive). This is a harder test than the dual split of Finding 7: both entities are new *and* the measurement comes from somewhere else.
+
+This is external validation, not prospective validation. PDBbind's measurements predate the model, so nothing here was predicted before its label existed.
+
+### Finding 9 — one representation does beat the fingerprint
+
+Three representation questions here returned nothing: a GIN matching but never beating the forest, count-ECFP indistinguishable from binary bits, and no protein representation recovering the dual-holdout loss. CLAMP is the exception a 25-model benchmark singles out, and it is the only positive representation result in this project. Both halves come from one script run twice (`--features ecfp` and `--features clamp`), so they are comparable by construction; the winner was chosen on the valid fold and the test fold spent once afterwards.
+
+On that test fold CLAMP beats binary Morgan bits by **+0.0835 PR-AUC** (0.3763 → 0.4598) and **+0.0819 ROC-AUC** (0.7512 → 0.8330), winning **5/5 seeds** on both, with paired *t* p = 0.0015 and 0.0. The gap is two to four times the seed-to-seed spread (0.0186 on ROC-AUC) — the inverse of every other comparison above, where it was a fraction of the spread. Wilcoxon returns 0.0625 for every row, which is the smallest two-sided value that test can return with five pairs: attained, not approached.
+
+Two caveats the number does not survive without. CLAMP is pretrained on ChEMBL bioactivity assays and the released checkpoint does not let us check whether any Tox21 molecule appeared there, so this compares a large-corpus pretrained embedding against a fingerprint, not two representations with matched data access. And 768 dense dimensions against 2,048 sparse bits changes capacity and sparsity alongside the pretraining.
+
 ## 5. Can the output be used?
 
 **Not as probabilities.** The forests over-predict by ~1.7x on the scaffold split (0.157 predicted against 0.093 observed, ECE 0.0645). This is `class_weight='balanced'` behaving as designed - re-weighting the minority class to help ranking at the cost of the score no longer estimating P(positive). Isotonic regression on the validation fold brings per-fit ECE to 0.0253.
@@ -172,5 +200,5 @@ Known bugs we found in our own work and fixed, listed because they are the part 
 | [`results/DATA_AUDIT.md`](results/DATA_AUDIT.md) | all integrity checks, one row each |
 | [`PROMPTS.md`](PROMPTS.md) | every prompt used, with date and purpose |
 
-Reproduce from scratch: `pip install --no-deps -r requirements.txt`, then `src/01` through `src/37` in order - those produce every measurement quoted above. `src/38` exports the committed models and `src/39`-`src/42` are the phase-5 additions (multi-task repair arms, the cross-target docking benchmark, DiffDock), which add results rather than change these. `src/15_data_audit.py` checks the artefacts and `src/08_verify_repro.py --with-rf` checks that they rebuild byte-identically.
+Reproduce from scratch: `pip install --no-deps -r requirements.txt`, then `src/01` through `src/37` in order - those produce every measurement quoted above. `src/38` exports the committed models and `src/39`-`src/54` are the phase-5 additions (multi-task repair arms, the cross-target docking benchmark, DiffDock), which add results rather than change these. `src/15_data_audit.py` checks the artefacts and `src/08_verify_repro.py --with-rf` checks that they rebuild byte-identically.
 

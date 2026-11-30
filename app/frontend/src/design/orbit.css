@@ -1363,6 +1363,19 @@ figure.port figcaption b {
   width: 10px;
   height: 10px;
 }
+/* 揭晓实测值时多出来的一列。
+   由 `.rank[data-reveal="true"]` 整体切换，不是逐行加列：每个 button 各是一个
+   独立的 grid，只给"有答案"的行加第四格，会让没答案的那些行的数字停在不同的
+   位置上 —— 一列数字对不齐，就没法用眼睛扫。 */
+.rank[data-reveal="true"] button {
+  grid-template-columns: 1.8ch 1fr auto auto;
+}
+.rank em.truth {
+  font-style: normal;
+  color: var(--fg-subtle);
+  min-width: 7ch;
+  text-align: right;
+}
 
 /* =====================================================================
    单体页

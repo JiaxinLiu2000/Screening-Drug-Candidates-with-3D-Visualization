@@ -20,6 +20,7 @@ web layer. Three rules shape the design:
 from __future__ import annotations
 
 import json
+import random
 import sys
 import threading
 from dataclasses import dataclass, field
@@ -168,12 +169,99 @@ def get_bundle() -> Bundle:
     return _BUNDLE
 
 
+#: The precomputed draw pool, loaded once. Built by src/51_sampling_pool.py.
+_POOL: dict | None = None
+POOL_PATH = ROOT / "data" / "processed" / "sampling_pool.json"
+
+
+def get_pool() -> dict:
+    """The sampling pool, or a ServiceError naming the script that builds it.
+
+    Loaded lazily and cached: it is 253 KB of JSON that the model endpoints do
+    not need, so a deployment that never samples never pays for it.
+    """
+    global _POOL
+    if _POOL is None:
+        if not POOL_PATH.exists():
+            raise ServiceError(
+                f"{POOL_PATH.name} is not in data/processed/. "
+                "Run `python src/51_sampling_pool.py` to build it.")
+        _POOL = json.loads(POOL_PATH.read_text(encoding="utf-8"))
+    return _POOL
+
+
 def list_targets() -> dict:
     bundle = get_bundle()
+    # No measured-pair count here on purpose. The interface needs one, but it
+    # already has it from data/processed/kiba_target_catalogue.json, which
+    # carries the same number for all 229 targets -- src/51_sampling_pool.py
+    # checks that the two agree. Returning it here as well would be a second
+    # copy of one number, free to drift.
     return {
         "n_targets": len(bundle.targets),
         "embedding_model": bundle.registry["protein_embeddings"]["model"],
         "targets": bundle.targets,
+    }
+
+
+def sample_batch(target_id: str | None, n: int, seed: int) -> dict:
+    """Draw a batch for one target from the held-out pool.
+
+    Three segments, each labelled, because they answer different questions and
+    a batch that hides which is which cannot be read honestly:
+
+    * `measured` -- has a real affinity against *this* target, so the interface
+      can reveal it next to the prediction.
+    * `filler`   -- held out too, but never paired with this target, so there
+      is nothing to reveal.
+    * `control`  -- deliberately out of domain, fixed and committed. This is
+      the negative control: a purely random draw is almost all in-domain and
+      would never exercise the "do not trust" state the product is built around.
+
+    The fold is fixed in the pool file and **not** a parameter. Letting a
+    caller pick would allow sampling the random split's test fold, whose
+    molecules are all in the cold-drug model's training set -- the model would
+    be examined on what it memorised, which is the one thing this endpoint
+    exists to prevent.
+    """
+    pool = get_pool()
+    molecules = pool["molecules"]
+    rng = random.Random(seed)
+
+    entry = pool["by_target"].get(target_id or "", {})
+    measured = list(entry.get("measured", []))
+    rng.shuffle(measured)
+    measured = measured[:n]
+    taken = {m["i"] for m in measured}
+
+    rest = [i for i in range(len(molecules)) if i not in taken]
+    rng.shuffle(rest)
+    filler = rest[: max(0, n - len(measured))]
+
+    rows = [
+        {"smiles": molecules[m["i"]]["smiles"], "origin": "measured",
+         "measured_affinity": m["y"]}
+        for m in measured
+    ] + [
+        {"smiles": molecules[i]["smiles"], "origin": "filler",
+         "measured_affinity": None}
+        for i in filler
+    ] + [
+        {"smiles": c["smiles"], "origin": "control",
+         "measured_affinity": None, "note": c["why"]}
+        for c in pool["controls"]
+    ]
+
+    return {
+        "target_id": target_id,
+        "split": pool["split"],
+        "seed": seed,
+        "n_requested": n,
+        "counts": {"measured": len(measured), "filler": len(filler),
+                   "control": len(pool["controls"])},
+        "pool_size": len(molecules),
+        "caveat": pool["caveat"],
+        "molecules": rows,
     }
 
 

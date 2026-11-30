@@ -48,6 +48,14 @@ export interface Batch {
   targetGene: string | null;
   seconds: number | null;
   result: ScreenResult;
+  /**
+   * 这一批是抽出来的时候，每个分子对这个靶点的实测值，按 SMILES 索引。
+   * 手贴的批次没有这个字段。
+   *
+   * 放在这里而不是掺进 `result`：`result` 是 `/api/screen` 的原样返回，
+   * 往里塞一个它没给过的字段，以后就分不清哪些数来自模型、哪些来自答案。
+   */
+  truth?: { split: string; seed: number; bySmiles: Record<string, number> };
 }
 
 interface Store {

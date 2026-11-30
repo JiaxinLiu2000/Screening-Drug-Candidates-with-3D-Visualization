@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ApiError,
+  getSample,
   submitScreen,
   waitForJob,
   type Job,
@@ -137,6 +138,24 @@ export function SubmitPage({
   const abort = useRef<AbortController | null>(null);
   const running = job?.status === "running";
 
+  /**
+   * 上一次抽出来的那批，连同它的实测答案。
+   *
+   * 带着 `targetId` 一起存：实测值是「这个分子对**这个**蛋白」的值，换了蛋白
+   * 就全部作废。只比对 SMILES 而不看蛋白，会把 A 蛋白的答案贴到 B 蛋白的
+   * 预测旁边 —— 那是这个页面能犯的最严重的错。
+   */
+  const [drawn, setDrawn] = useState<{
+    targetId: string | null;
+    split: string;
+    seed: number;
+    bySmiles: Record<string, number>;
+    counts: { measured: number; filler: number; control: number };
+    poolSize: number;
+    caveat: string;
+  } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+
   // 默认选 EGFR：它是整个项目的参照靶点，报告里的数字都是对着它的。
   const targetId =
     picked ??
@@ -186,6 +205,49 @@ export function SubmitPage({
       .slice(0, 120);
   }, [rows, query]);
 
+  /**
+   * 抽一批留出分子。
+   *
+   * 每按一次换一个种子，所以"再抽一批"真的会换一批；种子在界面上显示出来，
+   * 录屏或答辩时照着同一个种子一定得到同一批。
+   */
+  const draw = useCallback(async () => {
+    setDrawing(true);
+    try {
+      const seed = drawn && drawn.targetId === targetId ? drawn.seed + 1 : 0;
+      const batch = await getSample(targetId, 50, seed);
+      setText(batch.molecules.map((m) => m.smiles).join("\n"));
+      const bySmiles: Record<string, number> = {};
+      for (const m of batch.molecules) {
+        if (m.measured_affinity !== null) bySmiles[m.smiles] = m.measured_affinity;
+      }
+      setDrawn({
+        targetId,
+        split: batch.split,
+        seed: batch.seed,
+        bySmiles,
+        counts: batch.counts,
+        poolSize: batch.pool_size,
+        caveat: batch.caveat,
+      });
+      toast(
+        "ok",
+        `抽了 ${batch.molecules.length} 个：${batch.counts.measured} 个有实测答案，` +
+          `${batch.counts.filler} 个没跟这个蛋白配过，` +
+          `${batch.counts.control} 个是我们故意掺的域外分子。`,
+      );
+    } catch (err) {
+      toast(
+        "error",
+        err instanceof ApiError
+          ? `抽不出来：${err.message}`
+          : "抽不出来，打分服务没响应。",
+      );
+    } finally {
+      setDrawing(false);
+    }
+  }, [targetId, drawn, toast]);
+
   const submit = useCallback(async () => {
     if (good.length === 0) return;
     const controller = new AbortController();
@@ -227,6 +289,14 @@ export function SubmitPage({
           : null,
         seconds: finished.seconds ?? null,
         result: finished.result,
+        // 只有「这一批确实是对着这个蛋白抽出来的」才带上答案：实测值是
+        // 「这个分子对**这个**蛋白」的值，换了蛋白就全部作废。答案按 SMILES
+        // 索引，所以用户手工改过的行查不到任何键，自然没有"揭晓"，
+        // 不会把别的分子的答案贴到它旁边。
+        truth:
+          drawn && drawn.targetId === targetId
+            ? { split: drawn.split, seed: drawn.seed, bySmiles: drawn.bySmiles }
+            : undefined,
       });
       // 口径和结果页一致：两个数字都能信才算"能信"。用后端的 n_in_domain
       // 会和页面上的记号对不上，因为那个只数毒性。
@@ -250,7 +320,7 @@ export function SubmitPage({
     } finally {
       abort.current = null;
     }
-  }, [good, targetId, threshold, toast, setBatch, onDone, catalogue]);
+  }, [good, targetId, threshold, toast, setBatch, onDone, catalogue, drawn]);
 
   const cancel = useCallback(() => {
     abort.current?.abort();
@@ -354,19 +424,41 @@ export function SubmitPage({
           <div className="panel grow">
             <h2>
               打什么分
-              <Hint text="一行一个 SMILES。不知道从哪儿找？按「放一批示例」。" />
+              <Hint text="不知道从哪儿找分子？按「抽一批」，从模型没见过的那一折里抽 50 个。" />
               <span className="sp">
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={draw}
+                  disabled={running || drawing}
+                  title="从留出折里抽 50 个分子，外加 3 个故意掺的域外分子"
+                >
+                  <Icon name={drawing ? "clock" : "shuffle"} />
+                  {drawing ? "抽取中" : drawn ? "再抽一批" : "抽一批"}
+                </button>
                 <button
                   type="button"
                   className="btn sm ghost"
                   onClick={() => setText(EXAMPLE)}
-                  disabled={running}
+                  disabled={running || drawing}
+                  title="固定的十二个分子，四种可信状态都有"
                 >
                   <Icon name="copy" />
                   放一批示例
                 </button>
               </span>
             </h2>
+            {drawn ? (
+              <p className="t-caption" style={{ margin: 0 }}>
+                抽自 <b>{drawn.split}</b>（种子 {drawn.seed}，同一个种子必然抽到
+                同一批）。{drawn.counts.measured} 个有实测答案、
+                {drawn.counts.filler} 个没跟这个蛋白配过、
+                {drawn.counts.control} 个是<b>我们故意掺的</b>域外分子。
+                这一折共 {drawn.poolSize} 个分子，<b>模型一个都没见过</b>
+                （建池时实测：0 个出现在训练折）。
+                <Hint text={drawn.caveat} />
+              </p>
+            ) : null}
             <div className="smiles-box fill">
               <div className="field" data-invalid={bad.length > 0}>
                 <textarea

@@ -183,6 +183,21 @@ python src/38_export_models.py         # build the committed models/ directory
 python src/39_multitask_fix.py --stage all   # 7 arms x 3 seeds, ~6 GPU-hours
 python src/40_structure_sets.py              # inventory PoseBusters / Astex / PDBbind
 python src/41_docking_scaleup.py --set all   # 428+85 complexes, ~2.5 CPU-hours
+
+# Phase 6 - the application, and four questions the report left open
+python src/42_diffdock_compare.py            # harness only; never run, see DISCUSSION
+python src/43_algorithm_search.py --seeds all        # affinity estimators + protein features
+python src/44_tox_algorithm_search.py --seeds all    # toxicity estimators
+python src/45_export_affinity_cold.py        # export the cold-drug affinity model
+python src/46_target_catalogue.py            # gene names + per-target measured counts
+python src/47_fetch_affinity_model.py        # fetch the released 236 MB model, sha256-checked
+python src/48_dual_ood_split.py              # cold_drug AND cold_target at once
+python src/49_tox21_original.py              # original Tox21 Challenge release, its own folds
+python src/50_dual_ood_compare.py            # paired tests over the dual split
+python src/51_sampling_pool.py               # the pool /api/sample draws batches from
+python src/52_pdbbind_external.py            # external affinity validation (GPU, ~5 min)
+python src/53_clamp_embed.py                 # CLAMP embeddings - runs in .venv-clamp
+python src/54_clamp_compare.py               # CLAMP against Morgan bits, paired on seed
 ```
 
 `41_docking_scaleup.py` resumes: a complex whose pose file already exists skips
@@ -190,6 +205,32 @@ the Vina search but still re-prepares its receptor, so the binding-site deletion
 gate and the per-complex provenance are recomputed rather than inherited. The
 summary reports `n_resumed_from_existing_poses` so a resumed run is never
 mistaken for a fresh one.
+
+`53_clamp_embed.py` is the one script that does **not** run in this project's
+environment. CLAMP pins a dependency set that conflicts with ours — its own
+`clip`, `mhnreact`, `swifter` and a torch build of its own — so it lives in a
+second virtualenv and writes a plain `.npz` that the project interpreter reads
+back. Every model fitted on those features is fitted by
+`44_tox_algorithm_search.py` from the committed artefact, so the two
+environments never share a process.
+
+```bash
+python -m venv .venv-clamp
+.venv-clamp/Scripts/python.exe -m pip install "setuptools<81" wheel
+.venv-clamp/Scripts/python.exe -m pip install --no-build-isolation \
+    "git+https://github.com/ml-jku/clamp.git"
+.venv-clamp/Scripts/python.exe src/53_clamp_embed.py
+```
+
+`setuptools<81` and `--no-build-isolation` are both required: CLAMP's `setup.py`
+imports `pkg_resources`, which newer setuptools no longer ships, and pip's
+isolated build environment would install a newer one regardless. The script
+downloads the 667 MB checkpoint itself rather than letting the library do it —
+CLAMP shells out to `wget`, which does not exist on Windows, and then fails with
+a missing-file error naming neither the download nor the reason. It also checks
+the loaded checkpoint against the probability figures in CLAMP's own README
+before writing anything, because a truncated checkpoint would still produce
+embeddings of the right shape.
 
 Phase 3 needs a CUDA GPU (developed on an 8 GB RTX 3070 Ti). `requirements.txt`
 pins the CUDA 12.6 torch build and carries the matching `--extra-index-url`;

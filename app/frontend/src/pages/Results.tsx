@@ -31,6 +31,40 @@ function markOf(row: ScreenRow): MarkKind {
   return t.both ? "ok" : "out";
 }
 
+/**
+ * 预测值和实测值对得上吗。
+ *
+ * 只在「这一批是抽出来的」时候才有东西可算：手贴的分子没有答案。
+ * 返回 null 表示没有任何一行能比对 —— 界面就不显示这个开关，
+ * 而不是显示一个"0 个"的空壳。
+ *
+ * 这里**不**算 Pearson r。一批 50 个分子里通常只有几十个有答案，而 KIBA 的
+ * 真实值本身极度集中（半数落在 11.20–11.95），样本量这么小的相关系数会被
+ * 一两个点左右到任何值。平均绝对误差没有这个问题：它就是"平均差多少"，
+ * 读者能直接拿它和轴上的刻度比。
+ */
+function compareToTruth(
+  rows: ScreenRow[],
+  bySmiles: Record<string, number>,
+): { n: number; mae: number; worst: number; worstIndex: number } | null {
+  let n = 0;
+  let total = 0;
+  let worst = 0;
+  let worstIndex = -1;
+  for (const r of rows) {
+    const measured = bySmiles[r.smiles];
+    if (measured === undefined || r.affinity_kiba_score === null) continue;
+    const error = Math.abs(r.affinity_kiba_score - measured);
+    n += 1;
+    total += error;
+    if (error > worst) {
+      worst = error;
+      worstIndex = r.input_index;
+    }
+  }
+  return n === 0 ? null : { n, mae: total / n, worst, worstIndex };
+}
+
 /** 导出成 CSV。用户要把结果带走 —— 没有导出，这个界面就是个只读的橱窗。 */
 function toCsv(rows: ScreenRow[], endpoints: string[]): string {
   const head = [
@@ -80,6 +114,9 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
   const { batch, focus, setFocus, prefs, setPrefs, toast } = useStore();
   const [sort, setSort] = useState<SortKey>("bind");
   const [hover, setHover] = useState<HoverInfo | null>(null);
+  // 默认关着：用户裁定过「先看预测，再揭晓」。一进来就显示答案，
+  // 读者永远不会先对着预测形成判断，这个演示也就没有了意义。
+  const [reveal, setReveal] = useState(false);
 
   // `batch` 才是稳定的身份；`batch?.result.rows ?? []` 每次渲染都是一个新
   // 数组，拿它当依赖的话下面三个 memo 一个都不会生效（lint 也会这么说）。
@@ -101,6 +138,13 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
       return ta - tb || by[sort](a) - by[sort](b);
     });
   }, [rows, sort]);
+
+  /** 抽出来的那批才有答案可比。手贴的批次 `truth` 是 undefined。 */
+  const truth = batch?.truth ?? null;
+  const agreement = useMemo(
+    () => (rows && truth ? compareToTruth(rows, truth.bySmiles) : null),
+    [rows, truth],
+  );
 
   const points = useMemo(
     () =>
@@ -165,6 +209,22 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           <Hint text="毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" />
         </span>
         <div className="sp" style={{ display: "flex", gap: "var(--space-2)" }}>
+          {agreement ? (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-pressed={reveal}
+              onClick={() => setReveal(!reveal)}
+              title={
+                reveal
+                  ? "藏起实测值"
+                  : `揭晓这 ${agreement.n} 个分子的实测值（模型训练时没见过它们）`
+              }
+            >
+              <Icon name={reveal ? "eye-off" : "eye"} />
+              <span className="lbl">{reveal ? "藏起答案" : "揭晓答案"}</span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="icon-btn"
@@ -208,9 +268,19 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                 </div>
               </span>
             </h2>
-            <div className="rank scroll">
+            {agreement && reveal ? (
+              <p className="t-caption" style={{ margin: 0 }}>
+                这 {agreement.n} 个有实测值的分子，<b>模型训练时一个都没见过</b>
+                （{truth?.split}，种子 {truth?.seed}）。
+                平均差 <b>{agreement.mae.toFixed(3)}</b> 个 KIBA 单位，
+                最差的是 #{agreement.worstIndex + 1}，差 {agreement.worst.toFixed(3)}。
+                <Hint text="平均绝对误差，不是相关系数：这么少的点算出来的相关系数会被一两个分子左右到任何值。拿它和轴上的刻度比——半数真实值只落在 11.20–11.95 之间，所以 0.3 已经是刻度上的一大截。" />
+              </p>
+            ) : null}
+            <div className="rank scroll" data-reveal={Boolean(reveal && agreement && sort === "bind")}>
               {sorted.map((r) => {
                 const kind = markOf(r);
+                const measured = truth ? truth.bySmiles[r.smiles] : undefined;
                 return (
                   <button
                     key={r.input_index}
@@ -231,6 +301,23 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                         <Num value={r.affinity_kiba_score} digits={4} />
                       )}
                     </b>
+                    {/* 「揭晓」打开时**每一行**都出这一格，没答案的填破折号：
+                        只给有答案的行加一格，会让其余行的数字停在不同的横向
+                        位置上，一列数字对不齐就没法用眼睛扫。
+                        排序不是按结合时整列不出：那一列显示的是风险或距离，
+                        把结合的实测值贴在旁边会被读成同一个量。 */}
+                    {reveal && agreement && sort === "bind" ? (
+                      <em
+                        className="truth"
+                        title={
+                          measured === undefined
+                            ? "这个分子没跟这个蛋白配过，没有实测值"
+                            : "实测的 KIBA 值"
+                        }
+                      >
+                        {measured === undefined ? "—" : `实测 ${measured.toFixed(2)}`}
+                      </em>
+                    ) : null}
                   </button>
                 );
               })}

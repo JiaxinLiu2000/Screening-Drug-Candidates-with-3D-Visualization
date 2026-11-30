@@ -335,7 +335,7 @@ Stated plainly, because the proposal committed to each of these.
 | Generative SMILES model for candidate molecules | **not built** | Abandoned deliberately. It is weakly coupled to the question the project actually answers (reliability under distribution shift), and evaluating generated molecules credibly needs a validation route we do not have. The time went to the application instead. |
 | DiffDock vs Vina comparison | **harness built, not run** | The harness is complete and checked: `src/42_diffdock_compare.py` pairs DiffDock against Vina on exactly the complexes Vina scored, uses this project's symmetry-corrected in-place RMSD rather than DiffDock's own confidence score, and refuses to run without the container rather than substituting another method. What blocked it was disk, measured twice. DiffDock cannot share this environment (it pins Python 3.9.18 / torch 1.13.1+cu117 against our 3.11.17 / 2.14.1+cu126), so it needs its official container, whose builder stage is a CUDA 11.7 devel base plus a full conda environment plus an openfold compile. Two build attempts consumed more than 20 GB of intermediate layers each without finishing (28 GB free down to 8.2 GB, then 25 GB down to 4.8 GB) and were aborted to protect the two experiments writing results at the time. The constraint is host disk pressure rather than this project's footprint. At the time of the second abort the 931 GB disk held 919 GB of data, of which this repository was 5.9 GB and the Docker image store 5.1 GB; the remaining ~908 GB is unrelated material. Those absolute figures move as caches are cleared and are quoted as the measurement taken then, not as a current state - the durable point is the ratio. Everything this project could prune amounts to about 1% of what is occupied, so the roughly 40 GB the builder stage needs cannot be freed from our side. The comparison is therefore reported as not run, with a working harness, rather than estimated or replaced by a substitute. |
 | PoseBusters physical-validity checks | **done** | Integrated into `src/41_docking_scaleup.py` and run over all 513 complexes: 28 checks, reported separately from RMSD. 98.4% of top-ranked poses pass everything; 0.4% are within 2 Å yet fail a check — a pose roughly in the right place that a chemist would reject. |
-| PDBbind as a large structural database | **partly** | The refined-set affinity table (5,311 complexes, pKd/pKi) is mirrored and inventoried — this project's first binding data with a physical unit and its first external affinity validation set. The official structure archive requires registration, so coordinates for any docked subset come from RCSB. |
+| PDBbind as a large structural database | **partly** | The refined-set affinity table (5,311 complexes, pKd/pKi) is mirrored, inventoried and now **used**: `src/52_pdbbind_external.py` scores 5,026 of them as this project's only external affinity validation (§7, item 4). It is also its only binding data with a physical unit. The official structure archive requires registration, so coordinates for any docked subset come from RCSB. |
 | FastAPI + Redis-RQ + PostgreSQL + React stack | **simplified** | FastAPI and React were built. The queue and database were dropped: inference takes 0.16 s for eleven molecules, so neither changes any answer the tool gives, and the course grades functionality rather than architecture. |
 | Atom attribution in the 3D view | **2D only** | Per-atom attribution is computed and shown on the 2D depiction. The 3D panel shows the reference co-crystal, not a docked pose of the queried molecule, because docking takes tens of seconds per molecule and runs offline. The interface states this on screen. |
 
@@ -343,9 +343,10 @@ Stated plainly, because the proposal committed to each of these.
 
 ## 7. Future work
 
-Ordered by expected value, not by effort. Items 1 and 2 were taken off this list
+Ordered by expected value, not by effort. Items 1 to 4 were taken off this list
 after the report was first written; what they found is recorded here rather than
-left as a promise.
+left as a promise. Three of the four found no effect where one was expected; the
+fourth found one, and it is unflattering.
 
 1. ~~**Rebuild the toxicity results on the original Tox21 challenge data**~~
    — **done**, `src/49_tox21_original.py`. The identical pipeline on 🤗
@@ -394,13 +395,56 @@ left as a promise.
    with a published effect behind it. It needs a model download and an encoder
    this project does not have. Doing the cheap half and calling the item closed
    would be the wrong summary, so it stays open below.
-4. **A STORM-style ensemble for affinity** (arXiv 2611.23777): many small
+4. ~~**External affinity validation on PDBbind**~~ — **done**,
+   `src/52_pdbbind_external.py`. Every other affinity number in this project
+   comes from KIBA or DAVIS, which report the same kind of aggregated
+   bioactivity over overlapping kinase panels. PDBbind's refined set is a
+   different curator, a different protocol, and this project's first physical
+   unit (pKd/pKi, 2.00–11.92). Of 5,311 complexes, 285 fall outside the
+   training standardiser and property filter — metal-containing ligands,
+   peptides and fragments the pipeline excludes by construction — leaving
+   **5,026 scored**, of which **5,014** share neither a molecule nor a protein
+   sequence with the training fold. Only 11 complexes share a molecule and 1
+   shares a protein, so this is very nearly a clean external set by accident of
+   what KIBA covers.
+
+   **Only the ordering can be compared, and only within one target.** The model
+   predicts a KIBA score and the labels are pKd/pKi; an error in KIBA units
+   against a pKd label would be meaningless, so it is not computed. Pooling
+   ligands across proteins would mostly measure which protein is easy to bind,
+   which is not a question a screening tool is asked.
+
+   **Result: per-target Spearman 0.1572 mean (0.1824 median) over the 124
+   external targets with ≥5 ligands, against 0.5167 for the identical statistic
+   on the model's own held-out KIBA fold (192 targets).** The share of targets
+   ordered in the right direction at all falls from **98% to 62%** — on more
+   than a third of external targets the model ranks the ligands *backwards*.
+   Restricting to the 123 fully disjoint targets changes nothing (0.1634).
+
+   The honest reading: a weak signal survives the change of curator and little
+   else does. This is the strongest statement this project can make about
+   whether its affinity model generalises, and it is a negative one. It also
+   bounds where the next effort belongs — a frozen per-sequence ESM-2 mean
+   concatenated to a fingerprint ranks ligands within an unseen target barely
+   above chance once the curator changes, and nothing in the algorithm search
+   closed that gap, so the next step is a representation of the binding *site*
+   rather than of the whole chain. Not another estimator.
+
+   It remains **external** validation, not **prospective** validation:
+   PDBbind's measurements predate the model, so nothing here was predicted
+   before its label existed. The last item is still open and still unreachable
+   without a laboratory.
+5. **A STORM-style ensemble for affinity** (arXiv 2611.23777): many small
    fusions of diverse protein and molecule representations, reported to match
    Boltz-2 at a fraction of the cost. It is the same architectural family as our
    winning frozen-embedding model and reuses the features we already cache.
-5. **Prospective validation.** Nothing here was tested on a molecule whose label
-   was unknown at prediction time. Until that happens, every number in this
-   report describes retrospective behaviour on curated benchmarks.
+6. **Prospective validation.** Nothing here was tested on a molecule whose label
+   was unknown at prediction time. Unlike the five items above, this one is not
+   a matter of effort: it needs a laboratory to measure a molecule after the
+   prediction is made, which this project does not have. The PDBbind result
+   above is the closest reachable substitute and is explicitly not a
+   replacement. Until a wet measurement follows a prediction, every number here
+   describes retrospective behaviour on curated benchmarks.
 
 ---
 

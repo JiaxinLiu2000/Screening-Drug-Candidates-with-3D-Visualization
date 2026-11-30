@@ -561,6 +561,67 @@ function checkStructures(v: unknown): {
   };
 }
 
+/**
+ * 抽一批分子的返回。
+ *
+ * `measured_affinity` 只有 `measured` 段有，而且**只在这里**返回 ——
+ * `/api/screen` 的预测里没有它。两个数分两次取，前端才藏得住实测值：
+ * 如果打分接口顺手把答案一起给了，"先看预测、再揭晓"就是个假动作。
+ */
+export interface SampleMolecule {
+  smiles: string;
+  origin: "measured" | "filler" | "control";
+  /** 这个分子对这个靶点的实测 KIBA 值；filler 与 control 没有。 */
+  measured_affinity: number | null;
+  /** 只有 control 段有：为什么它是故意掺进来的。 */
+  note: string | null;
+}
+
+export interface SampleResponse {
+  target_id: string | null;
+  /** 抽样用的划分，后端写死；原样显示，不要改写。 */
+  split: string;
+  seed: number;
+  n_requested: number;
+  counts: { measured: number; filler: number; control: number };
+  pool_size: number;
+  /** 后端自己写的保留话术，原样转述。 */
+  caveat: string;
+  molecules: SampleMolecule[];
+}
+
+function checkSample(v: unknown): SampleResponse {
+  const o = obj(v, "/api/sample");
+  const counts = obj(o.counts ?? {}, "counts");
+  return {
+    target_id: typeof o.target_id === "string" ? o.target_id : null,
+    split: str(o.split),
+    seed: numOrNull(o.seed) ?? 0,
+    n_requested: numOrNull(o.n_requested) ?? 0,
+    counts: {
+      measured: numOrNull(counts.measured) ?? 0,
+      filler: numOrNull(counts.filler) ?? 0,
+      control: numOrNull(counts.control) ?? 0,
+    },
+    pool_size: numOrNull(o.pool_size) ?? 0,
+    caveat: str(o.caveat),
+    molecules: arr(o.molecules, "molecules").map((m) => {
+      const r = obj(m, "molecule");
+      // origin 决定界面怎么标这一行，所以不认识的值一律降级成 filler，
+      // 而不是当成 measured —— 把来源不明的行标成"有实测值"是最坏的错。
+      const origin = r.origin === "measured" || r.origin === "control"
+        ? r.origin
+        : "filler";
+      return {
+        smiles: str(r.smiles),
+        origin,
+        measured_affinity: origin === "measured" ? numOrNull(r.measured_affinity) : null,
+        note: typeof r.note === "string" && r.note ? r.note : null,
+      };
+    }),
+  };
+}
+
 /* ------------------------------------------------------------- 接口 */
 
 export const getHealth = (o?: GetOptions) =>
@@ -574,6 +635,26 @@ export const getModels = (o?: GetOptions) =>
 
 export const getStructures = (o?: GetOptions) =>
   get("/api/structures", checkStructures, { retries: 2, ...o });
+
+/**
+ * 抽一批留出分子。
+ *
+ * 折叠（划分）是后端写死的，这里连参数都没有：能指定就意味着能抽到随机划分
+ * 的 test 折，而那一折的分子全在当前模型的训练集里 —— 等于让模型考自己背过
+ * 的题，恰恰是这个功能要防的事。
+ */
+export const getSample = (
+  targetId: string | null,
+  n: number,
+  seed: number,
+  o?: GetOptions,
+) =>
+  get(
+    `/api/sample?n=${n}&seed=${seed}` +
+      (targetId ? `&target_id=${encodeURIComponent(targetId)}` : ""),
+    checkSample,
+    { retries: 2, ...o },
+  );
 
 export const getMolecule = (smiles: string, o?: GetOptions) =>
   get(

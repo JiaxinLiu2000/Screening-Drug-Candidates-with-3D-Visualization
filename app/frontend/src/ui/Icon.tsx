@@ -43,6 +43,9 @@ export type IconName =
   | "empty"
   | "shield"
   | "clock"
+  | "shuffle"
+  | "eye"
+  | "eye-off"
   | "arrow-up"
   | "arrow-down"
   | "external";
@@ -209,6 +212,28 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="8.5" />
       <path d="M12 7.3V12l3 1.8" />
+    </>
+  ),
+  shuffle: (
+    <>
+      <path d="M4 7h3.2l9.6 10H20" />
+      <path d="M4 17h3.2l3-3.2" />
+      <path d="m13.8 10.2 3-3.2H20" />
+      <path d="m17.6 4.5 2.4 2.5-2.4 2.5" />
+      <path d="m17.6 14.5 2.4 2.5-2.4 2.5" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.8 12S6.5 6.2 12 6.2 21.2 12 21.2 12 17.5 17.8 12 17.8 2.8 12 2.8 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  "eye-off": (
+    <>
+      <path d="M9.6 6.7A8.9 8.9 0 0 1 12 6.2c5.5 0 9.2 5.8 9.2 5.8a18 18 0 0 1-2.7 3.2" />
+      <path d="M6.2 8A18 18 0 0 0 2.8 12S6.5 17.8 12 17.8a9 9 0 0 0 3.6-.8" />
+      <path d="m4.5 4.5 15 15" />
     </>
   ),
   "arrow-up": <path d="M12 19V5m0 0-5 5m5-5 5 5" />,

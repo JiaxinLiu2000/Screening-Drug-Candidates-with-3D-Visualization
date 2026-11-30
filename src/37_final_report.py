@@ -26,6 +26,21 @@ def load(name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_optional(name: str) -> dict | None:
+    """Like `load`, but absence is a valid state rather than a failure.
+
+    The phase-5 artefacts (src/48-50) postdate the pipeline this report was
+    written against. A clone that has not run them should still get a report,
+    one section shorter, instead of a hard exit -- but a *present* file that
+    will not parse is still a failure, because that is corruption rather than
+    absence.
+    """
+    path = paths.RESULTS / name
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def main() -> int:
     std = load("standardization_stats.json")
     scaf = load("scaffold_stats.json")

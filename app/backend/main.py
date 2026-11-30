@@ -80,6 +80,26 @@ def targets() -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+#: Far below /api/screen's 2000: a batch is something a person reads, and the
+#: pool only holds 203 molecules anyway.
+MAX_SAMPLE = 200
+
+
+@app.get("/api/sample")
+def sample(target_id: str | None = None, n: int = 50, seed: int = 0) -> dict:
+    """Draw a batch of held-out molecules for one target.
+
+    The fold is not a parameter; see `service.sample_batch`.
+    """
+    if not 1 <= n <= MAX_SAMPLE:
+        raise HTTPException(status_code=422,
+                            detail=f"n must be between 1 and {MAX_SAMPLE}")
+    try:
+        return service.sample_batch(target_id, n, seed)
+    except service.ServiceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.get("/api/models")
 def models() -> dict:
     try:

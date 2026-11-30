@@ -1,4 +1,11 @@
 .venv/
+# CLAMP's dependencies conflict with this project's, so it gets its own
+# interpreter. See README; rebuild it with the three commands there.
+.venv-clamp/
+# The CLAMP checkpoint is 667 MB and published by its authors at a stable URL,
+# which src/53_clamp_embed.py downloads and then verifies against the figures in
+# CLAMP's own README before using.
+data/models/
 __pycache__/
 *.pyc
 
@@ -16,6 +23,11 @@ data/processed/*
 # interface needs the protein list to exist in a clone, and its gene symbols
 # come from a UniProt request that a rebuild would otherwise have to repeat.
 !data/processed/kiba_target_catalogue.json
+# Exception: the sampling pool is 253 KB and it is the application's only
+# source of molecules. It is derived from data/raw/kiba.tab, which is 92 MB and
+# excluded above, so without this file a fresh clone cannot serve a batch at
+# all. Rebuild with src/51_sampling_pool.py.
+!data/processed/sampling_pool.json
 
 # ---------------------------------------------------------------------------
 # The served affinity model is published as a release asset, not committed.

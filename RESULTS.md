@@ -127,11 +127,52 @@ benchmark from this work, which removes the most obvious explanation for our
 negative result and leaves it standing.
 
 The CLAMP embedding — the other half of that comparison, and the one with a
-published effect behind it — is **not** tested here. It needs a model and an
-encoder this project does not have.
+published effect behind it — is tested separately on the toxicity task, where
+the published claim actually lives. See §2.
 
 Fold sizes in `results/dual_ood_split.json`, the paired tests in
 `results/dual_ood_comparison.json`.
+
+### External validation: PDBbind refined
+
+Every number above comes from KIBA or DAVIS, two benchmarks reporting the same
+kind of aggregated bioactivity over overlapping kinase panels. PDBbind's refined
+set is a different curator, a different protocol, and this project's first
+binding data with a physical unit (pKd/pKi, **2.00–11.92**).
+
+Of **5,311** complexes, **285** fall outside the training standardiser and
+property filter — 219 too small, 66 too large — leaving **5,026** scored. Only
+**11** share a molecule with the training fold and **1** shares a protein
+sequence, so **5,014** are fully disjoint. The filter is applied deliberately:
+PDBbind contains metal-containing ligands, peptides and fragments the training
+distribution excludes by construction, and scoring those would measure how the
+model handles inputs it was never built to accept while reporting it as external
+accuracy.
+
+**Only the ordering can be compared, and only within one target.** The model
+predicts a KIBA score and the labels are pKd/pKi — different quantities on
+different scales, so an error in KIBA units against a pKd label is not computed
+at all. Pooling ligands across proteins would mostly measure which protein is
+easy to bind, which is not a question a screening tool is asked.
+
+| per-target Spearman ρ | targets (≥5 ligands) | mean | median | ordered correctly |
+| --- | ---: | ---: | ---: | ---: |
+| own held-out KIBA fold | 192 | **0.5167** | 0.5422 | **98%** |
+| PDBbind refined | 124 | **0.1572** | 0.1824 | **62%** |
+| PDBbind, fully disjoint only | 123 | 0.1634 | 0.1846 | 63% |
+
+**A weak signal survives the change of curator, and little else does.** On more
+than a third of external targets the model ranks the ligands *backwards*.
+Restricting to targets sharing nothing with training changes nothing, so this is
+not contamination flattering the in-benchmark figure — it is the benchmark
+itself being easier than the world.
+
+This is **external** validation, not **prospective** validation. PDBbind's
+measurements predate the model, so nothing here was predicted before its label
+existed; prospective validation needs a laboratory and remains undone.
+
+Per-target numbers in `results/pdbbind_external_per_target.csv`, the summary in
+`results/pdbbind_external.json`.
 
 ---
 
@@ -289,6 +330,64 @@ Morgan fingerprints, radius 2, 2048 bits, from `rdFingerprintGenerator.GetMorgan
 | scaffold | 4 | 0.7442 | 0.3665 |
 
 Full detail: `results/baseline_metrics.csv` (120 rows, with fold sizes and positive counts) and `results/baseline_summary.csv`.
+
+### The CLAMP embedding is the one representation that does beat Morgan bits
+
+Three representation questions in this project returned nothing: a GIN that
+matches but never beats the forest, count-ECFP indistinguishable from binary
+bits, and no protein representation recovering the dual-holdout loss. CLAMP is
+the fourth, and it is the one a published benchmark singles out as the exception.
+It is also the only positive representation result here.
+
+Both halves come from `src/44_tox_algorithm_search.py` run twice, with
+`--features ecfp` and `--features clamp`. Same split loader, same estimators,
+same metrics, same CSV — comparable by construction, not by assertion. Paired on
+seed via the same `algosearch.paired_compare` used for every other comparison in
+this project. Both folds are reported: `valid` is where the winner was chosen,
+and the test fold was spent once afterwards on that winner.
+
+| fold | algorithm | metric | ECFP | CLAMP | difference | CLAMP wins |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| valid | extra_trees | PR-AUC | 0.3959 | 0.4525 | +0.0565 | **5/5** |
+| valid | extra_trees | ROC-AUC | 0.7599 | 0.8223 | +0.0623 | **5/5** |
+| valid | random_forest | PR-AUC | 0.3968 | 0.4358 | +0.0390 | **5/5** |
+| valid | random_forest | ROC-AUC | 0.7655 | 0.8209 | +0.0554 | **5/5** |
+| **test** | extra_trees | PR-AUC | 0.3763 | **0.4598** | **+0.0835** | **5/5** |
+| **test** | extra_trees | ROC-AUC | 0.7512 | **0.8330** | **+0.0819** | **5/5** |
+
+**Every seed, every metric, both algorithms, both folds.** On the valid fold the
+differences are 0.039–0.062 against a seed-to-seed spread of 0.011–0.024 — two to
+four times the noise, the opposite of every other comparison in this report,
+where the gap was a fraction of the noise. On the test fold, spent once, the gap
+is larger still: **+0.0835 PR-AUC and +0.0819 ROC-AUC**.
+
+On significance, stated precisely: paired *t* gives p = 0.0015 and 0.0000 on the
+test fold (0.0027 / 0.0001 / 0.0051 / 0.0000 on valid), while **Wilcoxon gives
+p = 0.0625 for every row**. That is not a weak result — 0.0625 is the *smallest
+two-sided p the signed-rank test can return with five pairs*, and it is attained,
+which is what 5/5 with no reversals looks like under that test. Quoting only the
+Wilcoxon value would understate the effect; quoting only the *t* value would lean
+on a normality assumption five points cannot support. Both are reported.
+
+Caveats this number does not survive without:
+
+- **CLAMP is pretrained on ChEMBL bioactivity assays.** Whether any Tox21
+  molecule appeared in that pretraining is not something we can check from the
+  released checkpoint. The comparison is therefore between "a frozen embedding
+  from a model trained on a large bioactivity corpus" and "a fingerprint", not
+  between two representations with matched data access.
+- The embedding is 768 dense dimensions against 2,048 sparse bits, so capacity
+  and sparsity both differ alongside the pretraining.
+- CLAMP runs in a separate interpreter (`.venv-clamp`) because its dependencies
+  conflict with this project's. The loaded checkpoint is checked against the
+  probability figures published in CLAMP's own README before any embedding is
+  written — max drift 0.001 — because a truncated checkpoint would still produce
+  vectors of the right shape and every downstream number would be quietly
+  meaningless.
+
+Paired tests in `results/clamp_comparison.json`, the embedding provenance in
+`results/clamp_embed.json`, per-endpoint rows in
+`results/tox_algorithm_search.csv`.
 
 ---
 
