@@ -312,6 +312,11 @@ class RowIdentity(unittest.TestCase):
     renumbered everything after the gap, and chunking the batch for progress
     restarted the numbering at every chunk boundary. In each case the results
     were attached to the wrong molecules and every row still looked valid.
+
+    Checked by mutation, not just by passing: deleting the renumbering loop in
+    `main._merge` turns `test_indices_are_unique_across_chunk_boundaries` red
+    with `RuntimeError: merged rows are not numbered 0..n-1`. A guard nobody has
+    watched fail is not known to guard anything.
     """
 
     @classmethod
