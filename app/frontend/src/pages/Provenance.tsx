@@ -79,7 +79,7 @@ export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
       <section className="panel">
         <h2>
           环图那把尺子
-          <Hint text="轴的参照和报告的准确率必须同源，否则两者描述的不是同一批数据。" />
+          <Hint label="说明：环图那把尺子" text="轴的参照和报告的准确率必须同源，否则两者描述的不是同一批数据。" />
         </h2>
         <dl className="facts">
           <div>
@@ -163,7 +163,7 @@ export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
       <section className="panel">
         <h2>
           校准
-          <Hint text="没校准的分数只能比大小，不能当概率读。" />
+          <Hint label="说明：校准" text="没校准的分数只能比大小，不能当概率读。" />
         </h2>
         {models.calibration.available ? (
           <dl className="facts">

@@ -72,7 +72,7 @@ export function HistoryPage({
         <h1>跑过的批次</h1>
         <span className="sub">
           {history.length} 条，只在这个标签页里
-          <Hint text="关掉标签页就全没了。这是故意的：你投入的结构不该留在这台机器的磁盘上。" />
+          <Hint label="说明：这些记录存在哪" text="关掉标签页就全没了。这是故意的：你投入的结构不该留在这台机器的磁盘上。" />
         </span>
         <div className="sp">
           <button

@@ -134,7 +134,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
         <div>
           <dt>
             结合
-            <Hint text="模型算出来的 KIBA 分数，不是实验测的。越大越可能黏得住。" />
+            <Hint label="说明：结合分数" text="模型算出来的 KIBA 分数，不是实验测的。越大越可能黏得住。" />
           </dt>
           <dd className="big">
             <Num value={row.affinity_kiba_score} />
@@ -148,7 +148,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
         <div>
           <dt>
             风险
-            <Hint text="12 个毒性终点里最高的那一个。" />
+            <Hint label="说明：毒性风险" text="12 个毒性终点里最高的那一个。" />
           </dt>
           <dd className="big">
             <Num value={row.toxicity_risk_max} />
@@ -158,7 +158,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
         <div>
           <dt>
             距离
-            <Hint text="跟训练集里最像的那个分子有多像。越小越不可信。" />
+            <Hint label="说明：距离" text="跟训练集里最像的那个分子有多像。越小越不可信。" />
           </dt>
           <dd>
             <Num value={row.applicability_toxicity.nn_tanimoto} />
@@ -237,7 +237,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
         <div className="panel eps-panel">
           <h2>
             12 个毒性终点
-            <Hint text="等渗校准后的概率。风险就是其中最高的那个。" />
+            <Hint label="说明：12 个毒性终点" text="等渗校准后的概率。风险就是其中最高的那个。" />
           </h2>
           <div className="eps">
             {endpoints.map((e, i) => (

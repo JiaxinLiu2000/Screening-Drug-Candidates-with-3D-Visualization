@@ -620,9 +620,26 @@ textarea {
     background-position: -200% 0;
   }
 }
+/* 减少动态：全局，不是只管骨架屏。
+
+   这条原来只写了 `.sk`，而文件里有八处 animation，其中三处是 infinite
+   （骨架屏微光、脉冲点、不确定进度条的来回扫）—— 恰恰是无限循环那几个最
+   该关掉。换页过渡、提示条入场、抽屉、弹出也都在这里一并停掉。
+
+   敢把进度条的动画也停掉，是因为"在干活"这件事并不只靠动画说：旁边同时
+   写着"正在给 53 个分子打分 · 1 秒"，还有按块回报的完成数。动画是第二条
+   通道，不是唯一一条。
+
+   用 1ms 而不是 `none`：带 `both` 的动画要靠跑完一次来落到终态，设成
+   `none` 会让那些元素停在没有样式的起始态上。 */
 @media (prefers-reduced-motion: reduce) {
-  .sk {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

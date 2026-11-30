@@ -215,7 +215,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           {trust.neither > 0 ? `${trust.neither} 个两个都不能信。` : null}
           {trust.failed > 0 ? `${trust.failed} 行没解析成功。` : null}
           {trust.both === trust.total ? "全都在模型见过的范围里。" : null}
-          <Hint text="毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" />
+          <Hint label="说明：可信是什么意思" text="毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" />
         </span>
         <div className="sp" style={{ display: "flex", gap: "var(--space-2)" }}>
           {agreement ? (
@@ -261,7 +261,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           <div className="panel" style={{ gridRow: "1 / -1" }}>
             <h2>
               排名
-              <Hint text="环图告诉你好不好，这一列告诉你是哪一个。不可信的永远排在后面。" />
+              <Hint label="说明：排名怎么排的" text="环图告诉你好不好，这一列告诉你是哪一个。不可信的永远排在后面。" />
               <span className="sp">
                 <div className="seg">
                   {(["bind", "risk", "dist"] as SortKey[]).map((k) => (
@@ -286,7 +286,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                 {/* 「没拟合过」而不是「没见过」：池子里一半来自 valid 折，那一折
                     虽然没进拟合，却是挑出这个配置的那一折。说「没见过」会把
                     "完全没影响过模型"扩大到一半分子上。 */}
-                <Hint text="平均绝对误差，不是相关系数：这么少的点算出来的相关系数会被一两个分子左右到任何值。拿它和轴上的刻度比——半数真实值只落在 11.20–11.95 之间，所以 0.3 已经是刻度上的一大截。&#10;&#10;另：池子里一半分子来自 valid 折。两折都没进过拟合，但 valid 折是挑出这个配置的那一折，所以这里写的是「没拟合过」而不是「没见过」。" />
+                <Hint label="说明：平均差怎么读" text="平均绝对误差，不是相关系数：这么少的点算出来的相关系数会被一两个分子左右到任何值。拿它和轴上的刻度比——半数真实值只落在 11.20–11.95 之间，所以 0.3 已经是刻度上的一大截。&#10;&#10;另：池子里一半分子来自 valid 折。两折都没进过拟合，但 valid 折是挑出这个配置的那一折，所以这里写的是「没拟合过」而不是「没见过」。" />
               </p>
             ) : null}
             <div className="rank scroll" data-reveal={Boolean(reveal && agreement && sort === "bind")}>

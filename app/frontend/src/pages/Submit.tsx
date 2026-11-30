@@ -327,7 +327,7 @@ export function SubmitPage({
           <div className="panel grow">
             <h2>
               给谁打分
-              <Hint text="蛋白决定结合分数。不选蛋白也能跑，那样只算毒性。" />
+              <Hint label="说明：给谁打分" text="蛋白决定结合分数。不选蛋白也能跑，那样只算毒性。" />
               <span className="sp">
                 {targets.length > 0 ? `${targets.length} 个可选` : null}
               </span>
@@ -411,7 +411,7 @@ export function SubmitPage({
           <div className="panel grow">
             <h2>
               打什么分
-              <Hint text="不知道从哪儿找分子？按「抽一批」，从模型没拟合过的两折里抽 50 个。" />
+              <Hint label="说明：打什么分" text="不知道从哪儿找分子？按「抽一批」，从模型没拟合过的两折里抽 50 个。" />
               <span className="sp">
                 <button
                   type="button"
@@ -454,7 +454,7 @@ export function SubmitPage({
                     。
                   </>
                 ) : null}
-                <Hint text={`${drawn.caveat}\n\n${drawn.foldCaveat}`} />
+                <Hint label="说明：这批是从哪儿抽的" text={`${drawn.caveat}\n\n${drawn.foldCaveat}`} />
               </p>
             ) : null}
             <div className="smiles-box fill">
@@ -496,7 +496,7 @@ export function SubmitPage({
           <div className="panel">
             <h2>
               按下去会发生什么
-              <Hint text="三个数字一起出来，缺一个都不该单独看。" />
+              <Hint label="说明：按下去会发生什么" text="三个数字一起出来，缺一个都不该单独看。" />
             </h2>
             <dl className="facts compact">
               <div>
@@ -518,7 +518,7 @@ export function SubmitPage({
               <div className="field">
                 <label htmlFor="thr">
                   距离门限 {threshold.toFixed(2)}
-                  <Hint text="跟训练集最像的那个分子，相似度低于这个数就标成「不可信」。调高＝更严。" />
+                  <Hint label="说明：不可信的门限" text="跟训练集最像的那个分子，相似度低于这个数就标成「不可信」。调高＝更严。" />
                 </label>
                 <input
                   id="thr"
