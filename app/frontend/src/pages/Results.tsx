@@ -163,6 +163,32 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
   );
   const hidden = sorted.length - listed.length;
 
+  /**
+   * 为什么"能信"的只有这么几个。
+   *
+   * 「3 / 53」单独摆着像是坏了。其实两个判断的成因完全不同，而原因就在这批
+   * 分子自己身上：它们是激酶抑制剂，对 KIBA 训练集的中位相似度实测 0.66，
+   * 对 Tox21 训练集只有 0.28。结合分数因此多半可信，毒性多半不可信 ——
+   * 这不是哪里算错了，正是适用域该说的话。
+   *
+   * 中位数是**从这一批现算的**，不是写死的：换一批分子，这句话跟着变。
+   */
+  const reach = useMemo(() => {
+    if (!rows || rows.length === 0) return null;
+    const mid = (xs: number[]) => {
+      const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+      if (v.length === 0) return null;
+      const i = v.length >> 1;
+      return v.length % 2 ? v[i] : (v[i - 1] + v[i]) / 2;
+    };
+    return {
+      toxicity: mid(rows.map((r) => r.applicability_toxicity.nn_tanimoto ?? NaN)),
+      affinity: mid(
+        rows.map((r) => r.applicability_affinity?.nn_tanimoto ?? NaN)),
+      threshold: result?.domain_threshold ?? null,
+    };
+  }, [rows, result]);
+
   const download = useCallback(() => {
     if (!batch || !result) return;
     const csv = toCsv(result.rows, result.endpoints);
@@ -215,7 +241,23 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           {trust.neither > 0 ? `${trust.neither} 个两个都不能信。` : null}
           {trust.failed > 0 ? `${trust.failed} 行没解析成功。` : null}
           {trust.both === trust.total ? "全都在模型见过的范围里。" : null}
-          <Hint label="说明：可信是什么意思" text="毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" />
+          {reach && reach.toxicity !== null && reach.affinity !== null ? (
+            <>
+              {" "}
+              离 Tox21 只有 <b>{reach.toxicity.toFixed(2)}</b>、离 KIBA{" "}
+              <b>{reach.affinity.toFixed(2)}</b>。
+            </>
+          ) : null}
+          <Hint
+            label="说明：可信是什么意思"
+            text={
+              "毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" +
+              "\n\n这一批大多数「不能信」的是毒性那一侧，原因不在模型算错，而在化学空间：抽出来的是激酶抑制剂，" +
+              "而毒性模型学的是 Tox21 那套分子。门限 0.40 来自弃答实验（results/abstention.json）：" +
+              "在 Tox21 的 scaffold 划分上只保留最像训练集的那一半，PR-AUC 从 0.3806 升到 0.4904，" +
+              "是唯一一个赢过随机弃答的信号。把同一个门限用在另一类化学上，大面积判为域外正是它该有的反应。"
+            }
+          />
         </span>
         <div className="sp" style={{ display: "flex", gap: "var(--space-2)" }}>
           {agreement ? (

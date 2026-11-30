@@ -33,6 +33,19 @@ REFERENCE_FORMAT_VERSION = 1
 #: 0.4 is the operating point the abstention study used to define its best half
 #: (`results/abstention.json`, coverage 0.5 on `tanimoto_to_train`); it is a
 #: reporting threshold, not a tuned hyperparameter, and callers may override it.
+#:
+#: It was measured on the **toxicity** reference and only there: on the Tox21
+#: scaffold split, keeping the half most similar to training lifts PR-AUC from
+#: 0.3806 to 0.4904, the one signal that beat random abstention. The same number
+#: is reused for the affinity reference, where nothing has calibrated it.
+#:
+#: Reusing it is why a batch drawn from KIBA reads as mostly out-of-domain: those
+#: molecules are kinase inhibitors, so their median similarity to the KIBA
+#: training set is 0.66 but to the Tox21 training set only 0.28 (measured on the
+#: seed-0 EGFR draw, 53 molecules). That is the applicability domain working, not
+#: failing -- a Tox21-trained toxicity model genuinely has little to say about
+#: this chemistry -- but the interface has to say so, or the headline count looks
+#: like a broken product.
 DEFAULT_DOMAIN_THRESHOLD = 0.4
 
 
