@@ -22,12 +22,18 @@ import {
   ApiError,
   getStructures,
   structureUrl,
-  submitDock,
-  waitForDock,
   type DockResult,
 } from "../lib/api";
+import {
+  cancelDock,
+  clearFailure,
+  peekDock,
+  peekRunning,
+  startDock,
+  watchFailure,
+} from "../lib/dock";
 import { sanitizeSvg } from "../lib/svg";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Empty, Progress } from "./bits";
 
 /** 3Dmol 的接口比它的类型声明窄得多，这里只写我们用到的那几个。 */
@@ -42,9 +48,35 @@ interface Viewer {
   clear: () => void;
   spin: (axis: string | boolean) => void;
   resize: () => void;
+  addSurface: (type: unknown, style: object, sel?: object, allsel?: object) => unknown;
+  removeAllSurfaces: () => void;
+  selectedAtoms: (sel: object) => Atom[];
 }
 
-type Mol3D = {
+/** 3Dmol 的原子。只写我们读的那几个字段。 */
+interface Atom {
+  x: number;
+  y: number;
+  z: number;
+  chain: string;
+  resi: number;
+  index: number;
+}
+
+/** 3Dmol 的模块级开关。 */
+interface Mol3DNS {
+  /**
+   * 画表面时不用 web worker。
+   *
+   * 默认的并行路径里是 `new Worker($3Dmol.SurfaceWorker)` —— 它要一个全局
+   * `$3Dmol`，而我们是 ESM 动态 import，没有那个全局。抛出来的异常落在
+   * promise 里被吞掉：表面**静默地画不出来**，画面上只剩配体，没有任何报错。
+   * 同步算 2497 个原子不到一秒，"只看口袋附近"时只有几十个。
+   */
+  setSyncSurface: (on: boolean) => void;
+}
+
+type Mol3D = Mol3DNS & {
   createViewer: (el: HTMLElement, cfg: object) => Viewer;
 };
 
@@ -157,12 +189,141 @@ export function FlatView({ svg }: { svg: string }) {
   return <div className="flat-card" ref={host} />;
 }
 
+/* ------------------------------------------------------ 显示设定 */
+
+/**
+ * 显示设定记在 localStorage 里。
+ *
+ * 换一个分子就把"刚调好的看法"忘掉，等于每看一个分子都要重调一遍。写进
+ * localStorage 而不是 store：这是看图的偏好，不是这批筛选的结果，不该跟着
+ * 一批数据一起被清掉。
+ */
+function useStickyView<T extends object>(
+  key: string,
+  fallback: T,
+): [T, (next: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(`orbit.view.${key}`);
+      // 存下来的键可能来自旧版本，所以是"在默认值上覆盖"，不是直接采信。
+      return raw ? { ...fallback, ...(JSON.parse(raw) as object) } : fallback;
+    } catch {
+      return fallback;
+    }
+  });
+  const set = useCallback(
+    (next: T) => {
+      setValue(next);
+      try {
+        localStorage.setItem(`orbit.view.${key}`, JSON.stringify(next));
+      } catch {
+        // 隐私模式下写不进去。偏好丢了无所谓，图照常画。
+      }
+    },
+    [key],
+  );
+  return [value, set];
+}
+
+interface SkinOption<T extends string> {
+  id: T;
+  icon: IconName;
+  label: string;
+}
+
+/** 一组互斥的显示方式。图标为主，名字进 tooltip —— 角标里放不下文字。 */
+function ViewToggle<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly SkinOption<T>[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <span className="seg" role="group">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          aria-pressed={value === o.id}
+          aria-label={o.label}
+          title={o.label}
+        >
+          <Icon name={o.icon} />
+        </button>
+      ))}
+    </span>
+  );
+}
+
 /* ------------------------------------------------------- 投入的分子 */
+
+type MolSkin = "ball" | "stick" | "space";
+
+const MOL_SKINS = [
+  { id: "ball", icon: "molecule", label: "球棍：看得清每个原子" },
+  { id: "stick", icon: "ring-dashed", label: "棍：只看骨架怎么连" },
+  { id: "space", icon: "shield", label: "空间填充：看这个分子多大一团" },
+] as const satisfies readonly SkinOption<MolSkin>[];
+
+export interface MolShow {
+  skin: MolSkin;
+  /** 球的半径按归因缩放。 */
+  attribution: boolean;
+}
+
+const MOL_DEFAULT: MolShow = { skin: "ball", attribution: true };
+
+/**
+ * 按当前设定画分子。
+ *
+ * 归因只有球棍模式画得出来 —— 它是用球的半径表达的。棍和空间填充里没有可变
+ * 的半径，所以那两种模式下归因是**真的看不到**，图注必须跟着改口，不能继续
+ * 写"球越大 = …"。
+ */
+function paintMolecule(
+  v: Viewer,
+  show: MolShow,
+  weights: number[] | null,
+  nAtoms: number,
+) {
+  const colors = elementColors();
+  const scheme = { colorscheme: { prop: "elem", map: colors } };
+
+  if (show.skin === "space") {
+    v.setStyle({}, { sphere: { ...scheme } });
+    return;
+  }
+  if (show.skin === "stick") {
+    v.setStyle({}, { stick: { radius: 0.14, ...scheme } });
+    return;
+  }
+
+  v.setStyle(
+    {},
+    { stick: { radius: 0.12, ...scheme }, sphere: { radius: 0.26, ...scheme } },
+  );
+  // 归因：半径按权重缩放。权重数和原子数对不上就整个不画 —— 错位的归因比没
+  // 有归因坏得多，它会把读者的注意力引到错的原子上。
+  if (show.attribution && weights && weights.length === nAtoms) {
+    const max = Math.max(...weights, 1e-9);
+    weights.forEach((w, i) => {
+      v.addStyle(
+        { serial: i },
+        { sphere: { radius: 0.26 + (w / max) * 0.5, ...scheme } },
+      );
+    });
+  }
+}
 
 export function MoleculeView({
   weights,
   nAtoms,
   molblock,
+  onMode,
 }: {
   /** `attribution.max_per_atom`。给 null 表示这个分子没有归因。 */
   weights: number[] | null;
@@ -178,14 +339,19 @@ export function MoleculeView({
    * 已写进 docs/frontend/BACKEND_GAPS.md 交给项目方决定。
    */
   molblock: string | null;
+  /** 显示设定变了就告诉调用方，好让图注跟着改口。 */
+  onMode?: (mode: MolShow) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [show, setShow] = useStickyView("mol", MOL_DEFAULT);
   const palette = usePaletteId();
 
+  // 图注要跟着画法走：关了归因还写"球越大 = …"就是在撒谎。
+  useEffect(() => onMode?.(show), [show, onMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,7 +374,6 @@ export function MoleculeView({
     const build = async () => {
       const mol3d = await loadMol3d();
       if (cancelled || !host.current) return;
-      const colors = elementColors();
       host.current.replaceChildren();
       const v = mol3d.createViewer(host.current, {
         backgroundColor: surfaceColor(),
@@ -216,30 +381,7 @@ export function MoleculeView({
       });
       viewer.current = v;
       v.addModel(molblock, "sdf");
-      v.setStyle(
-        {},
-        {
-          stick: { radius: 0.12, colorscheme: { prop: "elem", map: colors } },
-          sphere: { radius: 0.26, colorscheme: { prop: "elem", map: colors } },
-        },
-      );
-      // 归因：半径按权重缩放。权重数和原子数对不上就整个不画 —— 错位的归因
-      // 比没有归因坏得多，它会把读者的注意力引到错的原子上。
-      if (weights && weights.length === nAtoms) {
-        const max = Math.max(...weights, 1e-9);
-        weights.forEach((w, i) => {
-          const scaled = 0.26 + (w / max) * 0.5;
-          v.addStyle(
-            { serial: i },
-            {
-              sphere: {
-                radius: scaled,
-                colorscheme: { prop: "elem", map: colors },
-              },
-            },
-          );
-        });
-      }
+      paintMolecule(v, show, weights, nAtoms);
       v.zoomTo();
       v.render();
       if (!cancelled) setState("ready");
@@ -258,9 +400,9 @@ export function MoleculeView({
       viewer.current?.clear();
       viewer.current = null;
     };
-    // `palette` 在依赖里：换配色要重画，否则碳骨架还是上一套配色的颜色。
-    // 这里重画不花网络 —— 构象是 prop，3Dmol 也已经加载过了。
-  }, [molblock, weights, nAtoms, palette]);
+    // `palette` 和 `show` 在依赖里：换配色或换画法都要重画。这里重画不花网络
+    // —— 构象是 prop，3Dmol 也已经加载过了。
+  }, [molblock, weights, nAtoms, palette, show]);
 
   const toggleSpin = useCallback(() => {
     const v = viewer.current;
@@ -298,6 +440,27 @@ export function MoleculeView({
         </div>
       ) : null}
       <div className="tools" hidden={state !== "ready"}>
+        <ViewToggle
+          options={MOL_SKINS}
+          value={show.skin}
+          onChange={(skin) => setShow({ ...show, skin })}
+        />
+        <button
+          type="button"
+          onClick={() => setShow({ ...show, attribution: !show.attribution })}
+          aria-pressed={show.attribution}
+          aria-label={show.attribution ? "关掉归因大小" : "用大小表示归因"}
+          title={
+            weights && weights.length === nAtoms
+              ? show.attribution
+                ? "关掉归因：所有原子一样大"
+                : "打开归因：球越大，遮住它预测变得越多"
+              : "这个分子没有归因"
+          }
+          disabled={!weights || weights.length !== nAtoms}
+        >
+          <Icon name={show.attribution ? "eye" : "eye-off"} />
+        </button>
         <button
           type="button"
           onClick={toggleSpin}
@@ -325,15 +488,111 @@ export function MoleculeView({
 
 /* --------------------------------------------------------- 口袋 */
 
+type PocketSkin = "line" | "cartoon" | "surface";
+
+const POCKET_SKINS = [
+  { id: "line", icon: "ring-dashed", label: "线框：看得见每根侧链" },
+  { id: "cartoon", icon: "orbit", label: "卡通：看二级结构" },
+  { id: "surface", icon: "shield", label: "表面：看口袋的形状" },
+] as const satisfies readonly SkinOption<PocketSkin>[];
+
+interface PocketShow {
+  skin: PocketSkin;
+  /** 只画配体 5 Å 以内的残基。整条链画出来是一团面条，口袋反而看不见。 */
+  nearOnly: boolean;
+}
+
+const POCKET_DEFAULT: PocketShow = { skin: "line", nearOnly: false };
+
+/**
+ * 配体 `distance` Å 以内那些残基的全部原子序号。
+ *
+ * 按**整个残基**收，不是按单个原子：只留落在球里的那几个原子，侧链会被从中
+ * 间切断，画出来是一堆断棍，比整条链还难读。
+ *
+ * 一个残基最多比一次 —— 第一个够近的原子就定下整个残基。
+ */
+function pocketResidues(v: Viewer, distance: number): number[] {
+  const ligand = v.selectedAtoms({ model: 1 });
+  const receptor = v.selectedAtoms({ model: 0 });
+  const limit = distance * distance;
+  const near = new Set<string>();
+
+  for (const a of receptor) {
+    const key = `${a.chain}\u0000${a.resi}`;
+    if (near.has(key)) continue;
+    for (const b of ligand) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      const dz = a.z - b.z;
+      if (dx * dx + dy * dy + dz * dz <= limit) {
+        near.add(key);
+        break;
+      }
+    }
+  }
+
+  return receptor
+    .filter((a) => near.has(`${a.chain}\u0000${a.resi}`))
+    .map((a) => a.index);
+}
+
+/**
+ * 按当前设定给口袋上色。
+ *
+ * 单独拎出来是因为有两个调用点（建场景、换设定），而这两处以前各写一份样式，
+ * 两份要手动保持一致。
+ *
+ * 模型序号：0 受体，1 配体。
+ */
+function paintPocket(v: Viewer, mol3d: Mol3D, show: PocketShow) {
+  const colors = elementColors();
+  // 只看口袋附近：自己算距离，不用 3Dmol 的 `within`。它的子选择是**模型内**
+  // 的（GLModel.ts：`this.selectedAtoms(sel.within.sel, this.atoms)`），所以在
+  // 受体模型里写 `{model: 1}` 一个原子都匹配不到 —— 整条链会无声无息地消失。
+  const receptor = show.nearOnly
+    ? { model: 0, index: pocketResidues(v, 5) }
+    : { model: 0 };
+
+  v.removeAllSurfaces();
+  v.setStyle({ model: 0 }, {});
+
+  if (show.skin === "line") {
+    // 线框用正文色，不用 whiteCarbon —— 浅色配色下那是白线画在白底上。
+    v.setStyle(receptor, { line: { color: colors.C, opacity: 0.45 } });
+    if (!show.nearOnly) {
+      v.addStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.22 } });
+    }
+  } else if (show.skin === "cartoon") {
+    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.9 } });
+    if (show.nearOnly) {
+      v.addStyle(receptor, {
+        stick: { radius: 0.1, colorscheme: { prop: "elem", map: colors } },
+      });
+    }
+  } else {
+    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.25 } });
+    mol3d.setSyncSurface(true);
+    v.addSurface("VDW", { opacity: 0.72, color: colors.C }, receptor);
+  }
+
+  // 配体永远是实心棍子，压在任何受体样式之上：它才是这张图要说的东西。
+  v.setStyle(
+    { model: 1 },
+    { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
+  );
+}
+
 /**
  * 口袋：为什么会黏住。
  *
- * 默认画的是**实验解出的共晶结构**：受体加它自己的晶体配体。给了 `smiles`
- * 时多一个按钮，可以把**被查询的那个分子**真的对接进去 —— AutoDock Vina，
- * 实测约 47 秒，所以是按一下才跑的任务，不在打开页面的路径上。
+ * 打开就开始把**被查询的那个分子**对接进这个口袋 —— AutoDock Vina，实测约
+ * 47 秒。不用再点一次：第一步那一下已经表达了意图，调度和缓存在
+ * `lib/dock.ts`，结果页在用户还看着环的时候就替这个分子开跑了。
  *
- * 两种配体必须一眼能分清：晶体配体是参照，对接姿势是预测。把前者说成"你投
- * 入的分子"是这个面板最容易撒的谎，所以图注跟着当前显示的东西走。
+ * 对接好之前画的是**实验解出的共晶结构**：受体加它自己的晶体配体。两种配体
+ * 必须一眼能分清：晶体配体是参照，对接姿势是预测。把前者说成"你投入的分子"
+ * 是这个面板最容易撒的谎，所以图注跟着当前显示的东西走。
  */
 export function PocketView({
   smiles,
@@ -345,25 +604,20 @@ export function PocketView({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
+  const mol3dRef = useRef<Mol3D | null>(null);
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [list, setList] = useState<{ pdb_id: string }[]>([]);
   const [chosen, setChosen] = useState<string>("");
   const palette = usePaletteId();
-  /** 对接出来的姿势。null = 还没对接，显示晶体配体。 */
+  /** 对接出来的姿势。null = 还没对接好，显示晶体配体。 */
   const [pose, setPose] = useState<DockResult | null>(null);
-  const [docking, setDocking] = useState(false);
-  const [dockSeconds, setDockSeconds] = useState(0);
   const [dockError, setDockError] = useState<string | null>(null);
-  const dockAbort = useRef<AbortController | null>(null);
-
-  // 换分子就把上一个分子的姿势丢掉。留着它等于把 A 的对接结果贴在 B 的口袋
-  // 里 —— 和"实测值跟错分子"是同一类错误。
-  useEffect(() => {
-    setPose(null);
-    onPose?.(null);
-    setDockError(null);
-  }, [smiles]);
+  /** 对接开跑的时刻。null = 没在跑。 */
+  const [dockStartedAt, setDockStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [show, setShow] = useStickyView("pocket", POCKET_DEFAULT);
+  const [spinning, setSpinning] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -385,6 +639,54 @@ export function PocketView({
       });
     return () => controller.abort();
   }, []);
+
+  /**
+   * 对接：自动开始，不用再点一次。
+   *
+   * 调度在 `lib/dock.ts` 里。结果页在用户还看着环的时候就已经替这个分子开跑
+   * 了，所以这里多半是接手一个跑了一半的任务，而不是从零起。缓存按
+   * (分子, 受体) 存，回头再看同一个分子立刻出图。
+   */
+  useEffect(() => {
+    if (!smiles || !chosen) return;
+    const cached = peekDock(smiles, chosen);
+    setPose(cached ?? null);
+    onPose?.(cached ?? null);
+    setDockError(null);
+    clearFailure(smiles, chosen);
+    if (cached) {
+      setDockStartedAt(null);
+      return;
+    }
+
+    const stop = startDock(smiles, chosen, {
+      onDone: (p) => {
+        setPose(p);
+        onPose?.(p);
+        setDockStartedAt(null);
+      },
+      onGone: () => setDockStartedAt(null),
+    });
+    const unwatch = watchFailure(smiles, chosen, (m) => {
+      setDockError(m);
+      setDockStartedAt(null);
+    });
+    setDockStartedAt(peekRunning(smiles, chosen));
+    return () => {
+      stop();
+      unwatch();
+    };
+    // `onPose` 不在依赖里：父组件每次渲染都给一个新函数，放进去会让对接每渲
+    // 染一次就重订阅一次。
+  }, [smiles, chosen]);
+
+  // 秒表。只在跑的时候走，停了就不再每秒唤醒 React。
+  useEffect(() => {
+    if (dockStartedAt === null) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [dockStartedAt]);
 
   useEffect(() => {
     if (!chosen) return;
@@ -411,7 +713,7 @@ export function PocketView({
         }),
       ]);
       if (cancelled || !host.current) return;
-      const colors = elementColors();
+      mol3dRef.current = mol3d;
       host.current.replaceChildren();
       const v = mol3d.createViewer(host.current, {
         backgroundColor: surfaceColor(),
@@ -419,17 +721,10 @@ export function PocketView({
       });
       viewer.current = v;
       v.addModel(receptor, "pdb");
-      // 线框 + 淡卡通：口袋要看清侧链朝向，卡通带会把侧链整个藏起来。
-      // 线框用正文色，不用 whiteCarbon —— 浅色配色下那是白线画在白底上。
-      v.setStyle({}, { line: { color: colors.C, opacity: 0.45 } });
-      v.addStyle({}, { cartoon: { color: "spectrum", opacity: 0.22 } });
       // 配体：有对接姿势就画它，没有就画晶体配体。两者只会出现一个 —— 同时
       // 画两根棍子，读者分不出哪根是预测、哪根是参照。
       v.addModel(pose ? pose.molblock : ligand, "sdf");
-      v.setStyle(
-        { model: 1 },
-        { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
-      );
+      paintPocket(v, mol3d, show);
       v.zoomTo({ model: 1 });
       v.zoom(0.75);
       v.render();
@@ -449,67 +744,52 @@ export function PocketView({
       viewer.current?.clear();
       viewer.current = null;
     };
-    // `pose` 在依赖里：对接完要重画。重画会重新 fetch 受体，这一次是值得的 ——
-    // 整个 3Dmol 场景要换掉一个模型，而它没有"替换第 n 个模型"的接口。
+    // `pose` 在依赖里：对接完要重画。`show` 不在：换显示方式只重刷样式，不
+    // 该重新下载两个结构文件。
   }, [chosen, pose]);
 
   /**
-   * 换配色时只重新上色，不重新下载。
-   *
-   * 这个视图的受体和配体是 fetch 来的，把 `palette` 塞进上面那个 effect 的
-   * 依赖会让每次切深浅都重拉两个结构文件。模型已经在 viewer 里了，重设底色
-   * 和样式就够。
+   * 换配色或换显示方式时只重刷样式，不重新下载。
    *
    * 模型序号是约定好的：0 是受体，1 是配体，和上面添加的顺序一致。
    */
   useEffect(() => {
     const v = viewer.current;
-    if (!v || state !== "ready") return;
-    const colors = elementColors();
+    const mol3d = mol3dRef.current;
+    if (!v || !mol3d || state !== "ready") return;
     v.setBackgroundColor(surfaceColor());
-    v.setStyle({}, { line: { color: colors.C, opacity: 0.45 } });
-    v.addStyle({}, { cartoon: { color: "spectrum", opacity: 0.22 } });
-    v.setStyle(
-      { model: 1 },
-      { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
-    );
+    paintPocket(v, mol3d, show);
     v.render();
-  }, [palette, state]);
+  }, [palette, state, show]);
 
-  /** 真的把这个分子对接进去。约 47 秒，所以带进度和取消。 */
-  const runDock = useCallback(async () => {
+  const toggleSpin = useCallback(() => {
+    const v = viewer.current;
+    if (!v) return;
+    setSpinning((on) => {
+      v.spin(on ? false : "y");
+      return !on;
+    });
+  }, []);
+
+  const retry = useCallback(() => {
     if (!smiles || !chosen) return;
-    const controller = new AbortController();
-    dockAbort.current = controller;
-    setDocking(true);
     setDockError(null);
-    setDockSeconds(0);
-    try {
-      const started = await submitDock(smiles, chosen, {
-        signal: controller.signal,
-      });
-      const done = await waitForDock(
-        started.job_id,
-        (ms) => setDockSeconds(Math.round(ms / 1000)),
-        { signal: controller.signal },
-      );
-      if (done.status === "error" || !done.result) {
-        setDockError(done.error ?? "对接失败。");
-        return;
-      }
-      setPose(done.result);
-      onPose?.(done.result);
-    } catch (err) {
-      if (err instanceof ApiError && err.kind === "aborted") return;
-      setDockError(err instanceof ApiError ? err.advice : "对接没跑起来。");
-    } finally {
-      setDocking(false);
-      dockAbort.current = null;
-    }
+    clearFailure(smiles, chosen);
+    startDock(smiles, chosen, {
+      onDone: (p) => {
+        setPose(p);
+        onPose?.(p);
+        setDockStartedAt(null);
+      },
+      onGone: () => setDockStartedAt(null),
+    });
+    setDockStartedAt(peekRunning(smiles, chosen));
   }, [smiles, chosen]);
 
-  // 组件卸载时把还在跑的对接取消掉，否则换页之后后台还占着一分钟 CPU。
-  useEffect(() => () => dockAbort.current?.abort(), []);
+  const elapsed =
+    dockStartedAt === null
+      ? 0
+      : Math.max(0, Math.round((now - dockStartedAt) / 1000));
 
   return (
     <div className="orb">
@@ -531,8 +811,8 @@ export function PocketView({
           )}
         </div>
       ) : null}
-      {list.length > 1 ? (
-        <div className="tools">
+      <div className="tools" hidden={state !== "ready"}>
+        {list.length > 1 ? (
           <select
             value={chosen}
             onChange={(e) => setChosen(e.target.value)}
@@ -544,31 +824,74 @@ export function PocketView({
               </option>
             ))}
           </select>
-        </div>
-      ) : null}
+        ) : null}
+        <ViewToggle
+          options={POCKET_SKINS}
+          value={show.skin}
+          onChange={(skin) => setShow({ ...show, skin })}
+        />
+        <button
+          type="button"
+          onClick={() => setShow({ ...show, nearOnly: !show.nearOnly })}
+          aria-pressed={show.nearOnly}
+          aria-label={show.nearOnly ? "显示整条链" : "只看口袋附近 5 Å"}
+          title={show.nearOnly ? "显示整条链" : "只看口袋附近 5 Å"}
+        >
+          <Icon name="filter" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleSpin}
+          aria-pressed={spinning}
+          aria-label={spinning ? "停止旋转" : "自动旋转"}
+          title={spinning ? "停止旋转" : "自动旋转"}
+        >
+          <Icon name="refresh" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            viewer.current?.zoomTo({ model: 1 });
+            viewer.current?.zoom(0.75);
+            viewer.current?.render();
+          }}
+          aria-label="回到初始视角"
+          title="回到初始视角"
+        >
+          <Icon name="orbit" />
+        </button>
+      </div>
       {smiles && state === "ready" ? (
-        <div className="dock-bar">
-          {docking ? (
-            <>
-              <span>对接中 · {dockSeconds} 秒</span>
-              <button type="button" onClick={() => dockAbort.current?.abort()}>
-                取消
-              </button>
-            </>
-          ) : pose ? (
+        dockError ? (
+          <div className="dock-bar err">
+            <span>{dockError}</span>
+            <button type="button" onClick={retry}>
+              重试
+            </button>
+          </div>
+        ) : dockStartedAt !== null ? (
+          <div className="dock-bar">
+            <span>对接中 · {elapsed} 秒</span>
+            <button
+              type="button"
+              onClick={() => {
+                cancelDock(smiles, chosen);
+                setDockStartedAt(null);
+              }}
+            >
+              取消
+            </button>
+          </div>
+        ) : pose ? (
+          <div className="dock-bar">
             <span
               title={`AutoDock Vina ${pose.vina_version}，穷举度 ${pose.exhaustiveness}，种子 ${pose.seed}，${pose.n_poses} 个姿势里最好的那个`}
             >
               对接分数 <b>{pose.vina_score.toFixed(2)}</b> kcal/mol
             </span>
-          ) : (
-            <button type="button" onClick={() => void runDock()}>
-              把这个分子对接进去（约 47 秒）
-            </button>
-          )}
-        </div>
+          </div>
+        ) : null
       ) : null}
-      {dockError ? <div className="dock-bar err">{dockError}</div> : null}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   type CSSProperties,
 } from "react";
 import type { ScreenRow } from "../lib/api";
+import { usePrewarmDock } from "../lib/dock";
 import { useStore } from "../lib/store";
 import { Icon } from "../ui/Icon";
 import { Empty, Hint, Mark, Num, markOf } from "../ui/bits";
@@ -121,6 +122,10 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
   // 数组，拿它当依赖的话下面三个 memo 一个都不会生效（lint 也会这么说）。
   const result = batch?.result ?? null;
   const rows = result?.rows;
+
+  // 提前开跑：用户停在环这边的这几十秒本来就在流逝，等他点进单体页再对接就
+  // 是白等一次。放在早退之前 —— hook 不能写在 `if (!batch)` 后面。
+  usePrewarmDock(rows?.find((r) => r.input_index === focus)?.smiles);
 
   const sorted = useMemo(() => {
     if (!rows) return [];

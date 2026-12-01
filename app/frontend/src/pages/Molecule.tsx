@@ -19,7 +19,12 @@ import { useStore } from "../lib/store";
 import { trustOf } from "../lib/trust";
 import { Icon } from "../ui/Icon";
 import { Empty, Hint, Mark, Num, Progress, markOf } from "../ui/bits";
-import { FlatView, MoleculeView, PocketView } from "../ui/Viewer3D";
+import {
+  FlatView,
+  MoleculeView,
+  PocketView,
+  type MolShow,
+} from "../ui/Viewer3D";
 
 export function MoleculePage({ onBack }: { onBack: () => void }) {
   const { batch, focus } = useStore();
@@ -28,6 +33,11 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
   const [detail, setDetail] = useState<MoleculeDetail | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "fail">("idle");
   const [reason, setReason] = useState<string | null>(null);
+  /** 三维视图现在的画法。图注据此改口 —— 关了归因还写"球越大"就是撒谎。 */
+  const [molMode, setMolMode] = useState<MolShow>({
+    skin: "ball",
+    attribution: true,
+  });
   /** 对接出来的姿势。由 `PocketView` 回报，图注据此改口径。 */
   const [pose, setPose] = useState<DockResult | null>(null);
 
@@ -227,17 +237,24 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
                 weights={weights}
                 nAtoms={detail.n_atoms}
                 molblock={detail.molblock}
+                onMode={setMolMode}
               />
             ) : null}
           </div>
           <figcaption>
             <b>投入的分子 · 三维</b>
             {detail ? `${detail.n_atoms} 个原子。` : ""}
-            {detail?.molblock
-              ? weights
-                ? "球越大 = 遮住这个原子时，12 个毒性终点里变化最大的那个变得越多；颜色只表示元素。"
-                : "没有归因数据，球大小统一，只表示元素。"
-              : "立体形状还没接进来。"}
+            {!detail?.molblock
+              ? "立体形状还没接进来。"
+              : molMode.skin === "space"
+                ? "每个球是原子的范德华半径 —— 这是这个分子占多大一团。颜色只表示元素。"
+                : molMode.skin === "stick"
+                  ? "只画骨架怎么连，不画原子大小。颜色只表示元素。"
+                  : molMode.attribution && weights
+                    ? "球越大 = 遮住这个原子时，12 个毒性终点里变化最大的那个变得越多；颜色只表示元素。"
+                    : weights
+                      ? "归因关着，球大小统一，只表示元素。"
+                      : "没有归因数据，球大小统一，只表示元素。"}
           </figcaption>
         </figure>
 
@@ -256,9 +273,9 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
               </>
             ) : (
               <>
-                现在画的是实验解出的复合物，里面那个小分子是跟着晶体一起解出来的
-                配体，<strong>不是</strong>你投入的这个。按圆里那个按钮可以真的把
-                你的分子对接进去。
+                正在把<strong>你投入的这个分子</strong>对接进去，要几十秒。现在
+                画的还是实验解出的复合物，里面那个小分子是跟着晶体一起解出来的
+                配体，<strong>不是</strong>你投入的这个。
               </>
             )}
           </figcaption>

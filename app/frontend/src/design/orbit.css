@@ -1308,7 +1308,8 @@ dl.facts dd.big {
   z-index: 3;
   display: grid;
   gap: var(--space-1);
-  opacity: 0;
+  /* 静止时半透明而不是全隐：这几个是显示设定，藏到悬停才出现等于没有。 */
+  opacity: 0.45;
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 .orb:hover > .tools,
@@ -1329,6 +1330,31 @@ dl.facts dd.big {
 .orb > .tools button svg {
   width: 14px;
   height: 14px;
+}
+
+/* 一组互斥的显示方式。挨成一条，和旁边各管各的开关区分开 —— 它们是"选一
+   个"，不是三个独立开关。跟着角标竖排，不然会从圆的右上角伸出去。 */
+.orb > .tools > .seg {
+  display: grid;
+  border: var(--border-w-hair) solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.orb > .tools > .seg > button {
+  border: 0;
+  border-radius: 0;
+}
+.orb > .tools > .seg > button + button {
+  border-top: var(--border-w-hair) solid var(--border-subtle);
+}
+.orb > .tools button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  border-color: var(--accent);
+}
+.orb > .tools button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* 圆所在的那一格。单独一层，是为了让 `.orb` 的 cqw/cqh 量到"去掉图注之后
