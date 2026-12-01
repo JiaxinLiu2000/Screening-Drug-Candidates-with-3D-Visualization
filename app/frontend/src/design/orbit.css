@@ -1058,15 +1058,14 @@ dl.facts dd.big {
 /* =====================================================================
    三维视图
    ===================================================================== */
-/* 圆的尺寸由**较短的那根轴**决定。
+/* 圆必须真的是圆。
 
-   原来只写 width:100% + aspect-ratio:1，于是高度完全跟着列宽走：1440 下列宽
-   约 415px，圆就是 415 高，加上图注一共 550，而那一行只有 527 —— 多出来的
-   23px 被 overflow:hidden 悄悄切掉了。这种"被压扁"不会触发溢出检查，因为内容
-   并没有超出页面，只是超出了自己那一格。
+   以前靠 `height:100%; width:auto; max-width:100%`，在"格子比它高还窄"的时候
+   高度撑满而宽度被 max-width 夹住，于是圆变成椭圆 —— 加了平面图那一列、三维
+   那两列变窄之后立刻就看得出来。
 
-   现在高度跟着行走（height:100%），宽度由 aspect-ratio 推出来，再被
-   max-width 兜住。两根轴哪根紧就听哪根的。 */
+   现在边长取格子宽高里较小的那个：`min(100cqw, 100cqh)`。父级 `figure.port`
+   的第一行声明成容器，所以 `cqh` 量的是去掉图注之后剩下的高度。 */
 .orb {
   position: relative;
   border-radius: 50%;
@@ -1074,11 +1073,10 @@ dl.facts dd.big {
   border: var(--border-w-hair) solid var(--border-strong);
   background: var(--bg-surface);
   aspect-ratio: 1;
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  max-height: 100%;
+  width: min(100cqw, 100cqh);
+  height: auto;
   justify-self: center;
+  align-self: center;
 }
 .orb > .host {
   position: absolute;
@@ -1087,45 +1085,41 @@ dl.facts dd.big {
 .orb canvas {
   display: block;
 }
-/* 平面结构图：缩在角落的小卡。
-   必须有自己的不透明底，否则它就贴在三维画布上，而画布是深色配色时是深的。
-   颜色统一成正文色：RDKit 会把氧画成字面红，那个红和保留的危险色撞车 ——
-   读者会以为那个原子"有问题"。这张小图只用来认形状，不承载任何语义。 */
-.orb > .flat {
-  position: absolute;
-  left: 6%;
-  bottom: 6%;
-  height: 34%;
-  z-index: 2;
-  background: var(--bg-surface);
-  border: var(--border-w-hair) solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1);
+/* 平面结构图：自己一格，不再压在三维那个圆上。
+
+   以前它是 `.orb` 里一张绝对定位的小卡，和三维图抢同一块地方，边界还切到
+   圆弧上，看起来像渲染坏了。现在它是栅格里的一列。
+
+   只重上描边与字形填充：填充里既有键线也有原子标签，一刀切会把整张图涂黑
+   （上一版就是这么黑的）。背景矩形在消毒时已经去掉。RDKit 默认把氧画成字面
+   红，而红是保留给"不可信"的 —— 读者会以为那个原子有问题。这张图只用来认
+   结构，不承载任何语义。 */
+.flat-card {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--space-3);
   color: var(--fg-default);
 }
-/* 只重上描边。填充里既有键线也有背景和原子标签，一刀切会把整张卡涂黑
-   （上一版就是这么黑的）。背景矩形已经在消毒时去掉了。 */
-/* 键线（有描边的 path）和原子标签（RDKit 把字形画成填充的 path，不是 text）
-   都统一成正文色。RDKit 默认把氧画成字面红，而红是保留给"不可信"的 ——
-   读者会以为那个原子有问题。这张小图只用来认形状，不承载任何语义。
-   背景矩形已经在消毒时去掉了，所以这条规则不会把整张卡涂黑。 */
-.orb > .flat svg path,
-.orb > .flat svg line,
-.orb > .flat svg polyline,
-.orb > .flat svg text,
-.orb > .flat svg tspan {
+.flat-card svg path,
+.flat-card svg line,
+.flat-card svg polyline,
+.flat-card svg text,
+.flat-card svg tspan {
   stroke: currentColor;
 }
-.orb > .flat svg path[fill]:not([fill="none"]),
-.orb > .flat svg text,
-.orb > .flat svg tspan {
+.flat-card svg path[fill]:not([fill="none"]),
+.flat-card svg text,
+.flat-card svg tspan {
   fill: currentColor;
 }
-.orb > .flat svg,
-.orb > .flat img {
+.flat-card svg {
   display: block;
+  width: 100%;
   height: 100%;
-  width: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
 /* 三维视图的角标按钮（旋转、重置） */
 .orb > .tools {
@@ -1156,6 +1150,19 @@ dl.facts dd.big {
 .orb > .tools button svg {
   width: 14px;
   height: 14px;
+}
+
+/* 圆所在的那一格。单独一层，是为了让 `.orb` 的 cqw/cqh 量到"去掉图注之后
+   剩下的地方"—— 容器查询量的是容器自己的盒子，把 figure 直接声明成容器会
+   把图注的高度一起算进去。 */
+.orb-slot {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  container-type: size;
 }
 
 figure.port {
@@ -1239,113 +1246,171 @@ figure.port figcaption b {
 }
 
 /* =====================================================================
-   投入页
+   投入页：空环当底，圆心是标题和那一个按钮
    ===================================================================== */
-.submit-grid {
+/* 这里原来是 `.submit-grid` 那一套：左右两块面板、靶点长列表、SMILES 文本框、
+   门限滑杆，连同它们各自的疑难（flex 被压扁、行模板套不住两列）。整套删掉
+   了 —— 设计稿和 UX_FLOW §4 给的都是"一个决定 + 一个动作"，而手动贴 SMILES
+   的入口 2026-11-28 就判过要去掉。 */
+.launch-page {
+  grid-template-rows: minmax(0, 1fr);
+}
+.launch {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: var(--space-5);
-  min-height: 0;
-}
-/* 两列都是 flex 列，让带 .grow 的那个面板吃掉剩余高度。行模板在这里同样
-   是错的：左列一个面板、右列两个，一份模板套不住两种。 */
-.submit-grid > .left,
-.submit-grid > .right {
-  display: flex;
-  flex-direction: column;
+  /* 环和圆心占满剩下的高度，站点自己一行。站点曾经是绝对定位压在环上的，
+     结果和环下沿那几个结合分数刻度叠在一起 —— 实测 14.5 那个标签被标签挡掉
+     了一半。各占一行就不会有这个问题。 */
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-content: center;
   gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.dish {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
   min-height: 0;
 }
-/* flex 子项默认 flex-shrink:1，也就是允许被压到比内容还矮。右列那个说明面板
-   因此被挤成 34px 高而内容有 213px —— 内容没有溢出容器，所以 overflow 检查
-   发现不了，它只是被切掉了。不想长高的面板必须明确说"也不许被压"。 */
-.submit-grid > .left > *,
-.submit-grid > .right > * {
-  flex: none;
-}
-.submit-grid > .left > .panel.grow,
-.submit-grid > .right > .panel.grow {
-  flex: 1 1 auto;
-  min-height: 0;
+/* 环只是底图：它不接鼠标，否则会把按钮和站点的点击吃掉；也压暗一档，
+   否则中位那条虚线正好从副标题上穿过去，读起来像两层东西叠着。
+   结果页的环是主角，不受这条影响。 */
+.dish > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.5;
 }
 
-/* 靶点清单 */
-.target-list {
+.hub {
+  position: relative;
+  z-index: 2;
   display: grid;
-  gap: 1px;
-  align-content: start;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(34ch, 100%);
+  text-align: center;
 }
-.target-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-w-hair) solid transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  text-align: left;
-  background: transparent;
+.hub h1 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-tight);
+}
+.hub p {
+  margin: 0 0 var(--space-3);
+  color: var(--fg-muted);
   font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+.hub-run {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
   width: 100%;
 }
-.target-row:hover {
-  background: var(--bg-sunken);
-}
-.target-row[aria-selected="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.target-row .gene {
+
+/* 整页唯一的主按钮，所以它可以是整页最大的那个控件。 */
+.go {
+  font: inherit;
+  font-size: var(--fs-md);
   font-weight: var(--fw-medium);
+  color: var(--fg-on-accent);
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-pill);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  transition: filter var(--dur-fast) var(--ease-out);
 }
-.target-row .full {
-  color: var(--fg-muted);
+.go:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.go:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* 跑的是哪个蛋白就写在按钮上：决定和动作之间不该隔着一次视线移动。 */
+.go em {
+  font-style: normal;
   font-size: var(--fs-xs);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.target-row .n {
-  color: var(--fg-muted);
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
-}
-.target-row i.pip {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: var(--border-w-hair) solid var(--fg-muted);
-  flex: none;
-}
-.target-row i.pip[data-full="true"] {
-  background: var(--fg-muted);
+  opacity: 0.82;
 }
 
-/* 分子输入 */
-.smiles-box {
+/* 站点：环边上的蛋白。 */
+.stations {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 0;
-}
-.smiles-box > .field {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-}
-.smiles-box textarea {
-  flex: 1 1 auto;
-  min-height: 7lh;
-  font-size: var(--fs-xs);
-}
-.line-state {
-  display: flex;
-  gap: var(--space-4);
-  font-size: var(--fs-xs);
-  color: var(--fg-muted);
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
+  gap: var(--space-2);
+  width: min(96ch, 100%);
+}
+.station-find {
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--fg-default);
+  width: 20ch;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--bg-surface);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--fg-default);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.chip b {
+  font-weight: var(--fw-medium);
+}
+.chip span {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 实心点 = 实测够抽满一批，空心 = 实测少。一个点省掉一句话。 */
+.chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  border: var(--border-w-hair) solid var(--fg-muted);
+}
+.chip i.full {
+  background: var(--fg-muted);
+}
+.chip.sel {
+  border-color: var(--accent);
+  border-width: var(--border-w-thick);
+}
+.chip.rest {
+  border-style: dashed;
+  color: var(--fg-muted);
+  cursor: default;
 }
 
 /* =====================================================================
@@ -1437,7 +1502,9 @@ figure.port figcaption b {
 
 .mol-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(200px, 0.72fr);
+  /* 平面图那一列窄些：它只要认得出骨架，不必和两个三维视图一样大。 */
+  grid-template-columns:
+    minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 1fr) minmax(190px, 0.68fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--space-5);
   min-height: 0;
@@ -1589,30 +1656,8 @@ figure.port figcaption b {
   .results-grid > aside {
     display: none;
   }
-  /* 两列叠成一列就装不下了。整页仍然不滚 —— 这块网格自己成为那个明确标注
-     的可滚区，并把"要长高"的要求取消：在可滚的容器里，flex:1 会把面板撑到
-     无穷高。 */
-  .submit-grid {
-    grid-template-columns: minmax(0, 1fr);
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    align-content: start;
-  }
-  .submit-grid > .left,
-  .submit-grid > .right {
-    min-height: 0;
-  }
-  .submit-grid > .left > .panel.grow,
-  .submit-grid > .right > .panel.grow {
-    flex: none;
-  }
-  .submit-grid .target-list {
-    max-height: 46vh;
-  }
-  .submit-grid .smiles-box textarea {
-    min-height: 9lh;
-  }
+  /* 投入页窄屏不用特殊处理：站点本来就是 flex-wrap 的一排小标签，
+     自己会折行。 */
   .brand span {
     display: none;
   }
@@ -1707,10 +1752,7 @@ a { text-decoration: none; }
   min-height: 0;
 }
 
-/* 靶点行：基因名、全称、条数。全称窄屏下让位，它是补充不是主语。 */
-.target-row .full {
-  min-width: 0;
-}
+
 
 /* 折叠的"调一下门限" */
 .submit-page details.adv summary,
@@ -1858,31 +1900,10 @@ dl.facts.compact dd {
   .help-grid > .panel:first-child {
     grid-row: auto;
   }
-  .target-row .full {
-    display: none;
-  }
 }
 
-/* 没有立体形状时，平面结构图从角落的小卡升级成这个圆的主角：
-   它此刻是唯一的结构信息，缩在 34% 的角落里是在贬低自己。 */
-.orb:has(> .v3-cover[data-kind="none"]) > .flat {
-  position: absolute;
-  inset: 14%;
-  left: 14%;
-  bottom: auto;
-  height: auto;
-  width: auto;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  z-index: 5;
-}
-.orb:has(> .v3-cover[data-kind="none"]) > .flat svg {
-  height: 100%;
-  width: 100%;
-}
-/* 这种情况下的说明文字挪到圆的下沿，别压住结构图。 */
+/* 没有立体形状时，三维那个圆里只剩说明文字，所以文字挪到圆的下沿居中 ——
+   平面结构图已经自己一格，不再需要"升级成圆的主角"那套规则。 */
 .orb > .v3-cover[data-kind="none"] {
   align-items: end;
   background: transparent;

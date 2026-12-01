@@ -14,7 +14,7 @@ import { useStore } from "../lib/store";
 import { trustOf } from "../lib/trust";
 import { Icon } from "../ui/Icon";
 import { Empty, Hint, Mark, Num, Progress, markOf } from "../ui/bits";
-import { MoleculeView, PocketView } from "../ui/Viewer3D";
+import { FlatView, MoleculeView, PocketView } from "../ui/Viewer3D";
 
 export function MoleculePage({ onBack }: { onBack: () => void }) {
   const { batch, focus } = useStore();
@@ -179,48 +179,62 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
       </dl>
 
       <div className="mol-grid">
+        <figure className="port flat-port">
+          <div className="orb-slot">
+            {detail ? <FlatView svg={detail.svg} /> : null}
+          </div>
+          <figcaption>
+            <b>投入的分子 · 平面</b>
+            化学家画分子的那种画法。它只说这个分子<strong>是什么</strong>，
+            形状看右边那个。
+          </figcaption>
+        </figure>
+
         <figure className="port">
-          {state === "loading" ? (
-            <div className="orb">
-              <div className="v3-cover">
-                <div className="v3-load">
-                  <Progress value={null} label="正在算三维构象" />
-                  <span>正在算三维构象…</span>
+          <div className="orb-slot">
+            {state === "loading" ? (
+              <div className="orb">
+                <div className="v3-cover">
+                  <div className="v3-load">
+                    <Progress value={null} label="正在算三维构象" />
+                    <span>正在算三维构象…</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : state === "fail" ? (
-            <div className="orb">
-              <div className="v3-cover">
-                <Empty
-                  icon="warn"
-                  kind="warn"
-                  title="这个分子的细节没取到"
-                  body={reason ?? undefined}
-                />
+            ) : state === "fail" ? (
+              <div className="orb">
+                <div className="v3-cover">
+                  <Empty
+                    icon="warn"
+                    kind="warn"
+                    title="这个分子的细节没取到"
+                    body={reason ?? undefined}
+                  />
+                </div>
               </div>
-            </div>
-          ) : detail ? (
-            <MoleculeView
-              svg={detail.svg}
-              weights={weights}
-              nAtoms={detail.n_atoms}
-              molblock={detail.molblock}
-            />
-          ) : null}
+            ) : detail ? (
+              <MoleculeView
+                weights={weights}
+                nAtoms={detail.n_atoms}
+                molblock={detail.molblock}
+              />
+            ) : null}
+          </div>
           <figcaption>
-            <b>{detail?.molblock ? "投入的分子 · 三维" : "投入的分子 · 平面"}</b>
+            <b>投入的分子 · 三维</b>
             {detail ? `${detail.n_atoms} 个原子。` : ""}
             {detail?.molblock
               ? weights
                 ? "球越大 = 遮住这个原子时，12 个毒性终点里变化最大的那个变得越多；颜色只表示元素。"
                 : "没有归因数据，球大小统一，只表示元素。"
-              : "立体形状还没接进来，这张是真实的平面结构。"}
+              : "立体形状还没接进来。"}
           </figcaption>
         </figure>
 
         <figure className="port">
-          <PocketView />
+          <div className="orb-slot">
+            <PocketView />
+          </div>
           <figcaption>
             <b>口袋 · 为什么会黏住</b>
             实验解出的复合物。里面那个小分子是跟着晶体一起解出来的配体，

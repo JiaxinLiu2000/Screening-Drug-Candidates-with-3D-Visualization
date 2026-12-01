@@ -50,7 +50,8 @@ const TERMS: { q: string; a: string }[] = [
 ];
 
 export function HelpPage() {
-  const { prefs, setPrefs, forgetEverything, toast } = useStore();
+  const { prefs, setPrefs, draft, setDraft, forgetEverything, toast } =
+    useStore();
   const [confirming, setConfirming] = useState(false);
   const [report, setReport] = useState(() => ({
     items: storageReport(),
@@ -173,6 +174,29 @@ export function HelpPage() {
           </div>
           <p className="t-caption" style={{ margin: 0 }}>
             投影用深色那几套，对比更强。字号跟随系统设置。
+          </p>
+          <div className="field">
+            <label htmlFor="thr">
+              判「不可信」的门限 {draft.threshold.toFixed(2)}
+            </label>
+            <input
+              id="thr"
+              type="range"
+              min={0}
+              max={0.9}
+              step={0.05}
+              value={draft.threshold}
+              onChange={(e) =>
+                setDraft({ threshold: Number(e.target.value) })
+              }
+            />
+          </div>
+          {/* 这个旋钮本来挡在投入页的第一步上。它是个高级选项：默认 0.40 有
+              实验依据（`results/abstention.json`），第一次打开的人不需要动它，
+              而摆在那儿会让"挑个蛋白按一下"看起来像要先做四个决定。 */}
+          <p className="t-caption" style={{ margin: 0 }}>
+            跟训练集最像的那个分子，相似度低于这个数就标成「不可信」。调高＝更严。
+            默认 0.40 来自弃答实验，不是随手定的。
           </p>
         </section>
       </div>

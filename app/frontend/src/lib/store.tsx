@@ -59,50 +59,29 @@ export interface Batch {
   truth?: { split: string; seed: number; bySmiles: Record<string, number> };
 }
 
-/** 「抽一批」抽出来的那批，连同它的实测答案。 */
-export interface Drawn {
-  targetId: string | null;
-  split: string;
-  seed: number;
-  /**
-   * 抽出来时填进输入框的那段文本。
-   *
-   * 留着是为了判断"框里现在装的还是不是这一批"：下面那句"抽自 … 种子 N，
-   * 50 个有实测答案"描述的是**这一批**，一旦用户改了框里的内容或者按了
-   * 「放一批示例」，它描述的就是一批已经不在框里的分子了。
-   */
-  text: string;
-  bySmiles: Record<string, number>;
-  counts: { measured: number; filler: number; control: number };
-  folds: Record<string, number>;
-  poolSize: number;
-  caveat: string;
-  foldCaveat: string;
-}
-
 /**
- * 投入页上还没提交的东西。
+ * 投入页上还没提交的选择。
  *
- * 放在 store 里而不是页面的 useState 里，因为换页会把页面卸载：打完分去结果
- * 页看一眼，再回来改两个分子，输入框却空了，连"这批是从哪儿抽的"也一起没
- * 了。抽一批要跑一次网络请求，把它丢掉等于让用户重抽 —— 而重抽会换种子，
- * 于是回来的根本不是刚才那批。
+ * 放在 store 里而不是页面的 useState 里，因为换页会把页面卸载：去结果页看一
+ * 眼再回来，选过的蛋白不该变回默认值。
  *
- * 只活在内存里，不落盘：这是正在编辑的东西，不是偏好。
+ * 只活在内存里，不落盘：这是正在做的选择，不是偏好。
+ *
+ * 这里曾经还存着输入框的文本和抽到的那一批（`text` / `drawn`）。手动输入的
+ * 入口去掉之后，抽样和打分变成同一个动作里的两步，那批分子从抽到用都在一个
+ * 函数里传递，不再需要经过全局状态 —— 答案也因此只可能跟着产生它的那次抽样
+ * 走，不会出现"框里换了分子、旁边还贴着上一批答案"的中间态。
  */
 export interface Draft {
   /** 用户点过的靶点；null 表示还没点，由页面决定默认值。 */
   picked: string | null;
-  text: string;
+  /** 判为"不可信"的相似度门限。旋钮在「怎么读」页。 */
   threshold: number;
-  drawn: Drawn | null;
 }
 
 export const DRAFT_EMPTY: Draft = {
   picked: null,
-  text: "",
   threshold: 0.4,
-  drawn: null,
 };
 
 /**

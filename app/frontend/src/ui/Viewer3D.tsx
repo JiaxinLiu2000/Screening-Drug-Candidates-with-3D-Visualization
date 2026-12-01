@@ -126,16 +126,37 @@ function usePaletteId(): string {
   return id;
 }
 
+/* ----------------------------------------------------------- 平面结构 */
+
+/**
+ * 二维结构图，自己一格。
+ *
+ * 原来它是叠在三维视图那个圆里的一个小方块（设计稿也是这么画的），实测看起来
+ * 就是一张图压在另一张图上面，边界还切到圆弧 —— 两张图抢同一块地方，谁也没
+ * 看清。它们回答的本来就是两个问题：「这个分子是什么」和「它长成什么形状」。
+ */
+export function FlatView({ svg }: { svg: string }) {
+  const host = useRef<HTMLDivElement>(null);
+
+  // 消毒后用 DOM 接口挂进去，不碰 innerHTML / dangerouslySetInnerHTML。
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    node.replaceChildren();
+    const clean = sanitizeSvg(svg);
+    if (clean.svg) node.appendChild(clean.svg);
+  }, [svg]);
+
+  return <div className="flat-card" ref={host} />;
+}
+
 /* ------------------------------------------------------- 投入的分子 */
 
 export function MoleculeView({
-  svg,
   weights,
   nAtoms,
   molblock,
 }: {
-  /** 后端画的 2D 结构图，未消毒 —— 消毒在这里做。 */
-  svg: string;
   /** `attribution.max_per_atom`。给 null 表示这个分子没有归因。 */
   weights: number[] | null;
   nAtoms: number;
@@ -152,21 +173,12 @@ export function MoleculeView({
   molblock: string | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const flat = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
   const palette = usePaletteId();
 
-  // 2D 结构图：消毒后用 DOM 接口挂进去，不碰 innerHTML / dangerouslySetInnerHTML。
-  useEffect(() => {
-    const node = flat.current;
-    if (!node) return;
-    node.replaceChildren();
-    const clean = sanitizeSvg(svg);
-    if (clean.svg) node.appendChild(clean.svg);
-  }, [svg]);
 
   useEffect(() => {
     let cancelled = false;
@@ -178,7 +190,7 @@ export function MoleculeView({
     if (!molblock) {
       setState("none");
       setReason(
-        "服务端目前只给平面结构。立体形状要另算（RDKit ETKDG），还没接进这条路。下面这张平面图是真的。",
+        "服务端目前只给平面结构。立体形状要另算（RDKit ETKDG），还没接进这条路。左边那张平面图是真的。",
       );
       return;
     }
@@ -255,7 +267,6 @@ export function MoleculeView({
   return (
     <div className="orb">
       <div className="host" ref={host} />
-      <div className="flat" ref={flat} />
       {state !== "ready" ? (
         <div className="v3-cover" data-kind={state}>
           {state === "fail" ? (

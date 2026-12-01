@@ -267,15 +267,28 @@ export function Ring({
         </g>
       ))}
 
-      {/* 中心：这一批是对着谁打的分 */}
-      <circle className="po-hub" cx={cx} cy={cy} r={rMin - 42} />
-      <text className="po-hub-t" x={cx} y={hubSub ? cy : cy + 4} textAnchor="middle">
-        {hubLabel}
-      </text>
-      {hubSub ? (
-        <text className="po-hub-s" x={cx} y={cy + 15} textAnchor="middle">
-          {hubSub}
-        </text>
+      {/* 中心：这一批是对着谁打的分。
+
+          `hubLabel` 给空字符串时整块不画 —— 投入页用的就是这个空环，那里圆心
+          属于行动按钮，在它背后铺一个实心圆只会把字盖住。设计稿里这条写的是
+          「the centre belongs to the call to action」。 */}
+      {hubLabel ? (
+        <>
+          <circle className="po-hub" cx={cx} cy={cy} r={rMin - 42} />
+          <text
+            className="po-hub-t"
+            x={cx}
+            y={hubSub ? cy : cy + 4}
+            textAnchor="middle"
+          >
+            {hubLabel}
+          </text>
+          {hubSub ? (
+            <text className="po-hub-s" x={cx} y={cy + 15} textAnchor="middle">
+              {hubSub}
+            </text>
+          ) : null}
+        </>
       ) : null}
     </svg>
   );
