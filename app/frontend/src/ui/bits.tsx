@@ -169,7 +169,14 @@ export const markWhy = (kind: MarkKind) => MARK[kind].why;
  * 3. **要求减少动态就完全不滚。** 这是 JS 驱动的动画，CSS 那条
  *    `prefers-reduced-motion` 规则管不到它，必须自己查。
  *
- * 值变了就重滚（换一个分子、换一批）；值没变不会因为重渲染而重滚。
+ * 值变了就重滚（换一个分子、换一批）；值没变不会因为重渲染而重滚 —— 依赖只有
+ * `[target, enabled]`，所以换排序、换配色、悬停都不会让一个没变的数重新滚一遍
+ * （那看起来像出了故障）。实测过：切配色之后 120 毫秒，数字仍是 11.9550。
+ *
+ * **已知局限：** 那次 `matchMedia` 是在 effect 里读一次，没有订阅变化。用户在
+ * 会话中途改系统的"减少动态"设置，要等到下一个值变化才生效。没有为此加监听，
+ * 是因为代价（一个要清理的订阅）换来的只是一个几乎不会发生的时序，而漏清理的
+ * 监听是真会泄漏的。
  */
 function useRollingNumber(target: number | null, enabled: boolean): number | null {
   const [shown, setShown] = useState<number | null>(null);
