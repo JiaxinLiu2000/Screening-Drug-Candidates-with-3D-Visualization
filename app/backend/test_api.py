@@ -533,6 +533,21 @@ class PortAgreement(unittest.TestCase):
                 self.assertIn(f"http://127.0.0.1:{self.api}", connect)
                 self.assertIn(f"http://localhost:{self.api}", connect)
 
+    def test_the_dev_csp_allows_the_hmr_websocket(self) -> None:
+        """Vite's hot reload opens a websocket back to its own origin.
+
+        Left on the old port, CSP blocks it and nothing says so on the page --
+        the app still loads and still scores, only hot reload dies, which is
+        the kind of breakage that gets blamed on Vite for a week. Confirmed in
+        a browser that CSP really does enforce this: a websocket to an origin
+        outside the policy raised a `securitypolicyviolation` event, one to
+        this origin raised none.
+        """
+        config = self._text("app", "frontend", "vite.config.ts")
+        connect = re.search(r"connect-src ([^;\"]+)", config).group(1)
+        self.assertIn(f"ws://127.0.0.1:{self.web}", connect)
+        self.assertIn(f"ws://localhost:{self.web}", connect)
+
     def test_the_interface_is_served_on_the_port_cors_allows(self) -> None:
         config = self._text("app", "frontend", "vite.config.ts")
         self.assertEqual(
