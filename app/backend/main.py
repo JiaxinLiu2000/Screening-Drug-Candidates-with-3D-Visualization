@@ -364,6 +364,55 @@ def screen_status(job_id: str) -> dict:
     return job
 
 
+class DockRequest(BaseModel):
+    smiles: str
+    pdb_id: str
+
+
+def _run_dock(job_id: str, request: DockRequest) -> None:
+    started = time.time()
+    try:
+        result = service.dock(request.smiles, request.pdb_id)
+        with _JOBS_LOCK:
+            _JOBS[job_id].update(status="done", result=result, n_done=1,
+                                 seconds=round(time.time() - started, 2))
+    except Exception as exc:
+        with _JOBS_LOCK:
+            _JOBS[job_id].update(
+                status="error",
+                error=error_body(
+                    "job_failed" if isinstance(exc, service.ServiceError)
+                    else "internal",
+                    f"{type(exc).__name__}: {exc}")["error"],
+                seconds=round(time.time() - started, 2))
+
+
+@app.post("/api/dock", status_code=202)
+def dock(request: DockRequest) -> dict:
+    """Dock one molecule into one pocket. Takes about 47 seconds.
+
+    A job rather than a request, and polled through the same `/api/screen/{id}`
+    endpoint, because it is the same thing to a caller: something slow is
+    running and it wants to know whether it finished. A second status endpoint
+    would be a second shape for one idea.
+
+    No `n_done` progress: Vina reports nothing until it is finished, so a
+    fraction here would be invented. The job carries `n_input: 1` and the
+    interface shows elapsed time, which is a real measurement.
+    """
+    smiles = request.smiles.strip()
+    if not smiles:
+        raise ApiError(422, "validation", "no SMILES supplied")
+
+    job_id = uuid.uuid4().hex[:12]
+    with _JOBS_LOCK:
+        _JOBS[job_id] = {"job_id": job_id, "status": "running", "n_input": 1,
+                         "submitted_at": time.time()}
+    _POOL.submit(_run_dock, job_id, request.model_copy(
+        update={"smiles": smiles}))
+    return {"job_id": job_id, "status": "running", "n_input": 1}
+
+
 @app.get("/api/molecule")
 def molecule(smiles: str) -> dict:
     try:

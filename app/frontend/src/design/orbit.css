@@ -1258,6 +1258,48 @@ dl.facts dd.big {
   max-height: 100%;
   object-fit: contain;
 }
+
+/* 对接那条小横幅。贴在圆的下沿内侧：它说的是圆里现在画着什么，不该跑到图注
+   那边去 —— 图注描述这张图的含义，这里是一个动作和它的结果。 */
+.dock-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 90%;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: var(--border-w-hair) solid var(--border-subtle);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.dock-bar b {
+  color: var(--fg-default);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+.dock-bar button {
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--fg-on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-3);
+  cursor: pointer;
+}
+.dock-bar.err {
+  color: var(--sem-danger);
+  border-color: var(--sem-danger);
+  white-space: normal;
+  text-align: center;
+}
 /* 三维视图的角标按钮（旋转、重置） */
 .orb > .tools {
   position: absolute;

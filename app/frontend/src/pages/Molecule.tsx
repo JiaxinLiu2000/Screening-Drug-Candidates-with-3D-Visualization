@@ -9,7 +9,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { ApiError, getMolecule, type MoleculeDetail } from "../lib/api";
+import {
+  ApiError,
+  getMolecule,
+  type DockResult,
+  type MoleculeDetail,
+} from "../lib/api";
 import { useStore } from "../lib/store";
 import { trustOf } from "../lib/trust";
 import { Icon } from "../ui/Icon";
@@ -23,6 +28,8 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
   const [detail, setDetail] = useState<MoleculeDetail | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "fail">("idle");
   const [reason, setReason] = useState<string | null>(null);
+  /** 对接出来的姿势。由 `PocketView` 回报，图注据此改口径。 */
+  const [pose, setPose] = useState<DockResult | null>(null);
 
   useEffect(() => {
     if (!row || row.error !== null) {
@@ -236,12 +243,24 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
 
         <figure className="port" data-port="pocket">
           <div className="orb-slot">
-            <PocketView />
+            <PocketView smiles={row.smiles} onPose={setPose} />
           </div>
           <figcaption>
             <b>口袋 · 为什么会黏住</b>
-            实验解出的复合物。里面那个小分子是跟着晶体一起解出来的配体，
-            <strong>不是</strong>你投入的这个 —— 对接要几十秒，没放在这条路上。
+            {pose ? (
+              <>
+                这是<strong>你投入的这个分子</strong>被 AutoDock Vina 对接进去的
+                姿势，分数 {pose.vina_score.toFixed(2)} kcal/mol，九个姿势里最好的
+                一个。同一套设置在 447 个复合物上实测：最好那个姿势落在 2 Å 以内
+                的占 52.8%，九个里至少一个落在 2 Å 以内的占 78.5%。
+              </>
+            ) : (
+              <>
+                现在画的是实验解出的复合物，里面那个小分子是跟着晶体一起解出来的
+                配体，<strong>不是</strong>你投入的这个。按圆里那个按钮可以真的把
+                你的分子对接进去。
+              </>
+            )}
           </figcaption>
         </figure>
 

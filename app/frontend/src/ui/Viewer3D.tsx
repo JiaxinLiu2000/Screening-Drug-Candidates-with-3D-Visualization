@@ -18,7 +18,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, getStructures, structureUrl } from "../lib/api";
+import {
+  ApiError,
+  getStructures,
+  structureUrl,
+  submitDock,
+  waitForDock,
+  type DockResult,
+} from "../lib/api";
 import { sanitizeSvg } from "../lib/svg";
 import { Icon } from "./Icon";
 import { Empty, Progress } from "./bits";
@@ -319,13 +326,23 @@ export function MoleculeView({
 /* --------------------------------------------------------- 口袋 */
 
 /**
- * 参照复合物的结合口袋。
+ * 口袋：为什么会黏住。
  *
- * 显示的是**实验解出的共晶结构**：受体加它自己的晶体配体。被查询的那个分子
- * 没有对接到这里 —— 对接每个分子要几十秒，不在请求路径上。把参照配体说成
- * "你投入的分子"是这个面板最容易撒的谎，所以图注写死了这件事。
+ * 默认画的是**实验解出的共晶结构**：受体加它自己的晶体配体。给了 `smiles`
+ * 时多一个按钮，可以把**被查询的那个分子**真的对接进去 —— AutoDock Vina，
+ * 实测约 47 秒，所以是按一下才跑的任务，不在打开页面的路径上。
+ *
+ * 两种配体必须一眼能分清：晶体配体是参照，对接姿势是预测。把前者说成"你投
+ * 入的分子"是这个面板最容易撒的谎，所以图注跟着当前显示的东西走。
  */
-export function PocketView() {
+export function PocketView({
+  smiles,
+  onPose,
+}: {
+  smiles?: string;
+  /** 对接出姿势（或换分子清掉）时告诉调用方，好让图注跟着变。 */
+  onPose?: (pose: DockResult | null) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [state, setState] = useState<LoadState>("idle");
@@ -333,6 +350,20 @@ export function PocketView() {
   const [list, setList] = useState<{ pdb_id: string }[]>([]);
   const [chosen, setChosen] = useState<string>("");
   const palette = usePaletteId();
+  /** 对接出来的姿势。null = 还没对接，显示晶体配体。 */
+  const [pose, setPose] = useState<DockResult | null>(null);
+  const [docking, setDocking] = useState(false);
+  const [dockSeconds, setDockSeconds] = useState(0);
+  const [dockError, setDockError] = useState<string | null>(null);
+  const dockAbort = useRef<AbortController | null>(null);
+
+  // 换分子就把上一个分子的姿势丢掉。留着它等于把 A 的对接结果贴在 B 的口袋
+  // 里 —— 和"实测值跟错分子"是同一类错误。
+  useEffect(() => {
+    setPose(null);
+    onPose?.(null);
+    setDockError(null);
+  }, [smiles]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -392,7 +423,9 @@ export function PocketView() {
       // 线框用正文色，不用 whiteCarbon —— 浅色配色下那是白线画在白底上。
       v.setStyle({}, { line: { color: colors.C, opacity: 0.45 } });
       v.addStyle({}, { cartoon: { color: "spectrum", opacity: 0.22 } });
-      v.addModel(ligand, "sdf");
+      // 配体：有对接姿势就画它，没有就画晶体配体。两者只会出现一个 —— 同时
+      // 画两根棍子，读者分不出哪根是预测、哪根是参照。
+      v.addModel(pose ? pose.molblock : ligand, "sdf");
       v.setStyle(
         { model: 1 },
         { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
@@ -416,7 +449,9 @@ export function PocketView() {
       viewer.current?.clear();
       viewer.current = null;
     };
-  }, [chosen]);
+    // `pose` 在依赖里：对接完要重画。重画会重新 fetch 受体，这一次是值得的 ——
+    // 整个 3Dmol 场景要换掉一个模型，而它没有"替换第 n 个模型"的接口。
+  }, [chosen, pose]);
 
   /**
    * 换配色时只重新上色，不重新下载。
@@ -440,6 +475,41 @@ export function PocketView() {
     );
     v.render();
   }, [palette, state]);
+
+  /** 真的把这个分子对接进去。约 47 秒，所以带进度和取消。 */
+  const runDock = useCallback(async () => {
+    if (!smiles || !chosen) return;
+    const controller = new AbortController();
+    dockAbort.current = controller;
+    setDocking(true);
+    setDockError(null);
+    setDockSeconds(0);
+    try {
+      const started = await submitDock(smiles, chosen, {
+        signal: controller.signal,
+      });
+      const done = await waitForDock(
+        started.job_id,
+        (ms) => setDockSeconds(Math.round(ms / 1000)),
+        { signal: controller.signal },
+      );
+      if (done.status === "error" || !done.result) {
+        setDockError(done.error ?? "对接失败。");
+        return;
+      }
+      setPose(done.result);
+      onPose?.(done.result);
+    } catch (err) {
+      if (err instanceof ApiError && err.kind === "aborted") return;
+      setDockError(err instanceof ApiError ? err.advice : "对接没跑起来。");
+    } finally {
+      setDocking(false);
+      dockAbort.current = null;
+    }
+  }, [smiles, chosen]);
+
+  // 组件卸载时把还在跑的对接取消掉，否则换页之后后台还占着一分钟 CPU。
+  useEffect(() => () => dockAbort.current?.abort(), []);
 
   return (
     <div className="orb">
@@ -476,6 +546,29 @@ export function PocketView() {
           </select>
         </div>
       ) : null}
+      {smiles && state === "ready" ? (
+        <div className="dock-bar">
+          {docking ? (
+            <>
+              <span>对接中 · {dockSeconds} 秒</span>
+              <button type="button" onClick={() => dockAbort.current?.abort()}>
+                取消
+              </button>
+            </>
+          ) : pose ? (
+            <span
+              title={`AutoDock Vina ${pose.vina_version}，穷举度 ${pose.exhaustiveness}，种子 ${pose.seed}，${pose.n_poses} 个姿势里最好的那个`}
+            >
+              对接分数 <b>{pose.vina_score.toFixed(2)}</b> kcal/mol
+            </span>
+          ) : (
+            <button type="button" onClick={() => void runDock()}>
+              把这个分子对接进去（约 47 秒）
+            </button>
+          )}
+        </div>
+      ) : null}
+      {dockError ? <div className="dock-bar err">{dockError}</div> : null}
     </div>
   );
 }

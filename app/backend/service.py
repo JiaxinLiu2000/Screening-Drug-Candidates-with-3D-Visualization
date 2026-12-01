@@ -21,7 +21,10 @@ from __future__ import annotations
 
 import json
 import random
+import re
+import shutil
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -672,3 +675,110 @@ def health() -> dict:
             name: len(ref) for name, ref in bundle.references.items()},
     )
     return out
+
+
+# ------------------------------------------------------------------ 对接
+
+#: Vina's `--seed 0` means "pick a random seed". This project's own self-docking
+#: notes record that seed-0 runs were not reproducible across two runs, so
+#: project seed s is passed as `--seed s+1`. Seed 1 here = project seed 0, the
+#: same seed the benchmark's first run used. Verified: two separate runs of the
+#: same molecule both scored -7.875.
+DOCK_VINA_SEED = 1
+
+#: Prepared receptors, keyed by PDB id. Preparation costs about 3 s and the
+#: result depends only on the file on disk, so it is done once per process.
+_RECEPTORS: dict[str, Path] = {}
+_DOCK_LOCK = threading.Lock()
+
+
+def dock(smiles: str, pdb_id: str) -> dict:
+    """Dock one molecule into one co-crystal pocket and return its best pose.
+
+    **This is the real thing, not a stand-in.** The interface used to show the
+    crystal's own ligand in the pocket and say so; this docks the molecule the
+    user actually asked about.
+
+    Everything about the run matches the configuration whose accuracy this
+    project measured -- AutoDock Vina 1.2.7, exhaustiveness 8, 9 modes, one CPU,
+    the pocket box from `receptors/<id>_pocket.json`, Meeko for both
+    preparations, an ETKDGv3 starting conformer. That matters more than speed:
+    a faster setting would produce a pose with no measured success rate behind
+    it, and `results/docking_scaleup.json` is what lets the interface say how
+    often this configuration puts the top pose within 2 A (52.8%, and 78.5% for
+    the best of the nine).
+
+    Cost, measured on this machine: about 47 s, almost all of it Vina. It is a
+    job with progress for that reason, never a blocking request.
+    """
+    from rdkit import Chem
+
+    from tox21lib import docking as dk
+
+    receptors = paths.ROOT / "receptors"
+    pocket_path = receptors / f"{pdb_id}_pocket.json"
+    receptor_pdb = receptors / f"{pdb_id}_receptor.pdb"
+    if not pocket_path.exists() or not receptor_pdb.exists():
+        raise ServiceError(
+            f"no prepared pocket for {pdb_id!r}. The 3D view only offers "
+            "structures that exist under receptors/.")
+    if not dk.VINA_EXE.exists():
+        raise ServiceError(
+            f"AutoDock Vina is not installed at {dk.VINA_EXE}. "
+            "Run python src/29_self_docking.py once to fetch and verify it.")
+
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None or mol.GetNumAtoms() == 0:
+        raise ServiceError("RDKit could not parse that SMILES, so there is "
+                           "nothing to dock.")
+
+    pocket = json.loads(pocket_path.read_text(encoding="utf-8"))
+    size = [pocket["box_max"][i] - pocket["box_min"][i] for i in range(3)]
+
+    with _DOCK_LOCK:
+        prepared = _RECEPTORS.get(pdb_id)
+        if prepared is None or not prepared.exists():
+            work = Path(tempfile.mkdtemp(prefix=f"orbit-rec-{pdb_id}-"))
+            prepared = Path(dk.prepare_receptor(receptor_pdb, work / "rec")["pdbqt"])
+            _RECEPTORS[pdb_id] = prepared
+
+    work = Path(tempfile.mkdtemp(prefix="orbit-dock-"))
+    try:
+        ligand = work / "ligand.pdbqt"
+        dk.prepare_ligand(mol, ligand)
+        out = work / "poses.pdbqt"
+        dk.run_vina(prepared, ligand, pocket["center"], size,
+                    DOCK_VINA_SEED, out)
+
+        text = out.read_text(encoding="utf-8")
+        scores = [float(s) for s in
+                  re.findall(r"REMARK VINA RESULT:\s+(-?\d+\.\d+)", text)]
+        from meeko import PDBQTMolecule, RDKitMolCreate
+
+        rebuilt = RDKitMolCreate.from_pdbqt_mol(
+            PDBQTMolecule(text, is_dlg=False, skip_typing=True))
+        if not rebuilt or rebuilt[0] is None:
+            raise ServiceError("Vina produced poses that RDKit could not read.")
+        docked = Chem.RemoveHs(rebuilt[0])
+        if docked.GetNumConformers() != len(scores):
+            raise ServiceError(
+                f"{docked.GetNumConformers()} poses but {len(scores)} scores; "
+                "refusing to pair them up by guesswork.")
+
+        # Only the top pose is returned. The other eight exist and are ranked,
+        # but nine overlapping copies of one molecule tell a reader nothing
+        # they can act on.
+        top = Chem.MolToMolBlock(docked, confId=docked.GetConformer(0).GetId())
+        return {
+            "pdb_id": pdb_id,
+            "smiles": smiles,
+            "molblock": top,
+            "vina_score": scores[0],
+            "n_poses": len(scores),
+            "all_scores": scores,
+            "vina_version": dk.VINA_VERSION,
+            "exhaustiveness": dk.EXHAUSTIVENESS,
+            "seed": DOCK_VINA_SEED,
+        }
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

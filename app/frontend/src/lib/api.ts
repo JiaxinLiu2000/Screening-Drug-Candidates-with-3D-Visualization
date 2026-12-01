@@ -795,3 +795,120 @@ export async function waitForJob(
     await delay(intervalMs, signal);
   }
 }
+
+/* -------------------------------------------------------------- 对接 */
+
+export interface DockResult {
+  pdb_id: string;
+  smiles: string;
+  /** 对接出来的最好那个姿势，SDF 文本。 */
+  molblock: string;
+  /** Vina 打分，kcal/mol，越负越好。 */
+  vina_score: number;
+  n_poses: number;
+  vina_version: string;
+  exhaustiveness: number;
+  seed: number;
+}
+
+/** 对接任务。和打分任务是两种 `result`，所以不共用 `checkJob`。 */
+export interface DockJob {
+  job_id: string;
+  status: "running" | "done" | "error";
+  seconds?: number;
+  error?: string;
+  result?: DockResult;
+}
+
+function checkDockResult(v: unknown): DockResult {
+  const o = obj(v, "/api/dock result");
+  const molblock = str(o.molblock);
+  if (!molblock.includes("V2000") && !molblock.includes("V3000")) {
+    // 没有这一行就不是 MOL/SDF，交给 3Dmol 只会画出一团空白。
+    throw new ApiError("bad-data", "对接返回的不是一个 MOL 块");
+  }
+  return {
+    pdb_id: str(o.pdb_id),
+    smiles: str(o.smiles),
+    molblock,
+    vina_score: numOrNull(o.vina_score) ?? 0,
+    n_poses: numOrNull(o.n_poses) ?? 0,
+    vina_version: str(o.vina_version),
+    exhaustiveness: numOrNull(o.exhaustiveness) ?? 0,
+    seed: numOrNull(o.seed) ?? 0,
+  };
+}
+
+function checkDockJob(v: unknown): DockJob {
+  const o = obj(v, "dock job");
+  const status = o.status;
+  return {
+    job_id: str(o.job_id),
+    status:
+      status === "done" || status === "error" || status === "running"
+        ? status
+        : "error",
+    seconds: numOrNull(o.seconds) ?? undefined,
+    error:
+      typeof o.error === "string"
+        ? o.error
+        : typeof o.error === "object" &&
+            o.error !== null &&
+            typeof (o.error as { message?: unknown }).message === "string"
+          ? (o.error as { message: string }).message
+          : undefined,
+    result: o.result == null ? undefined : checkDockResult(o.result),
+  };
+}
+
+/**
+ * 把一个分子对接进一个口袋。
+ *
+ * 实测约 47 秒，所以是任务不是请求。不重试：重试会在后台多起一次对接，而那是
+ * 一分钟的 CPU。
+ */
+export async function submitDock(
+  smiles: string,
+  pdbId: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<DockJob> {
+  const response = await request(
+    "/api/dock",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ smiles, pdb_id: pdbId }),
+    },
+    30_000,
+    options.signal,
+  );
+  return checkDockJob(await response.json());
+}
+
+/**
+ * 轮询对接任务。
+ *
+ * 轮询间隔比打分宽（2 秒）：对接期间 Vina 不汇报任何进度，拍得再密也只是反复
+ * 收到同一个 "running"。超时 5 分钟 —— 实测 47 秒，留足余量给慢机器。
+ */
+export async function waitForDock(
+  jobId: string,
+  onTick: (elapsedMs: number) => void,
+  options: { signal?: AbortSignal } = {},
+): Promise<DockJob> {
+  const started = Date.now();
+  for (;;) {
+    const job = await get(
+      `/api/screen/${encodeURIComponent(jobId)}`,
+      checkDockJob,
+      { signal: options.signal, retries: 2 },
+    );
+    const elapsed = Date.now() - started;
+    onTick(elapsed);
+    if (job.status !== "running") return job;
+    if (elapsed > 300_000) {
+      throw new ApiError("timeout", `对接跑了 ${Math.round(elapsed / 1000)} 秒还没结束`);
+    }
+    await delay(2000, options.signal);
+  }
+}
