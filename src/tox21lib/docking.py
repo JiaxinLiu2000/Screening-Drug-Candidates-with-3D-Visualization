@@ -183,7 +183,24 @@ def prepare_ligand(crystal: Chem.Mol, out: Path) -> None:
     out.write_text(text)
 
 
-def run_vina(receptor: Path, ligand: Path, center, size, seed: int, out: Path) -> str:
+class Cancelled(RuntimeError):
+    """A run was stopped on purpose. Not a failure, and not a result."""
+
+
+def run_vina(receptor: Path, ligand: Path, center, size, seed: int, out: Path,
+             cancel=None) -> str:
+    """Run Vina to completion and return its stdout.
+
+    `cancel` is an optional `threading.Event`. Set it and the Vina process is
+    killed and `Cancelled` raised. The interface offers a cancel button during
+    the ~47 s run, and without this that button would only stop the browser
+    from polling while Vina kept a core busy to the end -- a button that claims
+    to do something it does not.
+
+    Polling once a second rather than `Popen.wait(timeout=...)` in a loop
+    because the latter would need the same loop anyway; one second is well
+    under human reaction time and costs nothing against a 47 s run.
+    """
     if not VINA_EXE.exists():
         raise FileNotFoundError(f"Vina binary missing: {VINA_EXE} (download {VINA_URL})")
     cmd = [str(VINA_EXE), "--receptor", str(receptor), "--ligand", str(ligand),
@@ -191,10 +208,25 @@ def run_vina(receptor: Path, ligand: Path, center, size, seed: int, out: Path) -
            "--size_x", f"{size[0]}", "--size_y", f"{size[1]}", "--size_z", f"{size[2]}",
            "--exhaustiveness", str(EXHAUSTIVENESS), "--num_modes", str(NUM_MODES),
            "--seed", str(seed), "--cpu", "1", "--out", str(out)]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0 or not out.exists():
-        raise RuntimeError(f"vina failed ({receptor.name}, seed {seed}): {proc.stdout[-1000:]}{proc.stderr[-1000:]}")
-    return proc.stdout
+    if cancel is None:
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+    else:
+        popen = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True)
+        while True:
+            try:
+                stdout, stderr = popen.communicate(timeout=1.0)
+                break
+            except subprocess.TimeoutExpired:
+                if cancel.is_set():
+                    popen.kill()
+                    popen.communicate()
+                    raise Cancelled("docking cancelled")
+        code = popen.returncode
+    if code != 0 or not out.exists():
+        raise RuntimeError(f"vina failed ({receptor.name}, seed {seed}): {stdout[-1000:]}{stderr[-1000:]}")
+    return stdout
 
 
 def score_poses(out: Path, crystal: Chem.Mol) -> list[tuple[float, float]]:

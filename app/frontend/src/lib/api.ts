@@ -912,3 +912,24 @@ export async function waitForDock(
     await delay(2000, options.signal);
   }
 }
+
+/**
+ * 停掉一个还在跑的对接。
+ *
+ * 后端会把 Vina 进程杀掉。只在前端 abort 是不够的：那只是不再等，而那一核
+ * 会照样烧满 47 秒 —— 按钮上写着"取消"，实际什么也没取消。
+ *
+ * 失败不抛：取消是尽力而为的收尾动作，用户已经不看这个任务了，为它弹一条错
+ * 没有意义。
+ */
+export async function cancelDockJob(jobId: string): Promise<void> {
+  try {
+    await request(
+      `/api/dock/${encodeURIComponent(jobId)}/cancel`,
+      { method: "POST" },
+      10_000,
+    );
+  } catch {
+    // 后端没了或任务早结束了，两种都不用管。
+  }
+}

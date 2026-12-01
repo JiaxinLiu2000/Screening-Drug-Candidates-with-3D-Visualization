@@ -400,9 +400,18 @@ export function MoleculeView({
       viewer.current?.clear();
       viewer.current = null;
     };
-    // `palette` 和 `show` 在依赖里：换配色或换画法都要重画。这里重画不花网络
-    // —— 构象是 prop，3Dmol 也已经加载过了。
-  }, [molblock, weights, nAtoms, palette, show]);
+    // `palette` 在依赖里：换配色要重画。这里重画不花网络 —— 构象是 prop，
+    // 3Dmol 也已经加载过了。`show` **不**在：换画法要是把 viewer 拆了重建，
+    // 用户转到的角度和缩放会被扔掉，而 `spinning` 还停在 true —— 按钮写着
+    // "停止旋转"，新的 viewer 却根本没在转。只重刷样式。
+  }, [molblock, weights, nAtoms, palette]);
+
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v || state !== "ready") return;
+    paintMolecule(v, show, weights, nAtoms);
+    v.render();
+  }, [show, state, weights, nAtoms]);
 
   const toggleSpin = useCallback(() => {
     const v = viewer.current;
@@ -597,10 +606,13 @@ function paintPocket(v: Viewer, mol3d: Mol3D, show: PocketShow) {
 export function PocketView({
   smiles,
   onPose,
+  onDocking,
 }: {
   smiles?: string;
   /** 对接出姿势（或换分子清掉）时告诉调用方，好让图注跟着变。 */
   onPose?: (pose: DockResult | null) => void;
+  /** 是否正在对接。取消之后图注不能还写着"正在对接"。 */
+  onDocking?: (running: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
@@ -615,6 +627,8 @@ export function PocketView({
   const [dockError, setDockError] = useState<string | null>(null);
   /** 对接开跑的时刻。null = 没在跑。 */
   const [dockStartedAt, setDockStartedAt] = useState<number | null>(null);
+  // 一处派生，不在十个写入点各通知一次 —— 那种写法迟早漏掉一个。
+  useEffect(() => onDocking?.(dockStartedAt !== null), [dockStartedAt, onDocking]);
   const [now, setNow] = useState(() => Date.now());
   const [show, setShow] = useStickyView("pocket", POCKET_DEFAULT);
   const [spinning, setSpinning] = useState(false);
@@ -728,6 +742,9 @@ export function PocketView({
       v.zoomTo({ model: 1 });
       v.zoom(0.75);
       v.render();
+      // 对接完会把 viewer 整个重建，新的那个没在转。不跟着清掉的话，按钮会
+      // 一直写着"停止旋转"而画面纹丝不动。
+      setSpinning(false);
       if (!cancelled) setState("ready");
     };
 
@@ -890,7 +907,15 @@ export function PocketView({
               对接分数 <b>{pose.vina_score.toFixed(2)}</b> kcal/mol
             </span>
           </div>
-        ) : null
+        ) : (
+          // 取消过。不给入口的话这个分子就再也对接不了了，而图注还会一直写着
+          // "正在对接"。
+          <div className="dock-bar">
+            <button type="button" onClick={retry}>
+              对接这个分子（约 47 秒）
+            </button>
+          </div>
+        )
       ) : null}
     </div>
   );

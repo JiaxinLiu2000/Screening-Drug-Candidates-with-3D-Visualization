@@ -369,22 +369,32 @@ class DockRequest(BaseModel):
     pdb_id: str
 
 
-def _run_dock(job_id: str, request: DockRequest) -> None:
+#: Cancel switches for running dock jobs, keyed by job id. Kept beside `_JOBS`
+#: rather than inside it because the job dict is serialised to JSON.
+_DOCK_CANCEL: dict[str, threading.Event] = {}
+
+
+def _run_dock(job_id: str, request: DockRequest,
+              cancel: threading.Event) -> None:
     started = time.time()
     try:
-        result = service.dock(request.smiles, request.pdb_id)
+        result = service.dock(request.smiles, request.pdb_id, cancel=cancel)
         with _JOBS_LOCK:
             _JOBS[job_id].update(status="done", result=result, n_done=1,
                                  seconds=round(time.time() - started, 2))
     except Exception as exc:
+        from tox21lib.docking import Cancelled
+
+        code = ("cancelled" if isinstance(exc, Cancelled)
+                else "job_failed" if isinstance(exc, service.ServiceError)
+                else "internal")
         with _JOBS_LOCK:
             _JOBS[job_id].update(
                 status="error",
-                error=error_body(
-                    "job_failed" if isinstance(exc, service.ServiceError)
-                    else "internal",
-                    f"{type(exc).__name__}: {exc}")["error"],
+                error=error_body(code, f"{type(exc).__name__}: {exc}")["error"],
                 seconds=round(time.time() - started, 2))
+    finally:
+        _DOCK_CANCEL.pop(job_id, None)
 
 
 @app.post("/api/dock", status_code=202)
@@ -405,12 +415,33 @@ def dock(request: DockRequest) -> dict:
         raise ApiError(422, "validation", "no SMILES supplied")
 
     job_id = uuid.uuid4().hex[:12]
+    cancel = threading.Event()
+    _DOCK_CANCEL[job_id] = cancel
     with _JOBS_LOCK:
         _JOBS[job_id] = {"job_id": job_id, "status": "running", "n_input": 1,
                          "submitted_at": time.time()}
     _POOL.submit(_run_dock, job_id, request.model_copy(
-        update={"smiles": smiles}))
+        update={"smiles": smiles}), cancel)
     return {"job_id": job_id, "status": "running", "n_input": 1}
+
+
+@app.post("/api/dock/{job_id}/cancel")
+def dock_cancel(job_id: str) -> dict:
+    """Stop a running dock.
+
+    This kills the Vina process; it does not merely stop the caller waiting.
+    The interface shows a cancel button during the run, and a button that only
+    stopped the browser from polling while a core stayed busy for the full 47 s
+    would be a lie told by the UI.
+
+    An unknown or already-finished id is not an error: by the time a cancel
+    arrives the job may have finished on its own, which is the outcome the
+    caller wanted anyway -- stop spending on it.
+    """
+    cancel = _DOCK_CANCEL.get(job_id)
+    if cancel is not None:
+        cancel.set()
+    return {"job_id": job_id, "cancelled": cancel is not None}
 
 
 @app.get("/api/molecule")

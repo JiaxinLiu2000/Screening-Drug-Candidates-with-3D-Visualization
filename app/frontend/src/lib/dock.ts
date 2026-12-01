@@ -18,6 +18,7 @@
 import { useEffect } from "react";
 import {
   ApiError,
+  cancelDockJob,
   getStructures,
   submitDock,
   waitForDock,
@@ -33,6 +34,8 @@ interface Entry {
   startedAt: number;
   result?: DockResult;
   abort: AbortController;
+  /** 后端那个任务的 id。有了它取消才能真的杀掉 Vina。 */
+  jobId?: string;
   listeners: Set<(e: Entry) => void>;
 }
 
@@ -81,13 +84,9 @@ export function startDock(
   }
 
   if (!entry) {
-    // 挤掉上一个还在跑的：后端一次只做得了一件事。
+    // 挤掉上一个还在跑的：两个 Vina 抢同一台机器，只会都变慢。
     if (current && current.status === "running" && current.key !== key) {
-      const stale = current;
-      stale.abort.abort();
-      cache.delete(stale.key);
-      for (const fn of stale.listeners) fn(stale);
-      stale.listeners.clear();
+      retire(current);
     }
 
     entry = {
@@ -111,15 +110,25 @@ export function startDock(
   return () => self.listeners.delete(listener);
 }
 
-/** 主动取消。只取消这一个分子的，别的不动。 */
-export function cancelDock(smiles: string, pdbId: string) {
-  const entry = cache.get(keyOf(smiles, pdbId));
-  if (!entry || entry.status !== "running") return;
+/**
+ * 收掉一个还在跑的条目：前端不再等，后端把 Vina 杀掉。
+ *
+ * 两件事都要做。只 abort 前端，那一核还会烧满 47 秒；只告诉后端，前端还挂在
+ * 轮询上。
+ */
+function retire(entry: Entry) {
   entry.abort.abort();
+  if (entry.jobId) void cancelDockJob(entry.jobId);
   cache.delete(entry.key);
   if (current === entry) current = null;
   emit(entry);
   entry.listeners.clear();
+}
+
+/** 主动取消。只取消这一个分子的，别的不动。 */
+export function cancelDock(smiles: string, pdbId: string) {
+  const entry = cache.get(keyOf(smiles, pdbId));
+  if (entry && entry.status === "running") retire(entry);
 }
 
 async function run(entry: Entry, smiles: string, pdbId: string) {
@@ -135,6 +144,7 @@ async function run(entry: Entry, smiles: string, pdbId: string) {
 
   try {
     const started = await submitDock(smiles, pdbId, { signal: entry.abort.signal });
+    entry.jobId = started.job_id;
     const done = await waitForDock(started.job_id, () => {}, {
       signal: entry.abort.signal,
     });
@@ -187,23 +197,30 @@ export function clearFailure(smiles: string, pdbId: string) {
  *
  * 预热失败不报：用户没要求过这件事，弹一条他看不懂的错没有意义。真进了单体
  * 页，那边会自己再起一次并把失败显示出来。
+ *
+ * 等焦点稳住 1.5 秒再开跑。用键盘上下扫过十行会把焦点换十次，每换一次就起一
+ * 次 Vina 的话，等于替九个他从没打算看的分子烧掉几分钟 CPU —— 而真正要看的
+ * 那个还得排在后面。扫过去的那几百毫秒里，这里什么都不做。
  */
 export function usePrewarmDock(smiles: string | undefined) {
   useEffect(() => {
     if (!smiles) return;
     let stop: (() => void) | undefined;
     let dropped = false;
-    void getStructures({ retries: 1 })
-      .then((r) => {
-        const first = r.structures[0]?.pdb_id;
-        if (dropped || !first || peekDock(smiles, first)) return;
-        stop = startDock(smiles, first);
-      })
-      .catch(() => {
-        // 没有结构清单就没得预热。单体页会把这件事说清楚。
-      });
+    const timer = setTimeout(() => {
+      void getStructures({ retries: 1 })
+        .then((r) => {
+          const first = r.structures[0]?.pdb_id;
+          if (dropped || !first || peekDock(smiles, first)) return;
+          stop = startDock(smiles, first);
+        })
+        .catch(() => {
+          // 没有结构清单就没得预热。单体页会把这件事说清楚。
+        });
+    }, 1500);
     return () => {
       dropped = true;
+      clearTimeout(timer);
       // 只退订，不取消：用户多半正要点进去看这个分子。真换了别的分子，
       // `startDock` 会把这一个挤掉。
       stop?.();

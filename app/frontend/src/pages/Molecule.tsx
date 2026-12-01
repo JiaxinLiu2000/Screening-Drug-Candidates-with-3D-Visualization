@@ -40,6 +40,8 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
   });
   /** 对接出来的姿势。由 `PocketView` 回报，图注据此改口径。 */
   const [pose, setPose] = useState<DockResult | null>(null);
+  /** 对接是不是还在跑。图注据此在"正在对接"和"停下了"之间改口。 */
+  const [docking, setDocking] = useState(false);
 
   useEffect(() => {
     if (!row || row.error !== null) {
@@ -260,7 +262,11 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
 
         <figure className="port" data-port="pocket">
           <div className="orb-slot">
-            <PocketView smiles={row.smiles} onPose={setPose} />
+            <PocketView
+              smiles={row.smiles}
+              onPose={setPose}
+              onDocking={setDocking}
+            />
           </div>
           <figcaption>
             <b>口袋 · 为什么会黏住</b>
@@ -271,11 +277,16 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
                 一个。同一套设置在 447 个复合物上实测：最好那个姿势落在 2 Å 以内
                 的占 52.8%，九个里至少一个落在 2 Å 以内的占 78.5%。
               </>
-            ) : (
+            ) : docking ? (
               <>
                 正在把<strong>你投入的这个分子</strong>对接进去，要几十秒。现在
                 画的还是实验解出的复合物，里面那个小分子是跟着晶体一起解出来的
                 配体，<strong>不是</strong>你投入的这个。
+              </>
+            ) : (
+              <>
+                对接停下了。现在画的是实验解出的复合物，里面那个小分子是跟着晶
+                体一起解出来的配体，<strong>不是</strong>你投入的这个。
               </>
             )}
           </figcaption>

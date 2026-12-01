@@ -692,7 +692,7 @@ _RECEPTORS: dict[str, Path] = {}
 _DOCK_LOCK = threading.Lock()
 
 
-def dock(smiles: str, pdb_id: str) -> dict:
+def dock(smiles: str, pdb_id: str, cancel=None) -> dict:
     """Dock one molecule into one co-crystal pocket and return its best pose.
 
     **This is the real thing, not a stand-in.** The interface used to show the
@@ -709,7 +709,9 @@ def dock(smiles: str, pdb_id: str) -> dict:
     the best of the nine).
 
     Cost, measured on this machine: about 47 s, almost all of it Vina. It is a
-    job with progress for that reason, never a blocking request.
+    job with progress for that reason, never a blocking request, and `cancel`
+    (a `threading.Event`) really stops the Vina process rather than only
+    stopping the caller from waiting.
     """
     from rdkit import Chem
 
@@ -748,7 +750,7 @@ def dock(smiles: str, pdb_id: str) -> dict:
         dk.prepare_ligand(mol, ligand)
         out = work / "poses.pdbqt"
         dk.run_vina(prepared, ligand, pocket["center"], size,
-                    DOCK_VINA_SEED, out)
+                    DOCK_VINA_SEED, out, cancel=cancel)
 
         text = out.read_text(encoding="utf-8")
         scores = [float(s) for s in
