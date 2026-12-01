@@ -1026,6 +1026,41 @@ dl.facts dd.big {
     stroke-dashoffset: 0;
   }
 }
+
+/* 加载弧。两种模式，因为有两种知识状态。
+
+   `fill`：打分按块回报完成数，所以比例是真的，弧就按比例填到那里，并且带
+   过渡 —— 下一块回来时它是长过去的，不是跳过去的。
+
+   `sweep`：对接期间 Vina 跑完之前什么都不报，填多少都是编的。所以画一段短
+   弧绕着圈跑：它说的是"还在跑"，没有说跑到哪了。真实的进度由圆心那行秒数
+   承担，那是量出来的。
+
+   粗过外圈（2.5 vs 1）并且用强调色，否则压在同一条路径上看不出来。 */
+.po-load {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.po-load[data-mode="fill"] {
+  stroke-dashoffset: 0;
+  transition: stroke-dasharray var(--dur-slow) var(--ease-out);
+}
+.po-load[data-mode="sweep"] {
+  stroke-dasharray: 0.1 1;
+  animation: arc-sweep 1600ms linear infinite;
+}
+@keyframes arc-sweep {
+  from {
+    stroke-dashoffset: 0.1;
+  }
+  to {
+    /* 走满一整圈：路径归一化成 1，再加上那段弧自己的长度，才能从完全走出去
+       的位置回到完全走进来的位置，循环接缝处不跳。 */
+    stroke-dashoffset: -1;
+  }
+}
 .po-ax {
   fill: var(--chart-axis);
   font-size: 11px;

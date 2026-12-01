@@ -27,16 +27,17 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ApiError,
   getSample,
+  getStructures,
   submitScreen,
   waitForJob,
   type Job,
   type SampleResponse,
   type TargetInfo,
 } from "../lib/api";
+import { peekDock, startDock, watchFailure } from "../lib/dock";
 import { useStore } from "../lib/store";
 import type { Catalogue } from "../lib/catalogue";
-import { tallyTrust } from "../lib/trust";
-import { Progress } from "../ui/bits";
+import { defaultFocus, tallyTrust } from "../lib/trust";
 import { Ring } from "../ui/Ring";
 
 /**
@@ -49,6 +50,16 @@ const DRAW_SIZE = 50;
 
 /** 环边上最多摆几个站点。再多就不是选项而是一面墙。 */
 const STATIONS = 11;
+
+/**
+ * 一次点击要经过的三步。标题跟着走 —— 三步里只有中间那步叫"打分"，拿一句
+ * 「正在打分」盖住 47 秒的对接，读者会以为是打分慢。
+ */
+const PHASE_TITLE = {
+  drawing: "正在抽一批",
+  scoring: "正在打分",
+  docking: "正在对接",
+} as const;
 
 export function SubmitPage({
   targets,
@@ -68,8 +79,18 @@ export function SubmitPage({
   const [elapsed, setElapsed] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const [drawing, setDrawing] = useState(false);
+  /** 第三阶段：把要看的那个分子对接进口袋。约 47 秒。 */
+  const [docking, setDocking] = useState(false);
+  /** 按下「先看结果」时放行用的。 */
+  const skipDock = useRef<(() => void) | null>(null);
   const running = job?.status === "running";
-  const busy = running || drawing;
+  const busy = running || drawing || docking;
+  // 一个来源，不是三个布尔各管一句话 —— 三个布尔迟早会同时为真。
+  const phase: keyof typeof PHASE_TITLE = drawing
+    ? "drawing"
+    : docking
+      ? "docking"
+      : "scoring";
 
   // 默认选 EGFR：它是整个项目的参照靶点，报告里的数字都是对着它的。
   const targetId =
@@ -149,6 +170,51 @@ export function SubmitPage({
     }
   }, [targetId, toast]);
 
+  /**
+   * 把要看的那个分子对接进口袋，就在这一页等。
+   *
+   * 约 47 秒，所以给一个「先看结果」的出口，而且按下去不是放弃：对接在后台
+   * 接着跑，姿势按 (分子, 受体) 缓存，他翻到单体页时要么已经好了，要么正好
+   * 接上还在跑的那一个。等与不等都不浪费。
+   *
+   * 没有受体文件就直接跳过，不报错 —— 打分和这一步无关，它照常成立。
+   */
+  const dockFocus = useCallback(
+    async (smiles: string, signal: AbortSignal) => {
+      const list = await getStructures({ retries: 1 }).catch(() => null);
+      const pdbId = list?.structures[0]?.pdb_id;
+      if (!pdbId || signal.aborted) return;
+      if (peekDock(smiles, pdbId)) return;
+
+      setDocking(true);
+      setElapsed(0);
+      const startedAt = Date.now();
+      const tick = setInterval(() => setElapsed(Date.now() - startedAt), 1000);
+      let stop: (() => void) | undefined;
+      let unwatch: (() => void) | undefined;
+      try {
+        await new Promise<void>((resolve) => {
+          skipDock.current = resolve;
+          signal.addEventListener("abort", () => resolve(), { once: true });
+          stop = startDock(smiles, pdbId, {
+            onDone: () => resolve(),
+            onGone: () => resolve(),
+          });
+          // 失败也要放人走：一条读者看不懂的 Vina 报错不该把他锁在投入页。
+          // 单体页会把同一件事再说一遍，那里才是它该出现的地方。
+          unwatch = watchFailure(smiles, pdbId, () => resolve());
+        });
+      } finally {
+        clearInterval(tick);
+        stop?.();
+        unwatch?.();
+        skipDock.current = null;
+        setDocking(false);
+      }
+    },
+    [],
+  );
+
   const submit = useCallback(
     async (batch: SampleResponse) => {
       const smiles = batch.molecules.map((m) => m.smiles);
@@ -208,6 +274,21 @@ export function SubmitPage({
             ? `${t.both} 个两个数都能信，${shaky} 个要留神。`
             : `${t.both} 个全部可信。`,
         );
+        // 顺手把要看的那个分子对接进口袋。这一步接在打分后面而不是让用户到了
+        // 单体页再等：那几十秒反正要花，花在这里的时候他正看着环，花在那里
+        // 的时候他正看着一个空口袋。
+        //
+        // 对接的是 `defaultFocus` 选中的那一个 —— 必须和结果页推荐的、以及
+        // 「看 #N 的结构」会打开的是同一个分子，否则就是替一个他不会看的分子
+        // 烧掉一分钟。
+        const focusIndex = defaultFocus(finished.result.rows);
+        const focusRow = finished.result.rows.find(
+          (r) => r.input_index === focusIndex,
+        );
+        if (focusRow) {
+          await dockFocus(focusRow.smiles, controller.signal);
+        }
+
         setJob(null);
         onDone();
       } catch (err) {
@@ -221,7 +302,7 @@ export function SubmitPage({
         abort.current = null;
       }
     },
-    [targetId, threshold, toast, setBatch, onDone, catalogue],
+    [targetId, threshold, toast, setBatch, onDone, catalogue, dockFocus],
   );
 
   const cancel = useCallback(() => {
@@ -242,7 +323,9 @@ export function SubmitPage({
     <div className="page launch-page">
       <div className="launch">
         <div className="dish">
-          {/* 空环当底：圆心留给按钮，所以不给 hubLabel，也不画轴。 */}
+          {/* 空环当底：圆心留给按钮，所以不给 hubLabel，也不画轴。
+
+              跑起来之后进度画在这条外圈上 —— 读者本来就在看这个圆。 */}
           <Ring
             points={[]}
             hubLabel=""
@@ -250,31 +333,46 @@ export function SubmitPage({
             onSelect={() => {}}
             onHover={() => {}}
             showAxes={false}
+            busy={
+              busy
+                ? {
+                    // 只有打分知道自己跑到哪了（按块回报完成数）。抽一批和对接
+                    // 都没有可报的进度，所以是扫，不是填出来的假比例。
+                    fraction:
+                      running && job?.n_done != null && job.n_input > 0
+                        ? job.n_done / job.n_input
+                        : null,
+                  }
+                : null
+            }
           />
 
           <div className="hub">
-            <h1>挑一个蛋白</h1>
+            <h1>{busy ? PHASE_TITLE[phase] : "挑一个蛋白"}</h1>
             <p>分子我们来抽，都是真实存在、模型没拟合过的。</p>
             {busy ? (
               <div className="hub-run">
-                <Progress
-                  value={
-                    job?.n_done != null && job.n_input > 0
-                      ? job.n_done / job.n_input
-                      : null
-                  }
-                  label={drawing ? "正在抽一批" : "正在打分"}
-                />
                 <span className="t-caption">
-                  {drawing
-                    ? "正在抽一批…"
-                    : job?.n_done != null
-                      ? `已打完 ${job.n_done} / ${job.n_input} 个 · ${Math.round(elapsed / 1000)} 秒`
-                      : `正在打分 · ${Math.round(elapsed / 1000)} 秒`}
+                  {phase === "drawing"
+                    ? "从留出分子里抽，这几个模型一个都没见过。"
+                    : phase === "scoring"
+                      ? job?.n_done != null
+                        ? `已打完 ${job.n_done} / ${job.n_input} 个 · ${Math.round(elapsed / 1000)} 秒`
+                        : `正在打分 · ${Math.round(elapsed / 1000)} 秒`
+                      : `AutoDock Vina · ${Math.round(elapsed / 1000)} 秒 / 约 47 秒`}
                 </span>
                 {running ? (
                   <button type="button" className="btn sm" onClick={cancel}>
                     取消
+                  </button>
+                ) : phase === "docking" ? (
+                  // 不等也行：对接在后台接着跑，姿势存着，翻到单体页时接得上。
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => skipDock.current?.()}
+                  >
+                    先看结果
                   </button>
                 ) : null}
               </div>

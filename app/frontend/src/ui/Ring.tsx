@@ -88,6 +88,7 @@ export function Ring({
   onSelect,
   onHover,
   showAxes = true,
+  busy = null,
 }: {
   points: RingPoint[];
   hubLabel: string;
@@ -97,6 +98,14 @@ export function Ring({
   onHover: (info: HoverInfo | null) => void;
   /** 批次为空时关掉：给不存在的数据画轴只会压住页面上的话。 */
   showAxes?: boolean;
+  /**
+   * 正在等什么东西跑完。
+   *
+   * 画在外圈那条弧上，因为那条弧就是这一页的主体 —— 读者盯着的地方正在动，
+   * 而不是角落里另起一根进度条。`fraction` 有值就按比例填（打分会按块回报
+   * 完成数），为 null 就扫 —— Vina 在跑完之前什么都不报，填多少都是编的。
+   */
+  busy?: { fraction: number | null } | null;
 }) {
   const W = 760;
   const H = 620;
@@ -230,6 +239,24 @@ export function Ring({
         pathLength={1}
         d={arcPath(cx, cy, rMax, START, START + SWEEP)}
       />
+
+      {/* 加载弧：压在外圈那条弧上，同一条路径同一个半径，所以它看起来就是外
+          圈自己在亮。`pathLength={1}` 让比例可以直接当 dasharray 写。 */}
+      {busy ? (
+        <path
+          className="po-load"
+          data-mode={busy.fraction === null ? "sweep" : "fill"}
+          pathLength={1}
+          d={arcPath(cx, cy, rMax, START, START + SWEEP)}
+          style={
+            busy.fraction === null
+              ? undefined
+              : {
+                  strokeDasharray: `${Math.max(0.004, Math.min(1, busy.fraction))} 1`,
+                }
+          }
+        />
+      ) : null}
 
       {/* 风险辐条。刻度贴着中心圆走，不贴外圈 —— 外圈是蛋白名字的地盘。 */}
       {showAxes
