@@ -1012,6 +1012,25 @@ dl.facts dd.big {
 .pt {
   transition: r var(--dur-fast) var(--ease-out);
   cursor: pointer;
+  /* 呼吸：落定之后极轻微地明暗起伏，让这一屏看着是活的而不是一张截图。
+
+     起始延迟接在飞入之后（`--fly-delay` + 飞入的 520ms），否则两段动画会在半
+     路撞上。周期 3.2 秒并按半径错开（延迟本来就按半径算），所以 53 个点不会整
+     齐地一起胀缩 —— 那看起来是在闪，不是在呼吸。
+
+     动的是不透明度，不是 transform 或 r：SVG 里 transform 的原点是画布原点，
+     缩放会把点从自己的位置挪开；而 `r` 一动，hover 的判定范围就跟着变。 */
+  animation: pt-breathe 3200ms var(--ease-inout)
+    calc(var(--fly-delay, 0ms) + 520ms) infinite;
+}
+@keyframes pt-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
 }
 .pt.ok {
   fill: var(--chart-1);
@@ -1566,6 +1585,15 @@ figure.port figcaption b {
   text-align: left;
   width: 100%;
   font-variant-numeric: tabular-nums;
+  /* 逐行滑入。延迟逐行给（见 Results.tsx 的 --row-delay），从左边进来一点点：
+     这是一列排好序的东西，横向入场和"从上往下读"不打架。 */
+  animation: row-in 320ms var(--ease-out) var(--row-delay, 0ms) both;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
 }
 .rank button:hover {
   color: var(--fg-default);

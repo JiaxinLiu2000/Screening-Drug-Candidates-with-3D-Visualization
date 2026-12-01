@@ -16,6 +16,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { Icon, type IconName } from "./Icon";
@@ -156,6 +157,58 @@ export const markWhy = (kind: MarkKind) => MARK[kind].why;
 /* ------------------------------------------------------------ 数字 */
 
 /**
+ * 把一个数从 0 滚到它自己。
+ *
+ * **滚动途中显示的是假数字。** 这个项目整体的红线是"不编造数字"，所以这里有
+ * 三条约束，少一条都不该加这个动画：
+ *
+ * 1. **结束时必须回到真值本身。** 返回 `null` 表示"别插值了，直接用传进来的
+ *    那个数格式化" —— 而不是让缓动函数算出一个 0.99999 倍的值四舍五入。读者截
+ *    图、答辩投影上停住的那一帧，必须和 `results/` 里的产物逐位相同。
+ * 2. **很短。** 420 毫秒。再长就不是"数字落定"，而是一段读者得等它读完的动画。
+ * 3. **要求减少动态就完全不滚。** 这是 JS 驱动的动画，CSS 那条
+ *    `prefers-reduced-motion` 规则管不到它，必须自己查。
+ *
+ * 值变了就重滚（换一个分子、换一批）；值没变不会因为重渲染而重滚。
+ */
+function useRollingNumber(target: number | null, enabled: boolean): number | null {
+  const [shown, setShown] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled || target === null) {
+      setShown(null);
+      return;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setShown(null);
+      return;
+    }
+
+    let raf = 0;
+    const start = performance.now();
+    const DURATION = 420;
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / DURATION, 1);
+      if (t >= 1) {
+        // 落定：交回 null，让 `Num` 去格式化真值，而不是这里的插值结果。
+        setShown(null);
+        return;
+      }
+      // easeOutCubic：开头快、收尾慢，看起来像"停下来"而不是"被切断"。
+      setShown(target * (1 - Math.pow(1 - t, 3)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, enabled]);
+
+  return shown;
+}
+
+/**
  * 数字。
  *
  * 缺值渲染成「—」而不是 0 或空：0 是一个结论，缺值不是。小数位固定，因为
@@ -165,17 +218,26 @@ export function Num({
   value,
   digits = 4,
   suffix,
+  roll = false,
 }: {
   value: number | null | undefined;
   digits?: number;
   suffix?: string;
+  /** 从 0 滚到这个值。只给大号的几个数用，一屏滚五十个数没人读得下去。 */
+  roll?: boolean;
 }) {
+  const shown = useRollingNumber(
+    typeof value === "number" && Number.isFinite(value) ? value : null,
+    roll,
+  );
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return <span className="num">—</span>;
   }
   return (
     <span className="num">
-      {value.toFixed(digits)}
+      {/* 落定那一刻显示的必须是 `value.toFixed(digits)` 本身，不是插值算出来的
+          近似值 —— 见 `useRollingNumber` 的说明。 */}
+      {shown === null ? value.toFixed(digits) : shown.toFixed(digits)}
       {suffix}
     </span>
   );

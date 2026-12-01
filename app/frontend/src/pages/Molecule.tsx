@@ -131,7 +131,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
             <Hint label="说明：结合分数" text="模型算出来的 KIBA 分数，不是实验测的。越大越可能黏得住。" />
           </dt>
           <dd className="big">
-            <Num value={row.affinity_kiba_score} />
+            <Num value={row.affinity_kiba_score} roll />
           </dd>
           {trustOf(row).affinity === false ? (
             <Mark kind="out" />
@@ -145,7 +145,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
             <Hint label="说明：毒性风险" text="12 个毒性终点里最高的那一个。" />
           </dt>
           <dd className="big">
-            <Num value={row.toxicity_risk_max} />
+            <Num value={row.toxicity_risk_max} roll />
           </dd>
           {trustOf(row).toxicity ? null : <Mark kind="out" />}
         </div>
@@ -155,25 +155,25 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
             <Hint label="说明：距离" text="跟训练集里最像的那个分子有多像。越小越不可信。" />
           </dt>
           <dd>
-            <Num value={row.applicability_toxicity.nn_tanimoto} />
+            <Num value={row.applicability_toxicity.nn_tanimoto} roll />
           </dd>
         </div>
         <div>
           <dt>分子量</dt>
           <dd>
-            <Num value={row.descriptors.mol_weight} digits={3} />
+            <Num value={row.descriptors.mol_weight} digits={3} roll />
           </dd>
         </div>
         <div>
           <dt>cLogP</dt>
           <dd>
-            <Num value={row.descriptors.clogp} />
+            <Num value={row.descriptors.clogp} roll />
           </dd>
         </div>
         <div>
           <dt>TPSA</dt>
           <dd>
-            <Num value={row.descriptors.tpsa} digits={2} />
+            <Num value={row.descriptors.tpsa} digits={2} roll />
           </dd>
         </div>
       </dl>

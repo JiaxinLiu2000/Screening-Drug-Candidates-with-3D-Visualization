@@ -8,7 +8,12 @@
  * 看的不是全部"这件事必须看得见。
  */
 
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { ScreenRow } from "../lib/api";
 import { useStore } from "../lib/store";
 import { Icon } from "../ui/Icon";
@@ -326,7 +331,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
               </p>
             ) : null}
             <div className="rank scroll" data-reveal={Boolean(reveal && agreement && sort === "bind")}>
-              {listed.map((r) => {
+              {listed.map((r, i) => {
                 const kind = markOf(r);
                 const measured = truth ? truth.bySmiles[r.smiles] : undefined;
                 return (
@@ -336,6 +341,11 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                     aria-selected={focus === r.input_index}
                     onClick={() => setFocus(r.input_index)}
                     onDoubleClick={onOpenMolecule}
+                    // 逐行滑入。只给前 24 行排延迟：再往下已经在可视区之外，
+                    // 给看不见的行排队只会让最后一行等上一秒多才出现。
+                    style={
+                      { "--row-delay": `${Math.min(i, 24) * 22}ms` } as CSSProperties
+                    }
                     title={r.smiles}
                   >
                     <Mark kind={kind} withText={false} />
