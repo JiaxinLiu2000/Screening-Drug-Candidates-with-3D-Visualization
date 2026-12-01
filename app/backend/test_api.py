@@ -268,6 +268,34 @@ class ErrorEnvelope(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.client = client()
 
+    def test_both_routes_report_an_unknown_target_the_same_way(self) -> None:
+        """One cause, one code -- otherwise the interface branches by route.
+
+        `/api/sample` refuses before any work and answers 404; `/api/screen`
+        accepts the job and fails inside it, so the code travels in the job's
+        error object instead of a status line. The shapes differ for a reason,
+        but the reason must not: an interface told 'unknown target is
+        target_unknown here and job_failed there' cannot act on the code at all.
+        """
+        sample = self.client.get("/api/sample",
+                                 params={"target_id": "EGFR", "n": 5})
+        self.assertEqual(sample.json()["error"]["code"], "target_unknown")
+
+        started = self.client.post("/api/screen",
+                                   json={"target_id": "EGFR", "smiles": ["CCO"]})
+        self.assertEqual(started.status_code, 202, started.text)
+        job_id = started.json()["job_id"]
+        for _ in range(60):
+            job = self.client.get(f"/api/screen/{job_id}").json()
+            if job["status"] != "running":
+                break
+            time.sleep(0.5)
+        self.assertEqual(job["status"], "error", job)
+        self.assertEqual(job["error"]["code"], "target_unknown", job["error"])
+        # Not danger: asking for something that does not exist is not a sign
+        # the service is broken.
+        self.assertEqual(job["error"]["tone"], "warn", job["error"])
+
     def _error(self, response) -> dict:
         body = response.json()
         self.assertIn("error", body, body)

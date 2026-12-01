@@ -302,12 +302,20 @@ def _run_job(job_id: str, request: ScreenRequest) -> None:
             # Same envelope as an HTTP failure: a job that died and a request
             # that was refused are the same thing to the interface, so they
             # should not need two renderers.
+            #
+            # An unknown target keeps its own code here too. It is the same
+            # condition `/api/sample` answers 404 `target_unknown` for, and one
+            # cause reported under two codes forces the interface to special-case
+            # by route instead of by what went wrong.
+            if isinstance(exc, service.UnknownTarget):
+                code = "target_unknown"
+            elif isinstance(exc, service.ServiceError):
+                code = "job_failed"
+            else:
+                code = "internal"
             _JOBS[job_id].update(
                 status="error",
-                error=error_body(
-                    "job_failed" if isinstance(exc, service.ServiceError)
-                    else "internal",
-                    f"{type(exc).__name__}: {exc}")["error"],
+                error=error_body(code, f"{type(exc).__name__}: {exc}")["error"],
                 seconds=round(time.time() - started, 2))
 
 

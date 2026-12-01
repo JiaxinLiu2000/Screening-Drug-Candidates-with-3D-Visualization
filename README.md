@@ -34,6 +34,47 @@ experiment ran: **shared encoding does not help** — sharing at the default los
 weight hurts, tuned sharing is neutral, and no configuration beats single-task
 training by more than seed noise.
 
+## 一键启动
+
+```bash
+python run.py
+```
+
+Windows 可以直接双击 `run.bat`；Linux/macOS 用 `./run.sh`。
+
+它会把缺的东西补齐再启动，已经有的跳过：建 `.venv` 并按锁文件装依赖 → 取那个
+236 MB 的打分模型（它是发布附件，不在仓库里）→ `npm install` 并构建界面 →
+起后端、**等它真的就绪**、再起界面并打开浏览器。按 Ctrl+C 两个进程一起停。
+
+```bash
+python run.py --check        # 只报告缺什么，什么都不改
+python run.py --dev          # 用 vite 开发服务器，不做生产构建
+python run.py --no-browser   # 不自动开浏览器
+```
+
+`--check` 的输出长这样（实测）：
+
+```
+  就绪  Python 依赖   .venv\Scripts\python.exe
+  就绪  服务用的模型  affinity_extra_trees_cold.joblib（236 MB）
+  就绪  前端依赖      node_modules
+  就绪  npm           C:\Program Files\nodejs\npm.CMD
+  就绪  8000 端口     打分服务
+  就绪  5173 端口     界面
+```
+
+需要联网的只有两件事，而且都只在第一次：装 Python/npm 依赖，和取那个模型。
+**不下载数据集**（320 MB 的原始数据只有重跑流水线才要），也不下载 ESM-2 权重。
+
+**两个端口是写死的，脚本不会替你换。** 后端只放行 `localhost:5173` 和
+`127.0.0.1:5173` 两个来源，而界面里编译进去的后端地址就是 `127.0.0.1:8000`。
+换个端口起来，看着像启动成功，实际每个请求都会撞 CORS —— 那比起不来更难查。
+所以端口被占时脚本直接停下并告诉你是哪个。
+
+首次启动的时间几乎全在两处：装依赖（几分钟）和取模型（236 MB）。之后冷启动约
+15 秒，花在把那片森林和 229 个蛋白的嵌入读进内存；这期间 `/api/health` 一直答
+得动并报告 `loading`，所以脚本是**轮询它**，不是睡一个猜来的秒数。
+
 ## Start here
 
 **[`FINAL_REPORT.md`](FINAL_REPORT.md)** - the consolidated write-up: what was
@@ -94,10 +135,16 @@ over the committed models, and a React interface. It scores a batch of molecules
 on binding affinity and the twelve Tox21 endpoints, ranks them on both axes, and
 reports how far each molecule sits from the training distribution.
 
+`python run.py` (see 一键启动 above) does all of this. The two processes, if you
+would rather run them yourself in separate terminals:
+
 ```bash
 python -m uvicorn app.backend.main:app --port 8000     # terminal 1
 cd app/frontend && npm install && npm run dev          # terminal 2 -> :5173
 ```
+
+Both ports are fixed: the service allows `:5173` as its only browser origin and
+the interface has `127.0.0.1:8000` compiled in as its API base.
 
 The interface treats the applicability domain as a first-class column rather
 than a tooltip, because `results/abstention.json` records that the models are
@@ -244,6 +291,7 @@ ESM-2 checkpoint (~2.5 GB) on first run.
 ## Layout
 
 ```
+run.py / run.bat / run.sh   一键启动：补齐缺的，起后端与界面    (committed)
 data/raw/            TDC CSVs, downloaded PDBs, CCD ligand templates (gitignored)
 data/processed/      tox21_wide.parquet, tox21_clean.parquet         (gitignored)
 splits/              Tox21 random/scaffold index files, scaffolds.csv,
