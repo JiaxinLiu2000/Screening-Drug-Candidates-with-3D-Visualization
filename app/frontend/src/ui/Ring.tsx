@@ -192,18 +192,29 @@ export function Ring({
       onKeyDown={onKeyDown}
       onBlur={() => onHover(null)}
     >
-      {/* ±0.6 带与四分位带：用描边宽度表示带宽，一个元素而不是两个圆加一个洞 */}
+      {/* ±0.6 带与四分位带：用描边宽度表示带宽，一个元素而不是两个圆加一个洞。
+
+          `pathLength={1}` 把这几条弧的长度归一化成 1，于是 CSS 里可以直接用
+          `stroke-dasharray: 1` + `stroke-dashoffset: 1 → 0` 把它们"画"出来，
+          不必用 JS 去量 `getTotalLength()`。三条弧半径不同、长度不同，归一化之
+          后同一条规则就能管住全部。 */}
       <path
         className="po-band2"
+        pathLength={1}
         d={arcPath(cx, cy, bands.plusMinus.r, START, START + SWEEP)}
         strokeWidth={bands.plusMinus.w.toFixed(2)}
       />
       <path
         className="po-band"
+        pathLength={1}
         d={arcPath(cx, cy, bands.quartile.r, START, START + SWEEP)}
         strokeWidth={bands.quartile.w.toFixed(2)}
       />
-      <path className="po-med" d={arcPath(cx, cy, bands.median, START, START + SWEEP)} />
+      <path
+        className="po-med"
+        pathLength={1}
+        d={arcPath(cx, cy, bands.median, START, START + SWEEP)}
+      />
 
       {ticks.map((t) => (
         <g key={t.v}>
@@ -214,7 +225,11 @@ export function Ring({
         </g>
       ))}
 
-      <path className="po-rim" d={arcPath(cx, cy, rMax, START, START + SWEEP)} />
+      <path
+        className="po-rim"
+        pathLength={1}
+        d={arcPath(cx, cy, rMax, START, START + SWEEP)}
+      />
 
       {/* 风险辐条。刻度贴着中心圆走，不贴外圈 —— 外圈是蛋白名字的地盘。 */}
       {showAxes

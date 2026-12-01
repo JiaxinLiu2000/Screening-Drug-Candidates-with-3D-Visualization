@@ -888,6 +888,9 @@ table.data td.n {
 }
 table.data tbody tr {
   cursor: pointer;
+  /* 和排名列表共用同一套逐行滑入：两处是同一个意思 —— 一列排好序的东西依次
+     出现。延迟逐行给（History.tsx 的 --row-delay）。 */
+  animation: row-in 320ms var(--ease-out) var(--row-delay, 0ms) both;
 }
 table.data tbody tr:hover td,
 table.data tbody tr[aria-selected="true"] td {
@@ -991,6 +994,37 @@ dl.facts dd.big {
   fill: var(--chart-axis);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
+}
+
+/* 弧线"画"出来：外圈先走一圈，带和中位线跟上。
+
+   `pathLength` 在标记里归一化成 1（见 Ring.tsx），所以这里不必管每条弧真实多
+   长。外圈最先、最慢，它定义了这张图的边界；带和中位线是参照，晚一点、快一点
+   跟上，免得四条线同时在爬。
+
+   `.po-grid` 和 `.po-spoke` 不参与：它们本来就是虚线，dasharray 已被占用，再
+   拿它做入场会把虚线的间距一起动起来。 */
+.po-rim {
+  animation: arc-draw 900ms var(--ease-out) both;
+}
+.po-band2 {
+  animation: arc-draw 700ms var(--ease-out) 160ms both;
+}
+.po-band {
+  animation: arc-draw 700ms var(--ease-out) 220ms both;
+}
+.po-med {
+  animation: arc-draw 700ms var(--ease-out) 280ms both;
+}
+@keyframes arc-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
 }
 .po-ax {
   fill: var(--chart-axis);
@@ -1702,6 +1736,20 @@ figure.port figcaption b {
   border-radius: inherit;
   width: calc(3px + var(--v, 0) * 100%);
   transition: width var(--dur-slow) var(--ease-out);
+  /* 第一次出现时从零长出来，逐条错峰（`--bar-delay` 在 Molecule.tsx 上逐条给）。
+
+     光靠上面那条 `transition` 不行：首次挂载没有"前一个宽度"，浏览器不过渡，
+     十二条会一起整齐地直接出现。动画管首帧，过渡管之后换分子时的变化。
+
+     动的是 `transform: scaleX`，不是 `width`：改宽度每帧都要重排，十二条一起
+     改会让整块面板跟着抖。 */
+  transform-origin: left center;
+  animation: bar-grow 520ms var(--ease-out) var(--bar-delay, 0ms) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 .ep > b {
   font-weight: var(--fw-regular);

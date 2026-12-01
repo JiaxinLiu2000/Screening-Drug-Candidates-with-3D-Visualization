@@ -252,7 +252,12 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
           </h2>
           <div className="eps">
             {endpoints.map((e, i) => (
-              <div className="ep" key={e} data-top={i === topIndex}>
+              <div
+                className="ep"
+                key={e}
+                data-top={i === topIndex}
+                style={{ "--bar-delay": `${i * 35}ms` } as React.CSSProperties}
+              >
                 <span title={e}>{e}</span>
                 <div className="track">
                   <i style={{ "--v": values[i] ?? 0 } as React.CSSProperties} />

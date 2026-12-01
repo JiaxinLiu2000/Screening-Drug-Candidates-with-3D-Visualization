@@ -10,6 +10,7 @@
  * 几秒钟，存几 MB 到浏览器里不值得。
  */
 
+import type { CSSProperties } from "react";
 import { useStore } from "../lib/store";
 import { Icon } from "../ui/Icon";
 import { Empty, Hint } from "../ui/bits";
@@ -103,8 +104,12 @@ export function HistoryPage({
             </tr>
           </thead>
           <tbody>
-            {history.map((h) => (
-              <tr key={h.id}>
+            {history.map((h, i) => (
+              // 和排名列表同一套逐行滑入；延迟封顶在第 12 行，再往下看不见。
+              <tr
+                key={h.id}
+                style={{ "--row-delay": `${Math.min(i, 12) * 26}ms` } as CSSProperties}
+              >
                 <td>{when(h.at)}</td>
                 <td title={h.targetId ?? undefined}>
                   {h.targetId
