@@ -9,7 +9,14 @@
  * （约 500 KB），把它们塞进首屏包等于让每个用户为还没点开的页面付钱。
  */
 
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useState,
+  type ComponentType,
+} from "react";
 import { flushSync } from "react-dom";
 import { useStore } from "./lib/store";
 import { flipPalette, isDarkPalette, type Prefs } from "./lib/storage";
@@ -26,24 +33,71 @@ import {
 import { SCALE_NOTE } from "./lib/scale";
 import { apiBase } from "./lib/api";
 
-const SubmitPage = lazy(() =>
-  import("./pages/Submit").then((m) => ({ default: m.SubmitPage })),
-);
-const ResultsPage = lazy(() =>
-  import("./pages/Results").then((m) => ({ default: m.ResultsPage })),
-);
-const MoleculePage = lazy(() =>
-  import("./pages/Molecule").then((m) => ({ default: m.MoleculePage })),
-);
-const HistoryPage = lazy(() =>
-  import("./pages/History").then((m) => ({ default: m.HistoryPage })),
-);
-const ProvenancePage = lazy(() =>
-  import("./pages/Provenance").then((m) => ({ default: m.ProvenancePage })),
-);
-const HelpPage = lazy(() =>
-  import("./pages/Help").then((m) => ({ default: m.HelpPage })),
-);
+/**
+ * 每页一个分片，外加一个"先取下来"的函数。
+ *
+ * 两层问题，缺一层都不够：
+ *
+ * 1. `lazy()` 要到第一次渲染那一刻才去取分片。视图过渡必须在换页的同一帧里量
+ *    到新画面，分片没到，Suspense 交出的是骨架屏 —— 于是环形变成了骨架。
+ * 2. **光把模块取下来还不够。** `React.lazy` 的工厂返回的是一个 promise，哪怕
+ *    模块已在浏览器缓存里，promise 也要等一个微任务才 resolve，而 `flushSync`
+ *    是同步的，于是它照样先渲染一帧骨架。实测确认过这一点：只预取模块时，
+ *    MutationObserver 仍然能在首次导航中观察到 `.sk` 出现。
+ *
+ * 所以取到的模块存进 `CHUNKS`，工厂在命中缓存时返回一个**同步回调**的
+ * thenable。`lazy` 的初始化器在工厂返回后立刻检查状态，看到已 resolved 就不挂
+ * 起。万一将来 React 改了这个顺序，最坏的结果也只是退回今天的样子 —— 过渡那一
+ * 帧闪一下骨架，不会出错。
+ */
+const PAGES = {
+  submit: () => import("./pages/Submit").then((m) => ({ default: m.SubmitPage })),
+  results: () => import("./pages/Results").then((m) => ({ default: m.ResultsPage })),
+  molecule: () =>
+    import("./pages/Molecule").then((m) => ({ default: m.MoleculePage })),
+  history: () => import("./pages/History").then((m) => ({ default: m.HistoryPage })),
+  models: () =>
+    import("./pages/Provenance").then((m) => ({ default: m.ProvenancePage })),
+  help: () => import("./pages/Help").then((m) => ({ default: m.HelpPage })),
+} as const;
+
+// `lazy()` 要的就是 ComponentType<any>：六个页面的 props 各不相同，收窄成具体
+// 类型反而对不上它的签名。
+// oxlint-disable-next-line typescript/no-explicit-any
+type PageModule = { default: ComponentType<any> };
+const CHUNKS = new Map<string, PageModule>();
+
+/** 取一次分片并记下来。取过的立刻 resolve。 */
+function loadPage(id: keyof typeof PAGES): Promise<PageModule> {
+  const cached = CHUNKS.get(id);
+  if (cached) return Promise.resolve(cached);
+  return (PAGES[id]() as Promise<PageModule>).then((m) => {
+    CHUNKS.set(id, m);
+    return m;
+  });
+}
+
+/** 给 `lazy()` 的工厂：命中缓存时同步交付，不让它挂起。 */
+function chunkFactory(id: keyof typeof PAGES) {
+  return () => {
+    const cached = CHUNKS.get(id);
+    if (cached) {
+      return {
+        then: (resolve: (m: PageModule) => void) => {
+          resolve(cached);
+        },
+      } as unknown as Promise<PageModule>;
+    }
+    return loadPage(id);
+  };
+}
+
+const SubmitPage = lazy(chunkFactory("submit"));
+const ResultsPage = lazy(chunkFactory("results"));
+const MoleculePage = lazy(chunkFactory("molecule"));
+const HistoryPage = lazy(chunkFactory("history"));
+const ProvenancePage = lazy(chunkFactory("models"));
+const HelpPage = lazy(chunkFactory("help"));
 
 type PageId = "submit" | "results" | "molecule" | "history" | "models" | "help";
 
@@ -93,11 +147,15 @@ export default function App() {
         swap();
         return;
       }
-      // `flushSync` 让 React 在这个回调里同步把新页面渲染出来 —— 视图过渡要在
-      // 回调返回时就能量到"后"的那一帧。异步 setState 会让它量到旧画面，于是
-      // 整个过渡退化成什么都不动。
-      document.startViewTransition(() => {
-        flushSync(swap);
+      // 先把目标页的分片取下来再开始过渡，否则 Suspense 会在过渡的那一帧交出
+      // 骨架屏，环就形变成了骨架。取过一次之后这个 promise 立刻 resolve。
+      void loadPage(next).then(() => {
+        // `flushSync` 让 React 在这个回调里同步把新页面渲染出来 —— 视图过渡要
+        // 在回调返回时就能量到"后"的那一帧。异步 setState 会让它量到旧画面，
+        // 于是整个过渡退化成什么都不动。
+        document.startViewTransition(() => {
+          flushSync(swap);
+        });
       });
     },
     [page],

@@ -248,20 +248,28 @@ export function Ring({
         </text>
       ) : null}
 
+      {/* `i` 只用来认键盘焦点落在第几个上；入场错峰用的是半径，见下。 */}
       {placed.map((p, i) => (
         <g
           key={p.index}
           className="pt-g"
           data-dim={p.dimmed}
           tabIndex={-1}
-          // 从圆心飞到自己的位置。两个变量是"从圆心到这里"的反向位移，动画的
+          // 从圆心飞到自己的位置。前两个变量是"从圆心到这里"的反向位移，动画的
           // 起点就用它 —— 每个点的落点不同，所以位移只能逐点算，没法写死在
-          // CSS 里。错峰按半径排：先落近的，再落远的，像东西真的被甩出去。
+          // CSS 里。
+          //
+          // 错峰按**离圆心的距离**，不按数组下标：下标是当前排序的顺序，而排序
+          // 是用户点出来的（结合/风险/距离），按它错峰等于让同一批点在不同排序
+          // 下飞出不同的形状，而那个形状不表示任何东西。按距离排，近的先落、远
+          // 的后落，看起来才像被甩出去。
           style={
             {
               "--fly-x": `${cx - p.x}px`,
               "--fly-y": `${cy - p.y}px`,
-              "--fly-delay": `${Math.min(i * 12, 420)}ms`,
+              "--fly-delay": `${Math.round(
+                Math.min(Math.hypot(p.x - cx, p.y - cy) / (rMax || 1), 1) * 360,
+              )}ms`,
             } as CSSProperties
           }
           onMouseEnter={(e) => onHover({ point: p, x: e.clientX, y: e.clientY })}
