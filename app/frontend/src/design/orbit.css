@@ -1061,6 +1061,21 @@ dl.facts dd.big {
     stroke-dashoffset: -1;
   }
 }
+
+/* 要求"别动"的人看到的是停住的那一帧。
+
+   全局那条规则把 `animation-iteration-count` 压成 1，扫弧跑完一次就停下，实测
+   回落到基础的 `stroke-dashoffset: 0` —— 弧没有消失，但留在原地的是一小段 10%
+   的弧。而在 `fill` 模式里弧长**就是**比例，所以那一段会被读成"做了 10%"。
+
+   所以这里把整圈点亮、调暗：整圈不表示任何比例，只表示"在动工"。真实进度由
+   圆心那行字承担，它本来就在。 */
+@media (prefers-reduced-motion: reduce) {
+  .po-load[data-mode="sweep"] {
+    stroke-dasharray: none;
+    opacity: 0.5;
+  }
+}
 .po-ax {
   fill: var(--chart-axis);
   font-size: 11px;
