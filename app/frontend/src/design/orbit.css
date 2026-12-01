@@ -1137,16 +1137,19 @@ dl.facts dd.big {
 .orb canvas {
   display: block;
 }
-/* 两个球体各有一个名字，所以换分子、换页时它们是形变而不是重画 —— 圆留在
-   原地，里面的内容交叉淡入。名字按位置给（第一格是平面图），三个 figure 的
-   顺序是固定的。 */
-.mol-grid > .port:nth-of-type(1) .flat-card {
+/* 三个圆各有一个名字，所以换分子、换页时它们是形变而不是重画 —— 圆留在原地，
+   里面的内容交叉淡入。
+
+   按 `data-port` 选，不按 `nth-of-type`：后者数的是位置，在这三格之间插一个
+   figure 就会把三个名字整体错位，而形变会**悄悄**挂到错的圆上 —— 画面照样动，
+   只是动错了对象。名字写在标记里，错位就不可能发生。 */
+.mol-grid > [data-port="flat"] .flat-card {
   view-transition-name: orb-flat;
 }
-.mol-grid > .port:nth-of-type(2) .orb {
+.mol-grid > [data-port="molecule"] .orb {
   view-transition-name: orb-molecule;
 }
-.mol-grid > .port:nth-of-type(3) .orb {
+.mol-grid > [data-port="pocket"] .orb {
   view-transition-name: orb-pocket;
 }
 /* 圆自己长出来：从中心扩开，而不是整块淡入。 */

@@ -179,7 +179,10 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
       </dl>
 
       <div className="mol-grid">
-        <figure className="port flat-port">
+        {/* `data-port` 给跨页形变定名字（见 orbit.css）。用属性而不是
+            `nth-of-type`：那个按位置数，在这三格之间插一个 figure 就会把名字
+            整体错位，而且错得静默 —— 形变会悄悄挂到错的圆上。 */}
+        <figure className="port flat-port" data-port="flat">
           <div className="orb-slot">
             {detail ? <FlatView svg={detail.svg} /> : null}
           </div>
@@ -190,7 +193,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
           </figcaption>
         </figure>
 
-        <figure className="port">
+        <figure className="port" data-port="molecule">
           <div className="orb-slot">
             {state === "loading" ? (
               <div className="orb">
@@ -231,7 +234,7 @@ export function MoleculePage({ onBack }: { onBack: () => void }) {
           </figcaption>
         </figure>
 
-        <figure className="port">
+        <figure className="port" data-port="pocket">
           <div className="orb-slot">
             <PocketView />
           </div>
