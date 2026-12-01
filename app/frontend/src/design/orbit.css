@@ -1776,7 +1776,11 @@ figure.port figcaption b {
   height: 100%;
   background: var(--chart-1);
   border-radius: inherit;
-  width: calc(3px + var(--v, 0) * 100%);
+  /* 最小 3px 是为了让 0 也看得见，但它不该叠加在满宽上：原来写
+     `calc(3px + v * 100%)`，v=1.00 那条实测 111.5px 而轨道只有 108.5px ——
+     轨道没有 overflow:hidden，所以它是真画到轨道外面去了，不是被夹住。
+     改成在 (100% - 3px) 里取比例：v=0 得 3px，v=1 正好填满。 */
+  width: calc(3px + var(--v, 0) * (100% - 3px));
   transition: width var(--dur-slow) var(--ease-out);
   /* 第一次出现时从零长出来，逐条错峰（`--bar-delay` 在 Molecule.tsx 上逐条给）。
 
