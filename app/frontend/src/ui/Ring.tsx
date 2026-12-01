@@ -174,7 +174,14 @@ export function Ring({
       ref={svgRef}
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`${hubLabel}：${placed.length} 个分子，离圆心越远结合越强，转得越偏风险越高`}
+      aria-label={
+        // 投入页用的是空环，那里没有 hubLabel 也没有点。照原来的模板拼出来的
+        // 是「：0 个分子，离圆心越远结合越强」—— 开头一个孤零零的冒号，后面
+        // 讲的是一批还不存在的分子。
+        hubLabel
+          ? `${hubLabel}：${placed.length} 个分子，离圆心越远结合越强，转得越偏风险越高`
+          : "还没有分子的空环，中间是这一页的标题和按钮"
+      }
       tabIndex={placed.length > 0 ? 0 : -1}
       onKeyDown={onKeyDown}
       onBlur={() => onHover(null)}

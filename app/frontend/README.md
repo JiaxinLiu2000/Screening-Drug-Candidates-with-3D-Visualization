@@ -103,22 +103,40 @@ backend change, so it is the project owner's call.
 
 **The page never scrolls.** `body` is `overflow: hidden` and the shell is a
 `100dvh` grid of top bar / main / status bar. Only elements that opt in with
-`.scroll` scroll — the protein list, the ranking, the long reference pages.
-Changing page swaps the whole view with a transition rather than appending
-content below.
+`.scroll` scroll — the ranking, the long reference pages. Changing page swaps
+the whole view with a transition rather than appending content below.
+
+**The submit view is a backdrop, not a form.** An empty `Ring` fills the area,
+the headline and the single button sit over its centre, and the proteins are a
+wrapping row of chips underneath. Two rules follow from that and are easy to
+undo by accident: the ring must keep `pointer-events: none` or it swallows
+every click meant for the button, and the chips must be their own grid row
+rather than absolutely positioned over the ring, where they collided with its
+binding ticks.
+
+This view used to be a two-column form with a protein list, a SMILES textarea
+and a threshold slider, which is why the paragraphs below talk about panels
+that eat the remaining height. The textarea is gone (`UX_FLOW.md` §4: manual
+SMILES entry was removed on 2026-11-28) and the threshold knob moved to the
+help page, so the only panel left with that problem is the ranking.
 
 **`.panel.grow` and `.fill`.** Panels are `align-content: start` so a short
 panel is not stretched down a whole column. But some panels contain one child
-that must eat the remaining height — the molecule textarea, the protein list.
-That is declared per panel, not defaulted.
+that must eat the remaining height — the ranking list. That is declared per
+panel, not defaulted.
 
 They use flex, not `grid-template-rows`. A row template has to know how many
 children there are, and these panels have a child count that varies with state:
-the search box, the empty state and the footnote are all conditional. Getting
-the count wrong drops the last child into an implicit row on top of the previous
-one — which is exactly how the search box ended up covering the first protein
-row, and how the textarea collapsed to two lines. Flex only needs to know which
-child grows (`src/design/orbit.css`).
+the empty state and the footnote are both conditional. Getting the count wrong
+drops the last child into an implicit row on top of the previous one — which is
+exactly how a search box once ended up covering the first protein row. Flex
+only needs to know which child grows (`src/design/orbit.css`).
+
+**Circles have to stay circular.** `.orb` sizes to the shorter axis with
+`min(100cqw, 100cqh)` inside an `.orb-slot` container. The obvious
+`height: 100%` + `aspect-ratio: 1` + `max-width: 100%` silently produces an
+ellipse as soon as the cell is taller than it is wide, which is what happened
+when the 2D depiction took a column of its own.
 
 ## Where the numbers come from
 
