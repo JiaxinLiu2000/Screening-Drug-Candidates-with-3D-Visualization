@@ -59,9 +59,12 @@ python run.py --no-browser   # 不自动开浏览器
   就绪  服务用的模型  affinity_extra_trees_cold.joblib（236 MB）
   就绪  前端依赖      node_modules
   就绪  npm           C:\Program Files\nodejs\npm.CMD
-  就绪  8000 端口     打分服务
-  就绪  5173 端口     界面
+  空着  8000 端口     打分服务
+  空着  5173 端口     界面
 ```
+
+端口和其它几项分开报：前四项缺了 `python run.py` 会装上，端口被占只能你自己停掉
+占用它的进程，把两者说成同一回事就等于给了一条做不到的建议。
 
 需要联网的只有两件事，而且都只在第一次：装 Python/npm 依赖，和取那个模型。
 **不下载数据集**（320 MB 的原始数据只有重跑流水线才要），也不下载 ESM-2 权重。

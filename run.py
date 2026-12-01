@@ -220,6 +220,7 @@ def wait_for_api(process: subprocess.Popen, timeout: float = 180.0) -> None:
     than guessing a sleep.
     """
     deadline = time.time() + timeout
+    started = time.time()
     last = ""
     while time.time() < deadline:
         if process.poll() is not None:
@@ -242,7 +243,10 @@ def wait_for_api(process: subprocess.Popen, timeout: float = 180.0) -> None:
                 last = state
         except (urllib.error.URLError, OSError, json.JSONDecodeError):
             pass
-        time.sleep(0.5)
+        # Fast at first so a warm start is not made to wait, then slow down.
+        # uvicorn logs every one of these, and at 0.5 s a cold start buried the
+        # startup messages under a hundred lines of "GET /api/health 200 OK".
+        time.sleep(0.25 if time.time() - started < 3 else 2.0)
     die("打分服务 3 分钟都没就绪", "看上面 uvicorn 的输出。")
 
 
@@ -258,29 +262,46 @@ def main() -> int:
 
     if args.check:
         print("[run] 检查（什么都不改）\n")
-        rows = [
+        # Two different kinds of "not ready", and they must not be reported the
+        # same way. A missing prerequisite is something `python run.py` installs
+        # for you; a busy port is something only you can clear, and telling
+        # someone it will be "装上" is simply wrong. They are counted
+        # separately for the same reason.
+        missing = [
             ("Python 依赖", venv_ready(), str(venv_python().relative_to(ROOT))),
             ("服务用的模型", *model_state()),
             ("前端依赖", (FRONTEND / "node_modules").exists(), "node_modules"),
-            ("npm", shutil.which("npm") is not None, shutil.which("npm") or "没找到"),
+            ("npm", shutil.which("npm") is not None,
+             shutil.which("npm") or "没找到，要装 Node"),
+        ]
+        ports = [
             (f"{API_PORT} 端口", port_free(API_PORT), "打分服务"),
             (f"{WEB_PORT} 端口", port_free(WEB_PORT), "界面"),
         ]
+        rows = missing + ports
         # Pad by display width, not by character count: the labels are Chinese
         # and a CJK character occupies two terminal columns, so `f"{name:<14}"`
         # puts every row's detail at a different place.
         width = max(display_width(name) for name, _, _ in rows)
-        for name, ok, detail in rows:
+        for name, ok, detail in missing:
             pad = " " * (width - display_width(name))
             print(f"  {'就绪' if ok else '缺  '}  {name}{pad}  {detail}")
-        missing = [name for name, ok, _ in rows if not ok]
+        for name, free, detail in ports:
+            pad = " " * (width - display_width(name))
+            print(f"  {'空着' if free else '占用'}  {name}{pad}  {detail}")
+
+        absent = [name for name, ok, _ in missing if not ok]
+        busy = [name for name, free, _ in ports if not free]
         print()
-        if missing:
-            print(f"[run] 缺 {len(missing)} 项：{'、'.join(missing)}。"
-                  " `python run.py` 会把能装的装上。")
-            return 1
-        print("[run] 都齐了，`python run.py` 可以直接起。")
-        return 0
+        if absent:
+            print(f"[run] 缺 {len(absent)} 项：{'、'.join(absent)}。"
+                  " `python run.py` 会装上。")
+        if busy:
+            print(f"[run] {'、'.join(busy)}被占用。这个得你自己停掉占用的进程 ——"
+                  " 端口是写死的，换不了。")
+        if not absent and not busy:
+            print("[run] 都齐了，`python run.py` 可以直接起。")
+        return 1 if (absent or busy) else 0
 
     say("开始", f"{ROOT}")
     require_ports()
