@@ -14,7 +14,7 @@ deliberately not done — is in [`SECURITY.md`](SECURITY.md).
 ## Run it
 
 The backend must already be running, and the frontend must be served on
-**port 5173**: that is the only non-backend origin in `allow_origins`
+**port 18732**: that is the only non-backend origin in `allow_origins`
 (`app/backend/main.py:49`). A preview server on any other port is blocked by
 CORS, and the symptom is the "连不上打分服务" page while `curl` to the API
 succeeds.
@@ -22,18 +22,18 @@ succeeds.
 ```bash
 # terminal 1 — from the repository root
 python src/47_fetch_affinity_model.py     # 236 MB release asset, sha256-checked
-python -m uvicorn app.backend.main:app --port 8000
+python -m uvicorn app.backend.main:app --port 18731
 
 # terminal 2
 cd app/frontend
 npm install
-npm run dev                                # http://localhost:5173
+npm run dev                                # http://localhost:18732
 ```
 
 For the built artefact instead of the dev server:
 
 ```bash
-npm run build && npm run preview           # also 5173
+npm run build && npm run preview           # also 18732
 ```
 
 **The first request takes about 30 seconds** and every one after it takes
@@ -203,9 +203,9 @@ subsets). CJK falls back to the system stack — shipping a Chinese webfont is
 
 | script | runs |
 | --- | --- |
-| `npm run dev` | Vite dev server on 5173, with security headers set in `vite.config.ts` |
+| `npm run dev` | Vite dev server on 18732, with security headers set in `vite.config.ts` |
 | `npm run build` | `tsc -b` then `vite build` |
-| `npm run preview` | serves `dist/` on 5173 |
+| `npm run preview` | serves `dist/` on 18732 |
 | `npm run typecheck` | `tsc --noEmit` over `src` |
 | `npm run lint` | `oxlint src` |
 | `npm test` | `node --test src/lib/svg.test.ts` — 14 cases over the SVG sanitiser |

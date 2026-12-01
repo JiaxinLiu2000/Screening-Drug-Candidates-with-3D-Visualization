@@ -29,7 +29,7 @@ const BASE = resolveBase(import.meta.env?.VITE_API_BASE);
  * 在边界上收窄一次，比在每个使用点各判一次可靠。
  */
 function resolveBase(raw: string | undefined): string {
-  const fallback = "http://127.0.0.1:8000";
+  const fallback = "http://127.0.0.1:18731";
   if (!raw) return fallback;
   try {
     const u = new URL(raw, window.location.href);

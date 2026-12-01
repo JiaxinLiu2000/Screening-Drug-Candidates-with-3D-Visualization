@@ -9,7 +9,7 @@ What this frontend does to limit damage, what it does not do, and why. Every cla
 | Our own bundle, served from `'self'` | Yes | The only origin allowed to run script (`script-src 'self'`). |
 | Responses from the scoring API | **No** | Checked field by field in `src/lib/api.ts` before the UI sees them. The one markup payload goes through `src/lib/svg.ts`. |
 | `localStorage` contents | **No** | Read back field by field in `loadPrefs()`. The user can edit it, so a value like `{theme: "<img onerror=...>"}` must never reach a DOM attribute (`src/lib/storage.ts`). |
-| `VITE_API_BASE` (build-time) | Partly | `resolveBase()` accepts only `http:`/`https:` and falls back to `http://127.0.0.1:8000` for anything else. |
+| `VITE_API_BASE` (build-time) | Partly | `resolveBase()` accepts only `http:`/`https:` and falls back to `http://127.0.0.1:18731` for anything else. |
 | User-entered SMILES | **No** | Shown only as React text. Escaped for CSV on export (§2). |
 
 **Why "our own backend" is not a trust boundary.** The header comments of `src/lib/svg.ts` and `src/lib/api.ts` give three reasons:
@@ -53,7 +53,7 @@ What is denied, and why (from the `ALLOWED_ATTRS` comment):
 The policy shipped in `index.html` as a `<meta>`:
 
 ```
-default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000; base-uri 'none'; form-action 'none'; object-src 'none'
+default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://127.0.0.1:18731 http://localhost:18731; base-uri 'none'; form-action 'none'; object-src 'none'
 ```
 
 The `index.html` comment calls the CSP the last line of defence. The first line is the allowlist plus never touching `innerHTML`. Each directive:
@@ -63,14 +63,14 @@ The `index.html` comment calls the CSP the last line of defence. The first line 
 - `style-src 'self' 'unsafe-inline'`: **a known loosening.** React `style` props (progress-bar widths, ring-chart coordinates) are inline styles and need it. The worst case is CSS injection that changes appearance or sends a request through a background image, and `img-src` limits where such requests can go.
 - `img-src 'self' data: blob:`: `data:` for inline icons, `blob:` for `URL.createObjectURL` during CSV export.
 - `font-src 'self'`: fonts are self-hosted (§5).
-- `connect-src 'self' http://127.0.0.1:8000 http://localhost:8000`: the scoring API runs on a different port, so `'self'` alone would block it. **This must be edited** if the API moves (e.g. same-origin behind a proxy).
+- `connect-src 'self' http://127.0.0.1:18731 http://localhost:18731`: the scoring API runs on a different port, so `'self'` alone would block it. **This must be edited** if the API moves (e.g. same-origin behind a proxy).
 - `base-uri 'none'`: an injected `<base>` would redirect every relative URL.
 - `form-action 'none'`: the app submits no forms, so any form action would come from an injection.
 - `object-src 'none'`: plugins (Flash, applets) are a legacy XSS surface.
 
 **`frame-ancestors` is deliberately missing from the meta.** The spec says browsers ignore it in `<meta>`. Including it would only log a console error on every load and bury real problems. Framing protection must come from a response header, either `frame-ancestors 'none'` or `X-Frame-Options: DENY`. The meta is a fallback. Production should send the policy as a header, which also supports `frame-ancestors` and `report-to` and cannot be bypassed by markup injected before the `<meta>`.
 
-**Dev server.** `vite.config.ts` sends a CSP header in development, so a blocked resource is found during development instead of after deploy. That dev policy adds `'unsafe-inline' 'unsafe-eval'` to `script-src` and `ws://localhost:5173 ws://127.0.0.1:5173` to `connect-src` for Vite HMR, and adds `frame-ancestors 'none'`. **Never ship that policy to production.** The dev server also sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()`. `index.html` additionally sets `<meta name="referrer" content="no-referrer">`.
+**Dev server.** `vite.config.ts` sends a CSP header in development, so a blocked resource is found during development instead of after deploy. That dev policy adds `'unsafe-inline' 'unsafe-eval'` to `script-src` and `ws://localhost:18732 ws://127.0.0.1:18732` to `connect-src` for Vite HMR, and adds `frame-ancestors 'none'`. **Never ship that policy to production.** The dev server also sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=(), interest-cohort=()`. `index.html` additionally sets `<meta name="referrer" content="no-referrer">`.
 
 Production builds disable sourcemaps (`build.sourcemap: false`). A public sourcemap would hand out the source and comments to anyone.
 
@@ -93,8 +93,8 @@ All storage access is wrapped in try/catch. Safari private mode throws on write,
 
 ## 5. Network
 
-- **Origins contacted:** the page's own origin, plus the one API base from `resolveBase()`. It defaults to `http://127.0.0.1:8000` and only accepts `http:`/`https:`. CSP `connect-src` enforces the same list.
-- **Backend CORS** (`app/backend/main.py`): `allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"]`, `allow_methods=["GET", "POST"]`. Any other origin, including a production hostname, must be added there.
+- **Origins contacted:** the page's own origin, plus the one API base from `resolveBase()`. It defaults to `http://127.0.0.1:18731` and only accepts `http:`/`https:`. CSP `connect-src` enforces the same list.
+- **Backend CORS** (`app/backend/main.py`): `allow_origins=["http://localhost:18732", "http://127.0.0.1:18732"]`, `allow_methods=["GET", "POST"]`. Any other origin, including a production hostname, must be added there.
 - **`credentials: "omit"`** on every `fetch` (`request()` in `src/lib/api.ts`, and both structure-file fetches in `src/ui/Viewer3D.tsx`). No ambient credentials are sent even if some exist.
 - **Timeouts:** every request has a timeout and an `AbortSignal`. The default is `15_000` ms, health checks use `6_000`, and job polling stops after `300_000`. A fetch without a timeout leaves the spinner running forever.
 - **Retry policy:** only idempotent GETs are retried, with backoff `250 * 2 ** attempt` ms. Retries stop on cancellation and on 4xx. `POST /api/screen` is never retried, because a retry would start a second job.
@@ -120,7 +120,7 @@ Everything else (Vite, TypeScript, oxlint, jsdom, type packages) is a `devDepend
 ## 7. Known limitations / not done
 
 - **No authentication or authorisation.** The API is unauthenticated by design: it is a local research tool. Anyone who can reach the backend port can submit jobs and read results.
-- **Backend binds localhost.** The documented start command (`python -m uvicorn app.backend.main:app --port 8000 --reload`) passes no `--host`, so uvicorn binds its default `127.0.0.1`. Exposing it beyond the machine requires adding auth first.
+- **Backend binds localhost.** The documented start command (`python -m uvicorn app.backend.main:app --port 18731 --reload`) passes no `--host`, so uvicorn binds its default `127.0.0.1`. Exposing it beyond the machine requires adding auth first.
 - **No rate limiting.** The only throttle is a per-request cap (`MAX_MOLECULES = 2000` in `app/backend/main.py`). Nothing limits request frequency, and jobs live in an in-process dictionary.
 - **CSP as a header is not shipped.** The repo has only the `<meta>` fallback, the dev-server header, and the sample in §8. Without a server header there is no `frame-ancestors`, no `X-Frame-Options`, and no clickjacking protection in production.
 - **`style-src 'unsafe-inline'`** stays because React inline styles need it (§3).
@@ -135,7 +135,7 @@ A minimal nginx sample for serving `dist/`. Change `connect-src` to wherever the
 ```nginx
 root /srv/orbit/dist;
 
-set $csp "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://127.0.0.1:8000; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
+set $csp "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://127.0.0.1:18731; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
 
 location /assets/ {
     add_header Cache-Control "public, max-age=31536000, immutable" always;

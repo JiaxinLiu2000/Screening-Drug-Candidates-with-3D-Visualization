@@ -26,7 +26,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self' ws://localhost:5173 ws://127.0.0.1:5173 http://127.0.0.1:8000 http://localhost:8000",
+  "connect-src 'self' ws://localhost:18732 ws://127.0.0.1:18732 http://127.0.0.1:18731 http://localhost:18731",
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -36,7 +36,7 @@ const CSP = [
 export default defineConfig({
   plugins: [react(), catalogue()],
   server: {
-    port: 5173,
+    port: 18732,
     strictPort: true,
     headers: {
       "Content-Security-Policy": CSP,

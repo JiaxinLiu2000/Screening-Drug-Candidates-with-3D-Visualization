@@ -59,7 +59,7 @@ a badge, or a footnote has failed this product's central claim.
 - Opened in a desktop browser, usually once, often while being screen-recorded.
 - Input arrives pasted as a list of SMILES strings or uploaded as CSV; the user
   rarely types one molecule at a time.
-- Both services run locally (`127.0.0.1:8000` API, `:5173` interface). There is
+- Both services run locally (`127.0.0.1:18731` API, `:18732` interface). There is
   no deployment, no account, and no persistence between sessions.
 - First request after start costs ~15 s: models load and isotonic calibration is
   fitted. Subsequent batches are ~0.2 s for eleven molecules.

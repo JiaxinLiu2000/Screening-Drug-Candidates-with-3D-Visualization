@@ -119,7 +119,7 @@ export default function App() {
               icon="error"
               kind="error"
               title="连不上打分服务"
-              body={`${apiBase} 没有回应。先把后端跑起来：python -m uvicorn app.backend.main:app --port 8000`}
+              body={`${apiBase} 没有回应。先把后端跑起来：python run.py，或者 python -m uvicorn app.backend.main:app --port 18731`}
               action={
                 <button type="button" className="btn primary" onClick={boot.retry}>
                   <Icon name="refresh" />

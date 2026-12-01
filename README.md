@@ -59,8 +59,8 @@ python run.py --no-browser   # 不自动开浏览器
   就绪  服务用的模型  affinity_extra_trees_cold.joblib（236 MB）
   就绪  前端依赖      node_modules
   就绪  npm           C:\Program Files\nodejs\npm.CMD
-  空着  8000 端口     打分服务
-  空着  5173 端口     界面
+  空着  18731 端口     打分服务
+  空着  18732 端口     界面
 ```
 
 端口和其它几项分开报：前四项缺了 `python run.py` 会装上，端口被占只能你自己停掉
@@ -69,8 +69,8 @@ python run.py --no-browser   # 不自动开浏览器
 需要联网的只有两件事，而且都只在第一次：装 Python/npm 依赖，和取那个模型。
 **不下载数据集**（320 MB 的原始数据只有重跑流水线才要），也不下载 ESM-2 权重。
 
-**两个端口是写死的，脚本不会替你换。** 后端只放行 `localhost:5173` 和
-`127.0.0.1:5173` 两个来源，而界面里编译进去的后端地址就是 `127.0.0.1:8000`。
+**两个端口是写死的，脚本不会替你换。** 后端只放行 `localhost:18732` 和
+`127.0.0.1:18732` 两个来源，而界面里编译进去的后端地址就是 `127.0.0.1:18731`。
 换个端口起来，看着像启动成功，实际每个请求都会撞 CORS —— 那比起不来更难查。
 所以端口被占时脚本直接停下并告诉你是哪个。
 
@@ -142,12 +142,12 @@ reports how far each molecule sits from the training distribution.
 would rather run them yourself in separate terminals:
 
 ```bash
-python -m uvicorn app.backend.main:app --port 8000     # terminal 1
-cd app/frontend && npm install && npm run dev          # terminal 2 -> :5173
+python -m uvicorn app.backend.main:app --port 18731     # terminal 1
+cd app/frontend && npm install && npm run dev          # terminal 2 -> :18732
 ```
 
-Both ports are fixed: the service allows `:5173` as its only browser origin and
-the interface has `127.0.0.1:8000` compiled in as its API base.
+Both ports are fixed: the service allows `:18732` as its only browser origin and
+the interface has `127.0.0.1:18731` compiled in as its API base.
 
 The interface treats the applicability domain as a first-class column rather
 than a tooltip, because `results/abstention.json` records that the models are

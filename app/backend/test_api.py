@@ -31,6 +31,7 @@ exists. Those fail loudly on their own.
 from __future__ import annotations
 
 import json
+import re
 import time
 import unittest
 from collections import Counter
@@ -476,6 +477,89 @@ class RowIdentity(unittest.TestCase):
                          sum(1 for r in rows if r["error"] is None))
         # And progress reached the end rather than stopping at one chunk.
         self.assertEqual(body["n_done"], len(smiles))
+
+
+class PortAgreement(unittest.TestCase):
+    """The two port numbers are written in seven files and must all agree.
+
+    Nothing here is a style preference. The service names the interface's
+    origin in `allow_origins`, the interface has the service's address compiled
+    in, and both CSP policies list it again -- so a port changed in four of the
+    five places produces a build that starts cleanly and then fails every
+    request with a CORS or CSP error, which looks like a broken model rather
+    than a typo.
+
+    The files are read as text rather than imported because what matters is the
+    literal a reader and a bundler see.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        source = (ROOT / "run.py").read_text(encoding="utf-8")
+        cls.api = int(re.search(r"^API_PORT = (\d+)$", source, re.M).group(1))
+        cls.web = int(re.search(r"^WEB_PORT = (\d+)$", source, re.M).group(1))
+
+    def _text(self, *parts: str) -> str:
+        return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+    def test_the_two_ports_are_not_the_same(self) -> None:
+        self.assertNotEqual(self.api, self.web)
+
+    def test_cors_allows_exactly_the_interface_origin(self) -> None:
+        """Both spellings of localhost, and nothing else."""
+        source = self._text("app", "backend", "main.py")
+        origins = re.search(r"allow_origins=\[([^\]]*)\]", source).group(1)
+        self.assertEqual(
+            sorted(re.findall(r"https?://[^\"']+", origins)),
+            [f"http://127.0.0.1:{self.web}", f"http://localhost:{self.web}"])
+
+    def test_the_interface_points_at_the_service(self) -> None:
+        api = self._text("app", "frontend", "src", "lib", "api.ts")
+        fallback = re.search(r'const fallback = "([^"]+)"', api).group(1)
+        self.assertEqual(fallback, f"http://127.0.0.1:{self.api}")
+
+    def test_both_csp_policies_allow_the_service(self) -> None:
+        """Production CSP is in index.html, the dev one in vite.config.ts.
+
+        A policy that still names the old port blocks every fetch, and the
+        browser reports it only in the console -- the page just shows
+        '连不上打分服务'.
+        """
+        for parts in (("app", "frontend", "index.html"),
+                      ("app", "frontend", "vite.config.ts")):
+            with self.subTest(file=parts[-1]):
+                text = self._text(*parts)
+                connect = re.search(r"connect-src ([^;\"]+)", text).group(1)
+                self.assertIn(f"http://127.0.0.1:{self.api}", connect)
+                self.assertIn(f"http://localhost:{self.api}", connect)
+
+    def test_the_interface_is_served_on_the_port_cors_allows(self) -> None:
+        config = self._text("app", "frontend", "vite.config.ts")
+        self.assertEqual(
+            int(re.search(r"^\s*port: (\d+),", config, re.M).group(1)),
+            self.web)
+        package = json.loads(self._text("app", "frontend", "package.json"))
+        self.assertIn(f"--port {self.web}", package["scripts"]["preview"])
+
+    def test_no_file_still_names_the_old_defaults(self) -> None:
+        """8000 and 5173 are gone from everything that has to agree.
+
+        Checked separately from the positive assertions above: a file can name
+        the right port on the line a regex looks at and the wrong one two lines
+        below, in a comment or a second policy, which is how half a rename
+        survives review.
+        """
+        for parts in (("app", "backend", "main.py"),
+                      ("app", "frontend", "index.html"),
+                      ("app", "frontend", "vite.config.ts"),
+                      ("app", "frontend", "package.json"),
+                      ("app", "frontend", "src", "lib", "api.ts"),
+                      ("app", "frontend", "src", "App.tsx"),
+                      ("run.py",)):
+            with self.subTest(file=parts[-1]):
+                text = self._text(*parts)
+                for stale in (":8000", ":5173", "--port 8000", "--port 5173"):
+                    self.assertNotIn(stale, text)
 
 
 if __name__ == "__main__":

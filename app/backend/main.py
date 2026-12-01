@@ -10,7 +10,8 @@ browser request would look frozen, not because the work is distributed. They
 live in a dictionary and are lost on restart, which is stated in the response
 rather than hidden.
 
-    python -m uvicorn app.backend.main:app --port 8000 --reload
+    python run.py                       # 连前端一起起
+    python -m uvicorn app.backend.main:app --port 18731 --reload   # 只起后端
 """
 
 from __future__ import annotations
@@ -103,7 +104,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["http://localhost:18732", "http://127.0.0.1:18732"],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )

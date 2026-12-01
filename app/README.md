@@ -48,7 +48,7 @@ the repository root:
 ```bash
 python src/38_export_models.py        # writes models/ if it is not there yet
 python src/47_fetch_affinity_model.py # the served affinity model, sha256-checked
-python -m uvicorn app.backend.main:app --port 8000
+python -m uvicorn app.backend.main:app --port 18731
 ```
 
 Without the fetch the service starts and `/api/health` reports the affinity
@@ -60,17 +60,17 @@ In a second terminal:
 ```bash
 cd app/frontend
 npm install
-npm run dev                            # http://localhost:5173
+npm run dev                            # http://localhost:18732
 ```
 
-**Port 5173 is not optional.** It is the only non-backend origin in
+**Port 18732 is not optional.** It is the only non-backend origin in
 `allow_origins` (`app/backend/main.py:49`), so a frontend served anywhere else
 is blocked by CORS. The symptom is the interface reporting "连不上打分服务"
-while `curl` to the same API succeeds. `npm run preview` uses 5173 for the same
+while `curl` to the same API succeeds. `npm run preview` uses 18732 for the same
 reason.
 
 `VITE_API_BASE` overrides the API origin; it defaults to
-`http://127.0.0.1:8000`. Only `http:` and `https:` are accepted, and anything
+`http://127.0.0.1:18731`. Only `http:` and `https:` are accepted, and anything
 else falls back to the default.
 
 The interface has its own notes — the six pages, the layout rules, the chunk

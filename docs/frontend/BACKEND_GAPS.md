@@ -844,7 +844,7 @@ GET /api/evidence
 
 - `/api/targets` 的 `dim` 删除(见 G3)。
 - `POST /api/screen` 在返回 202 **之前**同步调 `get_bundle()`(见 G2)。
-- CORS 只允许 `localhost:5173` / `127.0.0.1:5173` 和 GET/POST。前端端口改了需要同步。
+- CORS 只允许 `localhost:18732` / `127.0.0.1:18732` 和 GET/POST。前端端口改了需要同步。
 - 路径参数校验:新增的所有端点都要验证 `target_id` 属于 229 集合,不拼接用户输入到 URL 或路径。
 
 ---

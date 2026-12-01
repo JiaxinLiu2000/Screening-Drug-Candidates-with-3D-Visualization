@@ -14,12 +14,12 @@ What it does, in order, skipping each step that is already done:
  1. create `.venv` and install `requirements.txt` with `--no-deps`
  2. fetch the 236 MB affinity model (a release asset, not in the repository)
  3. `npm install`, then build the interface
- 4. start the API on 8000 and wait until it reports `ready`
- 5. serve the interface on 5173 and open a browser
+ 4. start the API on `API_PORT` and wait until it reports `ready`
+ 5. serve the interface on `WEB_PORT` and open a browser
 
 **Both port numbers are fixed, and the script refuses to move them.** The API
-allows exactly two browser origins (`localhost:5173`, `127.0.0.1:5173`), and the
-interface is built with `http://127.0.0.1:8000` compiled in as its API base. A
+allows exactly two browser origins, both on `WEB_PORT`, and the interface is
+built with `127.0.0.1:API_PORT` compiled in as its API base. A
 process that came up on some other port would look like it had started and then
 fail every request with a CORS error, which is a worse outcome than refusing to
 start: so if a port is taken, this says which one and stops.
@@ -47,8 +47,14 @@ ROOT = Path(__file__).resolve().parent
 VENV = ROOT / ".venv"
 FRONTEND = ROOT / "app" / "frontend"
 
-API_PORT = 8000
-WEB_PORT = 5173
+#: Deliberately obscure, and adjacent so they are easy to remember together.
+#: The usual dev ports (3000, 5000, 8080, 8888, and Vite's and uvicorn's own
+#: defaults) collide with whatever else a machine happens to be running; these
+#: do not, and they sit below the ephemeral range and outside the ranges
+#: Windows reserves for Hyper-V (checked with
+#: `netsh int ipv4 show excludedportrange protocol=tcp`).
+API_PORT = 18731
+WEB_PORT = 18732
 HEALTH = f"http://127.0.0.1:{API_PORT}/api/health"
 
 #: The model the interface serves. Everything else is committed.
@@ -198,8 +204,8 @@ def require_ports() -> None:
                 f"先停掉占着 {port} 的进程"
                 + (f"（Windows: netstat -ano | findstr :{port}）"
                    if os.name == "nt" else "（lsof -i :%d）" % port)
-                + "。换端口不行：接口只放行 5173 这一个来源，"
-                  "界面里编译进去的服务地址也是 8000。")
+                + f"。换端口不行：接口只放行 {WEB_PORT} 这一个来源，"
+                  f"界面里编译进去的服务地址也是 {API_PORT}。")
 
 
 # --------------------------------------------------------------- 跑
@@ -351,7 +357,7 @@ def main() -> int:
             if process is None or process.poll() is not None:
                 continue
             # Ask first, then insist: uvicorn closes its sockets on the polite
-            # signal, and a killed process can leave port 8000 in TIME_WAIT long
+            # signal, and a killed process can leave the port in TIME_WAIT long
             # enough that the next `python run.py` refuses to start.
             process.terminate()
             try:
