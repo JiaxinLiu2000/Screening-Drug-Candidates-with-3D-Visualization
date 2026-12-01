@@ -265,6 +265,31 @@ textarea {
     transform: translateX(calc(var(--shift-lg) * -1));
   }
 }
+/* 支持视图过渡的浏览器不要这套整屏滑动：跨页的动作已经由视图过渡在做，两套
+   叠在一起会让环先滑出去一段再形变回来。 */
+.view[data-vt="true"] {
+  animation: none;
+}
+
+/* 跨页过渡的节奏。默认 250ms 对"环形变 + 点飞出"来说太快，看不清它是同一个
+   环；给整屏淡入和形变各自一个更舒展的时长。 */
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-inout);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+/* 环只形变、不交叉淡入：两张快照叠着淡会看到双重的刻度和轴线。 */
+::view-transition-old(orbit-ring),
+::view-transition-new(orbit-ring) {
+  animation: none;
+  mix-blend-mode: normal;
+  height: 100%;
+  object-fit: contain;
+}
+
 
 /* 底栏：状态在左，图例在右。永远在，永远一样高。 */
 .statusbar {
@@ -641,6 +666,14 @@ textarea {
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+  /* 视图过渡那组伪元素不在 `*` 的覆盖范围里 —— 它们挂在 `::view-transition`
+     这棵独立的伪元素树上。不单独写一条，要求"别动"的人照样会看到环形变
+     520 毫秒。 */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+  }
 }
 
 /* 进度条。确定进度时是实心条，不确定时来回扫。 */
@@ -903,10 +936,29 @@ dl.facts dd.big {
   display: grid;
   place-items: center;
 }
+.ring-wrap > svg,
+.dish > svg {
+  /* 投入页和结果页画的是同一个环。同名之后浏览器在换页时让它形变而不是整个
+     换掉：环留在原地，中心圆长出来，点飞出去。名字必须全页唯一 —— 两页是互
+     斥的视图，同时只会存在一个环，所以成立。 */
+  view-transition-name: orbit-ring;
+}
 .ring-wrap > svg {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* 点从圆心飞到自己的位置。位移逐点算（见 Ring.tsx 的 --fly-*），这里只管怎么
+   动。`both` 让它停在终态；少了它，动画跑完点会跳回起点。 */
+.pt-g {
+  animation: pt-fly 520ms var(--ease-out) var(--fly-delay, 0ms) both;
+}
+@keyframes pt-fly {
+  from {
+    opacity: 0;
+    transform: translate(var(--fly-x, 0), var(--fly-y, 0)) scale(0.3);
+  }
 }
 .po-band {
   fill: none;
@@ -1085,6 +1137,35 @@ dl.facts dd.big {
 .orb canvas {
   display: block;
 }
+/* 两个球体各有一个名字，所以换分子、换页时它们是形变而不是重画 —— 圆留在
+   原地，里面的内容交叉淡入。名字按位置给（第一格是平面图），三个 figure 的
+   顺序是固定的。 */
+.mol-grid > .port:nth-of-type(1) .flat-card {
+  view-transition-name: orb-flat;
+}
+.mol-grid > .port:nth-of-type(2) .orb {
+  view-transition-name: orb-molecule;
+}
+.mol-grid > .port:nth-of-type(3) .orb {
+  view-transition-name: orb-pocket;
+}
+/* 圆自己长出来：从中心扩开，而不是整块淡入。 */
+.orb {
+  animation: orb-open 620ms var(--ease-out) both;
+}
+@keyframes orb-open {
+  from {
+    clip-path: circle(0% at 50% 50%);
+    opacity: 0;
+  }
+  to {
+    /* 终值取 100%，不是刚好包住圆的那个值：`both` 会把裁剪留在终态，而角上
+       那两个工具按钮离中心比圆的半径还远，贴着边收会把它们切掉。 */
+    clip-path: circle(100% at 50% 50%);
+    opacity: 1;
+  }
+}
+
 /* 平面结构图：自己一格，不再压在三维那个圆上。
 
    以前它是 `.orb` 里一张绝对定位的小卡，和三维图抢同一块地方，边界还切到
@@ -1315,6 +1396,38 @@ figure.port figcaption b {
   justify-items: center;
   gap: var(--space-2);
   width: 100%;
+}
+
+/* 标题和按钮从中心浮起来一点点，依次进来。幅度刻意小：它是这一页唯一的内容，
+   大幅度的入场会让人以为页面还在加载。 */
+.hub > * {
+  animation: hub-rise 460ms var(--ease-out) both;
+}
+.hub h1 {
+  animation-delay: 60ms;
+}
+.hub p {
+  animation-delay: 140ms;
+}
+.hub .go,
+.hub .hub-run {
+  animation-delay: 220ms;
+}
+@keyframes hub-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* 站点一排一起亮起来。 */
+.stations > * {
+  animation: chip-in 380ms var(--ease-out) 260ms both;
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
 }
 
 /* 整页唯一的主按钮，所以它可以是整页最大的那个控件。 */

@@ -14,7 +14,13 @@
  * 就没法比了。
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { ScreenRow } from "../lib/api";
 import { SCALE } from "../lib/scale";
 import { trustOf } from "../lib/trust";
@@ -248,6 +254,16 @@ export function Ring({
           className="pt-g"
           data-dim={p.dimmed}
           tabIndex={-1}
+          // 从圆心飞到自己的位置。两个变量是"从圆心到这里"的反向位移，动画的
+          // 起点就用它 —— 每个点的落点不同，所以位移只能逐点算，没法写死在
+          // CSS 里。错峰按半径排：先落近的，再落远的，像东西真的被甩出去。
+          style={
+            {
+              "--fly-x": `${cx - p.x}px`,
+              "--fly-y": `${cy - p.y}px`,
+              "--fly-delay": `${Math.min(i * 12, 420)}ms`,
+            } as CSSProperties
+          }
           onMouseEnter={(e) => onHover({ point: p, x: e.clientX, y: e.clientY })}
           onMouseMove={(e) => onHover({ point: p, x: e.clientX, y: e.clientY })}
           onMouseLeave={() => onHover(null)}

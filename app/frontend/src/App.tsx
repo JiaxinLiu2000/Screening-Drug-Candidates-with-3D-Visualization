@@ -10,6 +10,7 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useStore } from "./lib/store";
 import { flipPalette, isDarkPalette, type Prefs } from "./lib/storage";
 import { COLD_HINT_MS, useBoot, type Boot } from "./lib/useBoot";
@@ -61,6 +62,20 @@ const EXTRA: { id: PageId; label: string; icon: IconName }[] = [
 /** 页面在导航里的顺序，用来决定过渡方向。 */
 const ORDER: PageId[] = ["submit", "results", "molecule", "history", "models", "help"];
 
+/**
+ * 浏览器能不能做视图过渡。
+ *
+ * 投入页和结果页画的是**同一个环**，只是一个空、一个落满点。靠淡入淡出换页，
+ * 读者看到的是"一张图消失、另一张图出现"；而它们本来就是一个东西。视图过渡
+ * 给两边同名的元素（见 `view-transition-name: orbit-ring`）做真正的形变：环留
+ * 在原地，中心圆长出来，点飞出去。
+ *
+ * 取不到就退回原来的整屏滑动，不做任何补偿 —— 这是锦上添花，不是功能。
+ */
+const canViewTransition =
+  typeof document !== "undefined" &&
+  typeof document.startViewTransition === "function";
+
 export default function App() {
   const boot = useBoot();
   const { prefs, setPrefs, batch, focus, toasts, dismiss } = useStore();
@@ -69,8 +84,21 @@ export default function App() {
 
   const go = useCallback(
     (next: PageId) => {
-      setBack(ORDER.indexOf(next) < ORDER.indexOf(page));
-      setPage(next);
+      if (next === page) return;
+      const swap = () => {
+        setBack(ORDER.indexOf(next) < ORDER.indexOf(page));
+        setPage(next);
+      };
+      if (!canViewTransition) {
+        swap();
+        return;
+      }
+      // `flushSync` 让 React 在这个回调里同步把新页面渲染出来 —— 视图过渡要在
+      // 回调返回时就能量到"后"的那一帧。异步 setState 会让它量到旧画面，于是
+      // 整个过渡退化成什么都不动。
+      document.startViewTransition(() => {
+        flushSync(swap);
+      });
     },
     [page],
   );
@@ -160,7 +188,14 @@ export default function App() {
       />
 
       <main className="main" id="main">
-        <div className="view" data-back={back} key={page}>
+        {/* `data-vt` 关掉整屏滑动：视图过渡已经在做跨页的动作，两套动画叠在
+            一起会让环先滑一段再形变回来。不支持视图过渡的浏览器保留滑动。 */}
+        <div
+          className="view"
+          data-back={back}
+          data-vt={canViewTransition}
+          key={page}
+        >
           <ErrorBoundary where={labelOf(page)} onReset={() => go("submit")}>
             <Suspense fallback={skeleton}>
               {page === "submit" ? (
