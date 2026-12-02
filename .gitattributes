@@ -1,0 +1,7 @@
+# Pose files whose SHA-256 is recorded next to them must survive checkout with
+# their original bytes. This clone has core.autocrlf=true, which rewrote
+# 3POZ_diffdock_rank1.sdf to CRLF and made it hash differently from the value
+# in results/egfr_three_complex_archive/diffdock_per_pose.csv -- the endpoint
+# that serves the pose verifies that hash before shipping it, so the rewrite
+# would have turned a committed, verified artefact into a 503.
+receptors/benchmark_v2/*.sdf -text
