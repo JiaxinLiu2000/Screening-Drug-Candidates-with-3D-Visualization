@@ -58,6 +58,8 @@ The four-way ablation (A: GIN toxicity-only, B: GIN affinity-only, C: shared GIN
 | sharing, at the best loss weight | -0.0236 | +0.0253 |
 | sharing, pretrained (D-E / D-F) | +0.0016 | -0.0054 |
 
+On five matched seeds (`results/ml_3080_five_seed/`, same GIN, batch 256, patience 10) the from-scratch rows move to: sequential sharing at the default weight costs toxicity 0.1044 and changes affinity by +0.0013 against B; at the validation-selected weight 0.5 it costs toxicity 0.0744 and changes affinity by +0.0225 (inside a seed SD of 0.0529). The earlier -0.0404 affinity penalty from scratch is therefore not reproduced; the toxicity penalty is, and is larger. See the five-seed update in section 7b.
+
 Two measurements qualify that conclusion and both belong in the discussion. First, the datasets are only weakly related: median nearest-neighbour Tanimoto from Tox21 to KIBA is 0.2597 against within-set medians of 0.6000 and 0.7143, so the shared encoder is being asked to serve two adjacent but distinct input distributions. Second, and more damaging to any strong claim: the frozen-embedding MLP reaches Pearson 0.8510 on KIBA-random where our best *trained* encoder reaches 0.6936. A model with no learnable molecular encoder at all beats every encoder we trained. The defensible statement is therefore narrow: **multi-task sharing did not help *our* encoders**, and our encoders are not the strongest available.
 
 ## 4. The baseline was under-tuned, and it matters
@@ -168,6 +170,8 @@ The forests over-predict by about 1.7x (0.157 predicted against 0.093 observed).
 
 ## 7b. The shared-encoder penalty was an ordering artefact
 
+*Status: the mechanism below still holds, but the magnitudes and the "no gain from the repairs" reading were measured on three seeds and are partly overturned by five seeds - see the five-seed update at the end of this section.*
+
 Configuration C cost toxicity 0.0869 macro ROC-AUC against the single-task control, while the same sharing cost ChemBERTa -0.0016. A reviewer read that as task interference and asked for gradient projection, soft parameter sharing, or task-specific layers. Reading the trainer first changed the question: it never summed the two losses. It ran the toxicity loader, then the affinity loader, one optimiser step per batch, with affinity last and roughly 18x more batches per epoch. The two gradients never coexisted, so gradient projection was not applicable to that code path at all.
 
 | arm | toxicity ROC-AUC | vs single-task | affinity r | mean grad cosine | steps in conflict |
@@ -180,7 +184,7 @@ Configuration C cost toxicity 0.0869 macro ROC-AUC against the single-task contr
 | soft | 0.7748 ± 0.0223 | +0.0059 | 0.7308 | n/a | n/a |
 | adapter | 0.7525 ± 0.0204 | -0.0164 | 0.6721 | +0.0294 | 37.3% |
 
-Against the single-task control at 0.7689, 3 seeds per arm.
+Against the single-task control at 0.7689, 3 seeds per arm (three-seed record; see the five-seed update at the end of this section for what did not survive).
 
 **What the arms establish.** Swapping only the task order recovers +0.1036 (Welch p = 0.01); summing the two gradients into one optimiser step recovers +0.1110 (Welch p = 0.01). Neither changes the architecture. The three repairs the reviewer named then add nothing measurable on top of joint stepping: PCGrad -0.0242 (Welch p = 0.34), soft sharing +0.0104 (Welch p = 0.67), adapters -0.0118 (Welch p = 0.62) - every one inside the seed spread. The soft arm has the highest toxicity mean of the seven, but at p well above any threshold it is not a winner, and reporting it as one would be reading seed noise.
 
@@ -188,7 +192,24 @@ Against the single-task control at 0.7689, 3 seeds per arm.
 
 **On gradient conflict specifically.** It is real and it is not the mechanism. The mean cosine between the two task gradients is +0.0246 - near-orthogonal and marginally *aligned* rather than opposed - yet they do point in conflicting directions on 39.0% of steps. PCGrad projects exactly those steps, and the result does not improve. Per-step conflict therefore exists, and removing it is not what repairs the penalty; fixing the update order is.
 
-Caveat: three seeds per arm against a seed spread near 0.02-0.03 resolves only the ordering effect. The three repairs are bounded as 'no measurable gain over joint stepping', not shown to be equivalent to it.
+Caveat (three-seed arms): three seeds per arm against a seed spread near 0.02-0.03 resolves only the ordering effect. The three repairs are bounded as 'no measurable gain over joint stepping', not shown to be equivalent to it.
+
+### Five-seed update: which three-seed readings did not survive
+
+The formal comparison in `results/ml_3080_five_seed/` (six groups, seeds 0-4, same GIN, batch 256, patience 10, validation-only weight selection) was run after the three-seed arms above. It is the reference wherever the two disagree; the three-seed table is kept as the record of what was concluded at the time, not as a current result.
+
+| quantity | three-seed reading (above) | five-seed result |
+|---|---|---|
+| single-task toxicity control (A) | 0.7689 | 0.7666 ± 0.0214 |
+| sequential sharing vs A, toxicity | -0.0869 (C) / -0.1155 (affinity-last arm) | default C -0.1044, worse in 5 of 5 seeds |
+| joint stepping vs A, toxicity | -0.0045, "removes almost all of the penalty" | -0.0225, worse in 4 of 5 seeds: removes most, not all |
+| joint stepping recovers vs sequential, toxicity | +0.1110 | +0.0819, better in 5 of 5 seeds |
+| PCGrad - joint | -0.0242 toxicity (p = 0.34) | -0.0069 ± 0.0190 toxicity, -0.0045 ± 0.0231 affinity |
+| sharing at an adjusted loss weight (0.5), sequential, vs A / B | -0.0236 / +0.0253 | -0.0744 toxicity / +0.0225 affinity |
+
+**A single seed gave the opposite affinity ordering.** At seed 0 alone default C trails joint stepping by 0.0617 Pearson r, trails PCGrad by 0.0730 and trails single-task B by 0.1098, and PCGrad beats joint stepping by 0.0113. Across all five seeds default C is ahead of joint stepping by 0.0262 (ahead in 4 of 5 seeds) and level with B (+0.0013), and PCGrad is behind joint stepping by 0.0045. Any of the seed-0 rankings, quoted alone, would have been a confident and wrong architecture ranking; the per-seed spread (SD 0.013-0.060 on affinity r) is larger than most of the differences being ranked. The method conclusion is that **a single-seed or three-seed multi-task ranking was overturned by five seeds**, and that the surviving claims are only the large ones: sequential default sharing hurts toxicity in every seed, and joint stepping repairs most of that.
+
+Two things the five seeds do not settle. Adjusted-weight sequential sharing ends nominally ahead of B on affinity (+0.0225) but inside the seed spread (0.0529), so it is not evidence of transfer. And same-seed retraining did not reproduce the weight-selection candidates' early-stopping trajectory (candidate to formal epochs 60 to 34, 53 to 60, 40 to 60, 55 to 40, 47 to 28; cause not established), so these numbers are not claimed to be trajectory-reproducible. All values are computed from `formal_per_seed.csv`, `summary.csv`, `paired_summary.csv` and `validation_selection.csv` in that directory.
 
 ## 8. What this project does and does not establish
 
@@ -196,7 +217,7 @@ Caveat: three seeds per arm against a seed spread near 0.02-0.03 resolves only t
 
 - A well-tuned random forest on fingerprints is a serious baseline at this scale. On Tox21 it ties a GIN at every training-set size tested; on KIBA, tuning one hyperparameter moved it further than most architecture changes did.
 - Pretrained frozen representations beat both learned-from-scratch encoders and fixed descriptors on the affinity task, and the advantage grows with data rather than shrinking.
-- Multi-task sharing between these two tasks produced no gain beyond seed noise. What it *appeared* to produce - a large penalty on toxicity - was an artefact of the training loop's update order, not task interference: the two task gradients never coexisted, whichever task ran last owned the shared encoder, and summing them into one step removes almost all of the penalty without touching the architecture (section 7b).
+- Multi-task sharing between these two tasks produced no gain beyond seed noise. The large toxicity penalty it *appeared* to produce came mostly from the training loop's update order, not task interference: the two task gradients never coexisted and whichever task ran last owned the shared encoder. Summing them into one step removes most of the penalty without touching the architecture - but five matched seeds show it is not all of it (joint stepping still trails the single-task control by 0.0225 on toxicity, worse in 4 of 5 seeds), and they overturn several readings that three seeds, or seed 0 alone, supported (section 7b, five-seed update).
 - A measured effect attributed to a model can belong to the code that trained it. The only way we found this one was reading the loop before implementing the fixes a reviewer suggested for it.
 - Under class imbalance, score-based confidence is worse than useless for abstention, while a training-set-distance signal works.
 - The amount of distribution shift a split imposes can be measured, not just asserted, and it changes results by more than most modelling decisions.

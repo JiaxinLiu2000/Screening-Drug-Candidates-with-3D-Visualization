@@ -2,11 +2,11 @@
 
 *A machine-learning study. The data is chemical; the questions are not.*
 
-70/70 integrity checks pass · 57/57 artefacts reproduce byte-identically · 76 neural training runs (8.7 GPU-hours) plus 60 learning-curve fits and 100 docking runs
+75/75 integrity checks pass · 57/57 legacy artefacts reproduce byte-identically · 76 neural training runs (8.7 GPU-hours) plus 60 learning-curve fits and 100 docking runs
 
 ## Abstract
 
-We train and evaluate molecular property models on two tasks - 12-label toxicity classification (6143 molecules) and drug-target affinity regression (117193 measured pairs) - and ask four machine-learning questions: does a learned representation beat a fixed one, does that answer depend on training-set size, what happens under distribution shift, and can the model say when not to trust it. The headline results are four negative or counter-intuitive findings, each with a control: a graph network ties a random forest at every training-set size tested; roughly half of a pretrained model's apparent advantage was an untuned baseline; a 650M-parameter protein language model behaves mostly as an identity lookup except under target shift, where removing it entirely *improves* accuracy; and the two textbook confidence signals for selective prediction are worse than random under class imbalance, while a distance-to-training-set signal works. All artefacts reproduce byte-identically and every reported number is checked against the artefact it derives from.
+We train and evaluate molecular property models on two tasks - 12-label toxicity classification (6143 molecules) and drug-target affinity regression (117193 measured pairs) - and ask four machine-learning questions: does a learned representation beat a fixed one, does that answer depend on training-set size, what happens under distribution shift, and can the model say when not to trust it. The headline results are four negative or counter-intuitive findings, each with a control: a graph network ties a random forest at every training-set size tested; roughly half of a pretrained model's apparent advantage was an untuned baseline; a 650M-parameter protein language model behaves mostly as an identity lookup except under target shift, where removing it entirely *improves* accuracy; and the two textbook confidence signals for selective prediction are worse than random under class imbalance, while a distance-to-training-set signal works. The legacy pipeline artefacts reproduce byte-identically; the formal five-seed retraining shows the run-to-run variation described below. Every reported number is checked against its source artefact.
 
 ## 1. Data and splits
 
@@ -132,6 +132,32 @@ Abstaining where the score is near 0.5, or where the forest's trees disagree, *r
 
 The four-way ablation plus pretrained single-task controls concluded **shared encoding does not help, and the chemical-space measurement explains why**: sharing from scratch costs -0.0869 toxicity and -0.0404 affinity against noise floors of 0.0310 / 0.0658; with the pretrained encoder it is +0.0016 / -0.0054. Two measurements bound the claim. The two input distributions are adjacent rather than overlapping (median cross-set nearest-neighbour Tanimoto 0.2597 against within-set 0.6000 and 0.7143); and the frozen MLP, with no learnable molecular encoder, beats every encoder we trained (0.8510 vs 0.6936). So this is a result about our encoders, not about multi-task learning.
 
+#### Formal GIN comparison: six groups, five matched seeds
+
+The formal comparison adds 30 test runs: single-task toxicity (A), single-task affinity (B), sequential shared encoder at default and adjusted weights (C), simultaneous joint training, and simultaneous PCGrad. Values are mean ± sample SD across seeds; single-task rows do not have a metric for the other task.
+
+| group | Tox21 macro ROC-AUC | KIBA Pearson r |
+| --- | ---: | ---: |
+| A — toxicity only | 0.7666 ± 0.0214 | — |
+| B — affinity only | — | 0.6972 ± 0.0333 |
+| C — sequential, weight 1.0 | 0.6622 ± 0.0222 | 0.6985 ± 0.0597 |
+| C — sequential, weight 0.5 | 0.6923 ± 0.0209 | 0.7198 ± 0.0529 |
+| Joint — simultaneous | 0.7441 ± 0.0216 | 0.6724 ± 0.0131 |
+| PCGrad — simultaneous | 0.7373 ± 0.0355 | 0.6678 ± 0.0166 |
+
+Paired, same-seed differences (mean ± sample SD of 5 differences):
+
+| comparison | Tox21 macro ROC-AUC | KIBA Pearson r |
+| --- | ---: | ---: |
+| Adjusted C − default C | +0.0301 ± 0.0219 | +0.0212 ± 0.0796 |
+| PCGrad − Joint | -0.0069 ± 0.0190 | -0.0045 ± 0.0231 |
+
+PCGrad's paired mean is slightly below joint training on both primary metrics in these five seeds; this is descriptive, not a significance test or proof of equivalence. The soft-sharing weight 0.5 was selected before formal testing using only the mean best validation objective across five seeds: 0.1 = 1.3983, 0.5 = 1.4096, 2 = 1.3225, 5 = 1.2568. The weight multiplies affinity loss; no test metric entered this choice.
+
+**Single-seed conclusions overturned.** The three-seed multi-task readings above and in `ML_REPORT.md` §7b are superseded wherever they disagree with this table. Seed 0 alone orders the affinity arms differently from all 5 seeds together: default C minus joint is -0.0617 at seed 0 but +0.0262 on average (default C ahead in 4/5 seeds); PCGrad minus joint is +0.0113 at seed 0 but -0.0045 on average; default C minus single-task B is -0.1098 at seed 0 but +0.0013 on average. On toxicity the direction is stable, but the size is not what three seeds suggested: sequential default C trails single-task A by 0.1044 (5/5 seeds worse), and joint stepping trails A by 0.0225 (worse in 4/5 seeds), so joint stepping removes most of the sequential penalty but not all of it. Do not quote a multi-task ranking from fewer than five seeds.
+
+Reproducibility is limited: same-seed validation candidates and formal runs followed different early-stopping trajectories (candidate → formal epochs: 60→34, 53→60, 40→60, 55→40, 47→28). The cause was not established. The formal data use the recorded runs as executed; they are not claimed to be bitwise or trajectory-reproducible.
+
 ### Finding 6 — the challenge's own folds agree with our scaffold split, not our random one
 
 Every toxicity number above comes from TDC's redistribution. Run the identical pipeline — same standardiser, same Morgan fingerprint, same forest, same metrics — on the original Tox21 Challenge release (🤗 `ml-jku/tox21`, 8337 molecules) partitioned by **its own `CVfold` column**, and macro ROC-AUC is **0.7635 ± 0.0231**. That is 0.0024 from our scaffold split (0.7611) and 0.0689 below our random one (0.8324). The challenge's own partitioning behaves like a scaffold split, so the scaffold figure was the honest summary of this task and the random-split figure flatters it. Finding 6 and the cold-drug result reach that conclusion from different datasets and different tasks. These are cross-validation means, **not** leaderboard scores: the release publishes train and validation only.
@@ -168,11 +194,34 @@ Two caveats the number does not survive without. CLAMP is pretrained on ChEMBL b
 
 **Docking works, modestly.** AutoDock Vina AutoDock Vina v1.2.7 redocked all 20 cognate ligands into their own receptors, 100 runs over 5 seeds. Top-pose success at the standard 2.0 Å cutoff is 41.0%, rising to 76.0% if any of the nine returned poses counts - so the engine usually finds the right pose and often mis-ranks it. Median top-pose RMSD 2.152 Å. Stratified by conformation the active set scores 48.0% against 34.0%, but the active entries are systematically lower resolution (2.22 vs 1.44 Å) with higher pocket B-factors, so that difference cannot be attributed to the conformation. Redocking is the easiest docking task there is; this is a sanity check, not a validation.
 
+### EGFR DiffDock blind redocking
+
+| Metric | New 17 structures | All 20 structures |
+| --- | ---: | ---: |
+| Successfully scored | 17/17 | 20/20 |
+| Top-1 symmetry-corrected RMSD ≤ 2 Å | 13/17 | 15/20 |
+| Top-1 RMSD ≤ 2 Å and PoseBusters-valid | 3/17 | 5/20 |
+| At least one of the first nine poses meets both criteria | 6/17 | 8/20 |
+
+All runs targeted public human EGFR co-crystals. DiffDock searched the whole receptor; the historical Vina comparison used the co-crystal ligand's pocket and has no newly scored PoseBusters results. The PoseBusters criterion excludes RMSD, which is measured separately in the original frame. Across all 20 structures, only 5 of the 15 RMSD-successful top-ranked poses also passed the validity checks. The structures share one target; this does not establish prospective screening reliability. See [the run and pose tables](results/egfr_formal_evaluation/).
+
+### Internal PDBbind redocking evaluation
+
+The PDBbind v2020 Refined Set evaluation paired Vina and DiffDock on the same selected human protein-ligand complexes. Vina used a known pocket and DiffDock searched the receptor. Both methods used original-frame symmetry-corrected heavy-atom RMSD and non-RMSD PoseBusters checks. The analysis kept preparation and run failures and used a common pose limit on evaluable pairs. Detailed outcomes and structures are held internally under the [download licence](https://www.pdbbind-plus.org.cn/termofuse).
+
+### Screening application and generated candidates
+
+The application ships 12 validation-fold toxicity calibration curves and checks toxicity and affinity applicability independently before inference. For human EGFR, it displays exact archived predictions and supports new DiffDock jobs through a configured local GPU worker, with PoseBusters status and a separately labelled reference co-crystal view. The numbered 2D depiction highlights up to five atoms with positive masking effects (`app/README.md`).
+
+A character GRU was trained and fine-tuned on disjoint KIBA molecule subsets. RDKit parsed 8 of 256 sampled SMILES, with 8 distinct structures. The application loads 7 candidates absent from the training subsets into the existing screening path. The current interface loads a fixed batch. The training script, checkpoints and replay instructions are in [the generation archive](experiments/smiles_generation/).
+
+The historical AI prompt log is in `PROMPTS.md`. Codex assisted with later implementation, experiments, verification and report editing; the later verbatim transcripts are not included.
+
 ## 6. Reproducibility
 
 - **57/57 artefacts byte-identical** after re-running 6 scripts from a clean environment, including all 120 Tox21 forest fits.
-- **70/70 integrity checks** that recompute each quantity from the artefact it derives from rather than trusting any script's own assertions. A check matching nothing fails rather than passing vacuously.
-- Every split committed as an index file; every seed explicit; dependencies pinned as a complete `--no-deps` lock; every prompt logged.
+- **75/75 integrity checks** that recompute each quantity from the artefact it derives from rather than trusting any script's own assertions. A check matching nothing fails rather than passing vacuously.
+- Every split committed as an index file; every seed explicit; dependencies pinned as a complete `--no-deps` lock; historical prompt log available.
 - Two sources of run-to-run drift were found and removed rather than tolerated: thread-order nondeterminism in forest probabilities (metric tables are written at 10 decimal places) and a script-ordering bug where re-running the Tox21 grid silently dropped appended hERG rows.
 
 Known bugs we found in our own work and fixed, listed because they are the part most likely to recur: ligand SDFs written with every bond as order 1; pocket geometry averaged across mutually exclusive alternate conformers; a leakage statistic computed for only one of the two splits it compared; and a PyTorch-Geometric batching rule that silently corrupted any attribute whose name contained `index`.
@@ -197,8 +246,9 @@ Known bugs we found in our own work and fixed, listed because they are the part 
 | [`results/PHASE2_DECISIONS.md`](results/PHASE2_DECISIONS.md) | five data-foundation decisions |
 | [`results/PHASE3_DECISIONS.md`](results/PHASE3_DECISIONS.md) | six modelling decisions |
 | [`results/PHASE4_PROPOSAL.md`](results/PHASE4_PROPOSAL.md) | the external literature comparison |
+| [`results/ml_3080_five_seed/README.md`](results/ml_3080_five_seed/README.md) | formal six-group, five-seed metrics and validation-only selection |
 | [`results/DATA_AUDIT.md`](results/DATA_AUDIT.md) | all integrity checks, one row each |
 | [`PROMPTS.md`](PROMPTS.md) | every prompt used, with date and purpose |
 
-Reproduce from scratch: `pip install --no-deps -r requirements.txt`, then `src/01` through `src/37` in order - those produce every measurement quoted above. `src/38` exports the committed models and `src/39`-`src/54` are the phase-5 additions (multi-task repair arms, the cross-target docking benchmark, DiffDock), which add results rather than change these. `src/15_data_audit.py` checks the artefacts and `src/08_verify_repro.py --with-rf` checks that they rebuild byte-identically.
+Reproduce from scratch: `pip install --no-deps -r requirements.txt`, then `src/01` through `src/37` in order - those produce every legacy pipeline measurement quoted above. `src/38` exports the committed models and `src/39`-`src/55` are the phase-5 additions (multi-task repair arms, the cross-target docking benchmark, DiffDock and the external-validity follow-ups), which add results rather than change these. The formal five-seed multi-task metrics and EGFR DiffDock scores are archived under `results/ml_3080_five_seed/` and `results/egfr_formal_evaluation/`. `src/15_data_audit.py` checks the legacy artefacts and `src/08_verify_repro.py --with-rf` checks that they rebuild byte-identically.
 

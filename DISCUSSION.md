@@ -144,7 +144,7 @@ and was then validated on toxicity. The same sharing costs ChemBERTa nothing
 explanation we and the instructor both assumed, was not applicable — the two
 gradients never coexisted.
 
-The seven-arm experiment that followed confirmed the mechanism and, more
+On three seeds, the seven-arm experiment that followed confirmed the mechanism and, more
 usefully, bounded the repairs. Swapping only the task order recovers +0.1036
 macro ROC-AUC (Welch p = 0.014) and summing the two gradients into one step
 recovers +0.1110 (p = 0.011) — neither touches the architecture. All three
@@ -162,8 +162,35 @@ The arms also have to be read on both axes or they mislead. Reordering restores
 toxicity to 0.7569 but drops affinity to 0.5563 from 0.7094: it moves the damage
 to the other task rather than removing it, which is what the mechanism predicts,
 since whichever task runs last owns the shared encoder. Only joint stepping
-holds both (0.7643 and 0.6780). Had we judged on toxicity alone, we would have
+holds both on three seeds (0.7643 and 0.6780). Had we judged on toxicity alone, we would have
 reported reordering as the fix.
+
+**Then five seeds overturned parts of it.** Everything in the last three
+paragraphs was measured on three seeds. The formal rerun
+(`results/ml_3080_five_seed/`: six groups, seeds 0–4, same GIN, batch 256,
+validation-only weight selection) kept the mechanism and the large effects and
+overturned the finer readings. Sequential default sharing costs toxicity 0.1044
+against the single-task control (0.7666 ± 0.0214), worse in 5 of 5 seeds, and
+joint stepping recovers 0.0819 of it — but still trails the control by 0.0225,
+worse in 4 of 5 seeds, so "removes almost all of the penalty" (−0.0045 on three
+seeds) does not hold. PCGrad against joint stepping is −0.0069 ± 0.0190 on
+toxicity and −0.0045 ± 0.0231 on affinity: still no measurable gain, which is
+the one repair conclusion that survived.
+
+The sharper lesson is about seeds. At seed 0 alone, default sequential sharing
+trails joint stepping on affinity by 0.0617 Pearson r and trails single-task
+affinity by 0.1098, and PCGrad beats joint stepping by 0.0113. Over five seeds
+default sharing is *ahead* of joint stepping by 0.0262 (4 of 5 seeds), level with
+single-task affinity (+0.0013), and PCGrad is behind joint stepping by 0.0045.
+A single-seed conclusion about architecture ranking was overturned by five
+seeds, and we are keeping the earlier three-seed numbers in this document
+precisely so that this is visible: seed-to-seed spread on affinity (SD
+0.013–0.060) is larger than most of the differences we were ranking. We also
+could not reproduce the weight-selection candidates' early-stopping
+trajectories on same-seed retraining (e.g. 60 → 34 and 40 → 60 epochs) and did
+not establish why, so these five-seed figures are not claimed to be
+trajectory-reproducible. Every number in this paragraph is computed from the
+csv files in that directory.
 
 **Infrastructure failures that destroyed work.** A full disk killed one
 multi-hour experiment outright and truncated another at 253 of 513 complexes.

@@ -22,6 +22,7 @@ h1 { font-size: 15pt; line-height: 1.25; margin: 0 0 6pt; text-align: left; }
 h2 { font-size: 12pt; margin: 13pt 0 4pt; text-align: left; }
 h3 { font-size: 11pt; margin: 9pt 0 3pt; font-style: italic; font-weight: 400;
      text-align: left; }
+h2, h3 { break-after: avoid; }
 p  { margin: 0 0 5pt; }
 ul, ol { margin: 0 0 5pt; padding-left: 16pt; }
 li { margin: 0 0 2pt; }
@@ -55,6 +56,9 @@ caption, .cap { caption-side: bottom; font-size: 8.5pt; color: var(--muted);
 
 figure { margin: 6pt 0 8pt; page-break-inside: avoid; break-inside: avoid; }
 figure img { width: 100%; border: 0.5pt solid var(--rule); }
+/* The scatter is nearly square; at full text width it alone costs a third of a
+   page, which the 8-page allowance cannot spare. */
+figure.narrow img { width: 74%; display: block; margin: 0 auto; }
 figcaption { font-size: 8.5pt; color: var(--muted); padding-top: 2.5pt;
              text-align: left; }
 
@@ -83,7 +87,7 @@ with 3D Visualization of Predicted Poses</h1>
 before any are synthesised. The standard filter predicts binding affinity, but a
 compound that binds well may still be toxic, and that failure appears late and
 expensively. We built a tool that predicts both, ranks candidates on both axes,
-and renders them in 3D. The research question we set was how far predictive
+and displays predicted binding poses for human EGFR. The research question we set was how far predictive
 accuracy degrades when test molecules are structurally dissimilar to the training
 set. It degrades by 0.0713 macro ROC-AUC on Tox21 under a scaffold split (95%
 interval [0.0413, 0.1013]), an effect that replicates on an independent hERG set
@@ -92,21 +96,19 @@ abstaining on the half of molecules the classifier is least certain about scores
 PR-AUC 0.2079, <i>worse</i> than abstaining at random (0.3983), while abstaining
 on the half furthest from the training set scores 0.4904. The application is
 built around that finding — distance to the training set is a first-class column,
-not a tooltip. Two further results came from auditing our own earlier work: the
-apparent cost of multi-task sharing (0.0869 macro ROC-AUC) was an artefact of
-update ordering in the training loop rather than task interference, and our
-20-structure docking benchmark was replaced by 513 cross-target complexes with
-physical-validity checking. Re-running the toxicity pipeline on the original
-Tox21 Challenge release, partitioned by its own folds, lands within 0.0024 of our
-scaffold figure and 0.0689 below our random one &mdash; the benchmark's own
-partitioning behaves like a scaffold split, so the degradation we report is a
-property of the task rather than of our choice of split. The affinity side
-leaves its benchmark for the first time on PDBbind's refined set: per-target rank
-correlation falls from 0.5167 on our own held-out fold to 0.1572, and the share
-of targets ordered in the right direction at all from 98% to 62%. Against that,
-the one positive representation result: the CLAMP embedding beats binary Morgan
-bits on the held-out scaffold test fold by 0.0835 PR-AUC, winning every seed,
-where count-ECFP and a GIN had both made no difference at all.
+not a tooltip. A formal six-group, five-seed comparison (30 test runs) found
+that PCGrad did not improve on simultaneous joint training; the earlier
+0.0869 gap came from training order, not demonstrated interference (the
+seven-arm, three-seed diagnostic is retained). Our docking benchmark grew from
+20 structures to 513 cross-target complexes with physical-validity checking; a
+separate EGFR DiffDock study found
+15 of 20 top-ranked poses within 2 &Aring;, of which 5 also passed validity
+checks. The original Tox21 Challenge folds land within 0.0024 of our scaffold
+figure, so the degradation belongs to the task, not our split. On PDBbind's
+refined set, per-target rank correlation falls from 0.5167 to 0.1572 and the
+share of targets ordered correctly from 98% to 62%. One result went the other
+way: CLAMP beats binary Morgan bits by 0.0835 PR-AUC on the scaffold test fold,
+winning every seed.
 </div>
 
 <h2>1. Introduction</h2>
@@ -122,10 +124,10 @@ has been invested in it [1].</p>
 <p><i>Non-technical summary.</i> Our tool takes a list of molecules and a target
 protein, and returns two scores per molecule: how strongly it is predicted to
 bind, and how likely it is to be flagged on each of twelve laboratory toxicity
-assays. It ranks candidates on both axes at once and draws the best-ranked ones
-in 3D. Critically, it also reports how similar each molecule is to the data the
-models were trained on, and refuses to stand behind predictions for molecules
-that are too dissimilar.</p>
+assays when the relevant applicability check passes. It ranks scored candidates
+and withholds each task’s score when the molecule is too dissimilar to that task’s
+training set. For human EGFR, it can show an exact archived prediction or request
+a new pose from a local GPU worker.</p>
 
 <p>That last element is not decoration. Our central research question was
 quantitative: <i>how far does accuracy degrade when test molecules are
@@ -153,8 +155,10 @@ All datasets are public academic benchmarks.</p>
 <tr><td>DAVIS [3]</td><td class="n">—</td><td>second affinity dataset</td></tr>
 <tr><td>PoseBusters / Astex Diverse [5]</td><td class="n">428 + 85 complexes</td>
     <td>pose-accuracy benchmark</td></tr>
-<tr><td>PDBbind refined set</td><td class="n">5,311 complexes</td>
-    <td>first affinity data here with a physical unit</td></tr>
+<tr><td>Tox21 Challenge release (ml-jku/tox21)</td><td class="n">8,337 molecules after standardisation</td>
+    <td>split check on the benchmark's own folds (&sect;4.6)</td></tr>
+<tr><td>PDBbind v2020 Refined Set</td><td class="n">5,311 complexes</td>
+    <td>external affinity ranking (first physical unit, &sect;4.6) and paired structure redocking (&sect;4.7)</td></tr>
 <tr><td>Protein Data Bank [6]</td><td class="n">29 structures</td><td>3D view</td></tr>
 <caption>Table 1. Inputs. Tox21 labels are ~25% missing, because not every
 compound was assayed on every endpoint, and positive rates range from 3.1% to
@@ -247,9 +251,11 @@ immediately with no dataset download and no GPU.</p>
     <td class="n">0.7289</td><td class="n">0.0930</td></tr>
 <tr><td>KIBA, Pearson <i>r</i> (cold-target)</td><td class="n">0.8219</td>
     <td class="n">0.6438</td><td class="n">0.1781</td></tr>
+<tr><td>KIBA, Pearson <i>r</i> (cold-drug and cold-target)</td><td class="n">0.6926 (cold-drug)</td>
+    <td class="n">0.4902</td><td class="n">0.2024</td></tr>
 <caption>Table 2. The 95% interval on the Tox21 penalty, combining test-set
 bootstrap with the spread across five committed splits, is [0.0413, 0.1013] and
-excludes zero. Affinity figures are the retuned random forest.</caption>
+excludes zero. Affinity figures are the retuned random forest, except the last row: the mean of four tree configurations over five seeds, compared against their own cold-drug mean rather than a random split (&sect;4.6).</caption>
 </table>
 
 <h3>4.2 Complex models did not beat simple ones</h3>
@@ -283,14 +289,54 @@ wrong exactly where it matters.</p>
 
 <h3>4.4 A measured effect that belonged to the training code</h3>
 
-<p>Sharing one encoder between both tasks cost toxicity 0.0869 macro ROC-AUC
-against the single-task control, which we and a reviewer both read as task
-interference. Reading the training loop showed the two task losses were never
-summed: it ran the toxicity loader, then the affinity loader, taking one
-optimiser step per batch, with affinity last and ~18× more batches per epoch. The
-shared encoder therefore ended every epoch updated almost entirely by affinity
-and was then validated on toxicity. Gradient projection, the first repair
-suggested to us, was not applicable — the two gradients never coexisted.</p>
+<p><b>Response to the instructor's shared-GIN concern.</b> The initial 0.0869
+macro ROC-AUC gap came from sequential training with affinity updated last and
+many more affinity batches; it could not identify gradient interference. The
+formal comparison below pairs five seeds across six groups (30 test runs),
+including simultaneous joint training and PCGrad on the same task batches; the
+PCGrad-minus-joint paired means are −0.0069 Tox21 macro ROC-AUC and −0.0045 KIBA
+Pearson <i>r</i>. These results show no PCGrad benefit in this setup; five seeds
+do not establish equivalence or rule out negative transfer elsewhere. Every
+group used batch size 256, at most 60 epochs and patience 10 (Tox21 scaffold
+split, KIBA random split); single-task models stop on their own validation
+metric, two-task models on the unweighted sum of both, and the best validation
+checkpoint is restored before test evaluation. The earlier seven-arm study below
+is a historical three-seed diagnostic of training order and alternative repairs.</p>
+
+<table class="keep">
+<tr><th>Formal group (5 seeds each)</th><th class="n">Tox21 macro ROC-AUC</th>
+<th class="n">KIBA Pearson <i>r</i></th></tr>
+<tr><td>A — single-task toxicity</td><td class="n">0.7666 ± 0.0214</td><td class="n">—</td></tr>
+<tr><td>B — single-task affinity</td><td class="n">—</td><td class="n">0.6972 ± 0.0333</td></tr>
+<tr><td>C — sequential, default weight 1.0</td><td class="n">0.6622 ± 0.0222</td><td class="n">0.6985 ± 0.0597</td></tr>
+<tr><td>C — sequential, adjusted weight 0.5</td><td class="n">0.6923 ± 0.0209</td><td class="n">0.7198 ± 0.0529</td></tr>
+<tr><td>Joint — simultaneous batches</td><td class="n">0.7441 ± 0.0216</td><td class="n">0.6724 ± 0.0131</td></tr>
+<tr><td>PCGrad — simultaneous batches</td><td class="n">0.7373 ± 0.0355</td><td class="n">0.6678 ± 0.0166</td></tr>
+<caption>Table 4. Mean ± sample SD across five seeds in each of six formal groups.
+The two single-task controls do not produce the other task's metric. Test scores
+were not used for stopping or model selection.</caption>
+</table>
+
+<table class="keep">
+<tr><th>Paired difference (same seed)</th><th class="n">Tox21 macro ROC-AUC</th>
+<th class="n">KIBA Pearson <i>r</i></th></tr>
+<tr><td>Adjusted C − default C</td><td class="n">+0.0301 ± 0.0219</td><td class="n">+0.0212 ± 0.0796</td></tr>
+<tr><td>PCGrad − Joint</td><td class="n">−0.0069 ± 0.0190</td><td class="n">−0.0045 ± 0.0231</td></tr>
+<caption>Table 5. Mean ± sample SD of the five per-seed paired differences.
+These descriptive summaries are not significance tests.</caption>
+</table>
+
+<p>The sequential loss weight (it multiplies the affinity loss) was selected on
+validation data only: mean best validation objective over five seeds was 1.3983,
+1.4096, 1.3225 and 1.2568 for weights 0.1, 0.5, 2 and 5, and 0.5 was locked
+before any test run. C uses sequential task-specific optimiser steps while Joint
+and PCGrad use simultaneous paired-task steps, so C is not an alias for Joint.
+<b>Reproducibility limit:</b> re-training the selected candidates at the locked
+weight followed different early-stopping trajectories (epoch counts 60→34,
+53→60, 40→60, 55→40, 47→28) for a cause we did not establish. We report the
+five formal runs as observed and claim no bitwise reproducibility; the source
+sets RNG seeds and cuDNN deterministic flags but not global deterministic
+algorithms.</p>
 
 <table class="keep">
 <tr><th>Arm</th><th class="n">Toxicity ROC-AUC</th><th class="n">Affinity <i>r</i></th>
@@ -309,7 +355,7 @@ suggested to us, was not applicable — the two gradients never coexisted.</p>
     <td class="n">0.7308</td><td class="n">n/a</td><td class="n">n/a</td></tr>
 <tr><td>task-specific adapters</td><td class="n">0.7525 ± 0.0204</td>
     <td class="n">0.6721</td><td class="n">+0.0294</td><td class="n">37.3%</td></tr>
-<caption>Table 4. Seven arms, three seeds each, against a single-task
+<caption>Table 6. Seven arms, three seeds each, against a single-task
 control of 0.7689. Swapping only the task order recovers +0.1036 (Welch p =
 0.014); joint stepping recovers +0.1110 (p = 0.011). All three suggested repairs
 add nothing measurable on top of joint stepping: PCGrad −0.0242 (p = 0.34), soft
@@ -347,10 +393,9 @@ never have shown: Astex 62.3% against PoseBusters 50.8% on the same protocol.</p
 <h3>4.6 Five questions left open, and the answers</h3>
 
 <p>Four questions were left open when this report was first written, and a fifth
-was added once those were answered. Three found no effect where we expected one,
-the third of those nearly went the other way, the fourth found an effect we would
-rather not have, and the fifth is the only positive representation result in this
-project.</p>
+was added after they were answered. Three found no effect where we expected one,
+one found an effect we would rather not have, and the fifth is the only positive
+representation result in this project.</p>
 
 <p><b>The original Tox21 Challenge data agrees with our scaffold split, not our
 random one.</b> Every toxicity figure above comes from TDC's redistribution.
@@ -406,44 +451,94 @@ external validation, not prospective validation &mdash; PDBbind's measurements
 predate the model, so nothing here was predicted before its label existed.</p>
 
 <p><b>And one representation does beat the fingerprint.</b> A fifth question was
-added once the first four were answered, because three of them had all failed in
-the same direction: no representation we tried mattered. CLAMP is the exception a
-25-model benchmark singles out [13], and it is the only positive representation
-result here. Both halves come from one script run twice (<code>--features
-ecfp</code> and <code>--features clamp</code>) so they are comparable by
-construction; the winner
-was chosen on the valid fold and the test fold spent once afterwards. On that
-test fold CLAMP beats binary Morgan bits by <b>+0.0835 PR-AUC</b> (0.3763 &rarr;
-0.4598) and <b>+0.0819 ROC-AUC</b> (0.7512 &rarr; 0.8330), winning <b>5/5
-seeds</b>, with paired <i>t</i> <i>p</i>&nbsp;=&nbsp;0.0015 and 0.0000. The gap
-is two to four times the seed-to-seed spread &mdash; the inverse of every other
-comparison in this report, where it was a fraction of the spread. Wilcoxon
-returns 0.0625 for every row, which is the smallest two-sided value that test can
-return with five pairs; it is attained, not approached. Two caveats the number
-does not survive without: CLAMP is pretrained on ChEMBL bioactivity assays and we
-cannot check from the released checkpoint whether any Tox21 molecule appeared
-there, so this compares a large-corpus pretrained embedding against a
-fingerprint rather than two representations with matched data access; and 768
-dense dimensions against 2,048 sparse bits changes capacity and sparsity
-alongside the pretraining.</p>
+added because the first four had failed in the same direction: no representation
+we tried mattered. CLAMP is the exception a 25-model benchmark singles out [13].
+Both halves come from one script run twice (<code>--features ecfp</code> and
+<code>--features clamp</code>); the winner was chosen on the valid fold and the
+test fold spent once afterwards. On that test fold CLAMP beats binary Morgan bits
+by <b>+0.0835 PR-AUC</b> (0.3763 &rarr; 0.4598) and <b>+0.0819 ROC-AUC</b> (0.7512
+&rarr; 0.8330), winning <b>5/5 seeds</b>, with paired <i>t</i>
+<i>p</i>&nbsp;=&nbsp;0.0015 and 0.0000. The gap is two to four times the
+seed-to-seed spread &mdash; the inverse of every other comparison here. Wilcoxon
+returns 0.0625 for every row, the smallest two-sided value five pairs allow.
+Two caveats: CLAMP is pretrained on ChEMBL bioactivity assays and we cannot check
+from the released checkpoint whether any Tox21 molecule appeared there, so this
+compares a large-corpus pretrained embedding with a fingerprint, not two
+representations with matched data access; and 768 dense dimensions against 2,048
+sparse bits changes capacity alongside the pretraining.</p>
 
-<h3>4.7 The application</h3>
+
+<h3>4.7 EGFR blind redocking with DiffDock</h3>
+
+<table class="keep">
+<thead><tr><th>DiffDock outcome</th><th>New 17</th><th>All 20</th></tr></thead>
+<tbody>
+<tr><td>Complexes successfully scored</td><td>17/17</td><td>20/20</td></tr>
+<tr><td>Top-1 RMSD ≤ 2 Å</td><td>13/17</td><td>15/20</td></tr>
+<tr><td>Top-1 RMSD ≤ 2 Å and PoseBusters-valid</td><td>3/17</td><td>5/20</td></tr>
+<tr><td>At least one of the first nine poses meets both criteria</td><td>6/17</td><td>8/20</td></tr>
+<tr><td>PoseBusters-valid poses</td><td>37/170</td><td>56/200</td></tr>
+</tbody>
+<caption>Table 7. DiffDock top-1 and first-nine-pose outcomes on the EGFR co-crystals. Denominators are the structures attempted; none failed to run or prepare. Counts come from <code>results/egfr_formal_evaluation/summary.json</code>, and the pose count from <code>all200_poses.csv</code>.</caption>
+</table>
+<p>The first three runs were reused as a pilot, and 17 were added on an RTX 3080.
+RMSD used a symmetry-corrected comparison in the original coordinate frame.
+PoseBusters used the non-RMSD checks to assess geometry separately. The 8A27
+predictions deviated from the reference and all ten failed the minimum
+protein-distance check even though the reference passed.</p>
+<p>DiffDock searched the whole receptor. Historical Vina runs used co-crystal
+pocket information and were not re-scored for PoseBusters. Their historical
+top-1 RMSD success was 8/20. These are redocking cases for a single target,
+so the comparison describes the two protocols and does not measure prospective
+screening or performance on unseen targets. The
+<a href="https://github.com/michaelwangyc/Screening-Drug-Candidates-with-3D-Visualization/tree/Michael/results/egfr_formal_evaluation">run and pose tables</a>
+record the individual scores and denominators.</p>
+
+<p>A separate, internally reviewed PDBbind v2020 Refined Set study paired
+Vina and DiffDock on the same selected human protein–ligand complexes. Vina
+used a known pocket, whereas DiffDock searched the receptor. Both were assessed
+with symmetry-corrected heavy-atom RMSD in the original frame and PoseBusters
+non-RMSD checks. The analysis preserved preparation and execution failures and
+reported a common ranked-pose limit for evaluable pairs. The
+<a href="https://www.pdbbind-plus.org.cn/termofuse">PDBbind+ download licence</a>
+restricts distribution. Experimental results and structure files are held
+internally.</p>
+
+<h3>4.8 The application</h3>
+
+<p>The release ships twelve validation-fold isotonic calibration curves tied to
+the toxicity model. Toxicity and affinity use independent applicability gates
+before inference. The numbered 2D molecule view highlights up to five atoms with
+the largest positive single-atom masking effects. The EGFR viewer distinguishes a reference co-crystal, an
+archived prediction and a new prediction produced by the configured local GPU
+worker. On-demand jobs show their status and report dock-mode PoseBusters
+checks without RMSD because there is no experimental pose for the requested
+candidate in that receptor.</p>
+
+<p>A character-level GRU trained on KIBA molecule strings was fine-tuned on a
+disjoint subset. Of 256 sampled SMILES, 8 parsed in RDKit (3.125%); all 8 were
+distinct, and 7 were absent from both training subsets. The application loads
+those 7 into the existing screening path. At the default 0.4 nearest-neighbour
+Tanimoto threshold, 1 of 7 is inside the toxicity applicability domain (0.458)
+and 0 of 7 inside the affinity domain (0.296&ndash;0.381, measured against the
+cold-drug reference the served affinity model uses), so the tool marks nearly
+all of them &ldquo;do not trust&rdquo;: the generator produces parseable
+molecules but almost none the models can speak to. These are proof-of-concept candidates:
+RDKit validity is not efficacy, safety, synthesisability or drug-likeness
+(<code>experiments/smiles_generation/run_01/summary.json</code>).</p>
 
 <figure>
   <img src="../report-app-table.png"
        alt="Screenshot of the results table: eight molecules marked in domain, two struck through and marked do not trust, and one unparseable input that keeps its row with an error.">
-  <figcaption>Figure 1. Results for eleven molecules against EGFR (P00533),
-  returned in 0.19 s. Rows 8 and 9 (ethanol, a dipeptide) are scored but struck
-  through and marked “do not trust” because their nearest training neighbour is
-  only 0.357 and 0.390 similar; row 10 is unparseable and keeps its position with
-  an error rather than disappearing. Applicability sits beside the predictions,
-  not behind a tooltip.</figcaption>
+  <figcaption>Figure 1. Historical screening interface. The current application
+  withholds scores before inference when a molecule is outside a task’s
+  applicability domain. Invalid SMILES keep their input rows and show an error.</figcaption>
 </figure>
 
-<figure>
+<figure class="narrow">
   <img src="../report-app-plot.png"
        alt="Scatter plot of predicted affinity against toxicity risk, with a shaded band marking where half of all measured KIBA values fall and hollow rings marking out-of-domain molecules.">
-  <figcaption>Figure 2. Dual-objective view. The shaded band marks where half of
+  <figcaption>Figure 2. Historical dual-objective view. The shaded band marks where half of
   all measured KIBA affinities actually fall (11.20–11.95); without it, a batch
   spanning 1.4 units stretched across the plot width reads as a separation that
   is not there. Out-of-domain molecules are drawn as hollow rings rather than
@@ -452,11 +547,28 @@ alongside the pretraining.</p>
 
 <p>Verified end to end: the serving path reproduces the training metric exactly
 (Pearson 0.8487 on all 11,720 held-out KIBA pairs, against 0.8487 at training
-time). Seventy automated integrity checks over the committed artefacts pass.</p>
+time). 75 automated integrity checks over the committed artefacts pass.</p>
 
 <h2>5. Discussion</h2>
 
 <h3>5.1 Comparison with existing solutions</h3>
+
+<p>Three of our negative results have since been reproduced independently. A
+25-model, 25-dataset benchmark under scaffold splits finds almost no pretrained
+molecular embedding significantly better than count-ECFP fingerprints, with GIN
+ranking 20th of 23 [13] &mdash; our GIN matching but never beating the random
+forest is the same observation, and we reproduce its one exception too: CLAMP
+is the only representation that beat the fingerprint here (&sect;4.6). ToxBench
+reports a Tox21 scaffold penalty of 0.057–0.079 across four model classes [14],
+inside our interval. And a 718,800-pair study finds architecture rankings reverse
+under dual distribution shift [15]. Our cold-target ablation looks like an
+instance &mdash; a drug-only model beats the two-modality model by 0.0927 Pearson
+&mdash; but when we tested the claim directly on a dual split (&sect;4.6), the
+ranking did not reverse; it stopped existing. The two are compatible: a 0.016 gap
+is resolvable at their sample size and a third of the seed-to-seed noise at ours.
+We could not reproduce the reversal here, which is not the same as its absence.
+The headline is that the weakness is a property of the problem setup that
+several groups measured concurrently, not that our models were weak.</p>
 
 <table class="keep">
 <tr><th>Method (KIBA, random split)</th><th class="n">CI</th><th class="n">MSE</th></tr>
@@ -465,31 +577,11 @@ time). Seventy automated integrity checks over the committed artefacts pass.</p>
 <tr><td>DeepDTA, CNN + CNN [11]</td><td class="n">0.863</td><td class="n">0.194</td></tr>
 <tr><td>GraphDTA, GIN [12]</td><td class="n">0.891</td><td class="n">0.139</td></tr>
 <tr><td><b>Ours, tuned random forest</b></td><td class="n"><b>0.8420</b></td><td class="n"><b>0.2297</b></td></tr>
-<caption>Table 5. Both metrics are given deliberately: we pass SimBoost on
+<caption>Table 8. Both metrics are given deliberately: we pass SimBoost on
 the concordance index and trail it on mean squared error. Quoting only the first
 would be cherry-picking. Published figures use the authors' own splits and
 preprocessing, so this is not like-for-like.</caption>
 </table>
-
-<p>Three of our negative results have since been reproduced independently, which
-changes how they should be read. A 25-model, 25-dataset benchmark under scaffold
-splits finds almost no pretrained molecular embedding significantly better than
-count-ECFP fingerprints, with GIN ranking 20th of 23 [13] &mdash; our GIN matching
-but never beating the random forest is the same observation, and we reproduce
-that benchmark's one exception as well: CLAMP, the embedding it singles out, is
-the only representation that beat the fingerprint here too (&sect;4.6). ToxBench
-reports a
-Tox21 scaffold penalty of 0.057–0.079 across four model classes [14], inside our
-interval. And a 718,800-pair study finds architecture rankings reverse under dual
-distribution shift [15]. Our cold-target ablation looks like an instance &mdash; a
-drug-only model beats the two-modality model by 0.0927 Pearson &mdash; but when we
-built that split and tested the claim directly (&sect;4.6), the ranking did not
-reverse; it stopped existing. The two results are compatible: a 0.016 gap is
-resolvable at their sample size and is a third of the seed-to-seed noise at ours.
-The honest statement is that we could not reproduce the reversal here, not that it
-is absent. The headline is therefore not that our models were weak, but that the
-weakness is a property of the problem setup that several groups measured
-concurrently.</p>
 
 <h3>5.2 What worked, and what was hard</h3>
 
@@ -513,7 +605,7 @@ existing poses with a settings stamp.</p>
 <h3>5.3 Limitations</h3>
 
 <ul>
-<li><b>Not state of the art.</b> We trail the neural baselines in Table 5.</li>
+<li><b>Not state of the art.</b> We trail the neural baselines in Table 8.</li>
 <li><b>Our encoders are not strong encoders.</b> An off-the-shelf frozen embedding
 beats everything we trained, so nothing here generalises to neural methods as a
 class.</li>
@@ -526,53 +618,47 @@ three-atom epoxide leaves a near-identical environment.</li>
 refined set &mdash; a different curator, a different protocol, a physical unit
 &mdash; per-target rank correlation falls from <b>0.5167</b> on our own held-out
 KIBA fold to <b>0.1572</b>, and the share of targets whose ligands are ordered in
-the right direction at all falls from 98% to 62%. On more than a third of
-external targets the model ranks them <i>backwards</i> (&sect;4.6).</li>
+the right direction at all falls from 98% to 62% (&sect;4.6). The internal
+PDBbind redocking study (&sect;4.7) measures pose validity, not affinity, so it
+does not close this gap.</li>
 <li><b>No prospective validation.</b> Nothing was tested on a molecule whose label
 was unknown at prediction time.</li>
-<li><b>Three seeds per multi-task arm</b> resolves the ordering effect only; the
-three repairs are bounded as “no measurable gain”, not shown equivalent.</li>
+<li><b>Five seeds per formal arm</b> provide paired descriptive comparisons, not
+an equivalence test. The preserved seven-arm training-order diagnostic used
+three seeds and should be read as historical evidence.</li>
 </ul>
 
-<h3>5.4 Promised and not delivered</h3>
+<h3>5.4 Implementation scope</h3>
 
-<p>The proposal committed to a generative SMILES model for candidate molecules;
-we abandoned it deliberately, as it is weakly coupled to the reliability question
-the project answers and could not be evaluated credibly in the time available.
-The DiffDock comparison has a complete, checked harness
-(<code>src/42_diffdock_compare.py</code>) that still has not run, and the reason
-has changed. It was disk: DiffDock pins Python 3.9.18 and torch 1.13.1+cu117
-against our 3.11.17 and 2.14.1+cu126, so it needs its official container, whose
-builder stage consumed over 20 GB of intermediate layers twice without
-finishing. That obstacle is gone &mdash; its authors publish a prebuilt image,
-which skips the builder entirely at 7.0 GB unpacked. With the image pulled the
-container starts, <code>nvidia-smi</code> reports the GPU, and torch enumerates
-one device, but <code>torch.cuda.is_available()</code> is false: the pinned
-CUDA 11.7 runtime cannot initialise against this host's driver 610.88
-(<i>Error 500: named symbol not found</i>, recorded by
-<code>src/55_diffdock_probe.py</code>). Replacing the pinned torch would mean
-comparing against something that is no longer DiffDock's published
-environment. It is reported as not run rather than estimated or substituted. The
-queue and database in the original design were dropped: inference takes 0.19 s for
-eleven molecules, so neither would change any answer.</p>
+<p>New docking is configured for human EGFR on one local worker. Jobs are held in
+memory with no external queue or database: inference takes 0.19 s for eleven
+molecules, so neither would change any answer. The application imports a frozen
+generated batch; the training script and both generator checkpoints are in the
+<a href="https://github.com/michaelwangyc/Screening-Drug-Candidates-with-3D-Visualization/tree/Michael/experiments/smiles_generation">generation replay assets</a>.
+DiffDock pins Python 3.9.18 and torch 1.13.1+cu117 against our 3.11.17 and
+2.14.1+cu126, so it runs only in its official container. The EGFR study of
+&sect;4.7 ran there on an RTX 3080. On our RTX 3070 Ti host the prebuilt image
+starts and sees the GPU, but <code>torch.cuda.is_available()</code> is false: the
+pinned CUDA 11.7 runtime cannot initialise against driver 610.88 (<i>Error 500:
+named symbol not found</i>, recorded by <code>src/55_diffdock_probe.py</code>).
+The comparison harness (<code>src/42_diffdock_compare.py</code>) therefore
+reports that measured reason where DiffDock cannot run, rather than estimating a
+number or swapping in a torch build that is no longer DiffDock's published
+environment.</p>
 
 <h3>5.5 Future work</h3>
 
 <ol>
-<li><b>CLAMP on the affinity task.</b> The toxicity half is now done
-(&sect;4.6), and it is the only representation change in this project that
-mattered. Carrying it to affinity needs a decision this benchmark does not
-answer: how a 768-dimensional molecule vector should be paired with a
-1,280-dimensional protein vector.</li>
-<li><b>A stronger protein representation, or a different problem.</b> The
-external result in &sect;4.6 bounds what this architecture can do: a frozen
-per-sequence ESM-2 mean, concatenated to a fingerprint, ranks ligands within an
-unseen target barely above chance once the curator changes. Nothing in the
-algorithm search closed that gap, so the next step is a representation of the
-binding site rather than of the whole chain &mdash; not another estimator.</li>
+<li><b>CLAMP on the affinity task.</b> It is the only representation change here
+that mattered (&sect;4.6), but carrying it to affinity needs a decision this
+benchmark does not answer: how a 768-dimensional molecule vector should be
+paired with a 1,280-dimensional protein vector.</li>
+<li><b>A representation of the binding site, not another estimator.</b> A frozen
+per-sequence ESM-2 mean concatenated to a fingerprint ranks ligands within an
+unseen target barely above chance once the curator changes (&sect;4.6), and
+nothing in the algorithm search closed that gap.</li>
 <li><b>Prospective validation.</b> Until a prediction is made before its label is
-known, every number here describes retrospective behaviour on curated
-benchmarks.</li>
+known, every number here is retrospective.</li>
 </ol>
 
 <h2 class="excluded-from-page-limit">References</h2>
@@ -639,7 +725,7 @@ cd app/frontend &amp;&amp; npm install &amp;&amp; npm run dev</div>
 measurement quoted above, in order; <code>src/38</code> exports the committed
 models and <code>src/39</code>–<code>src/55</code> are the later additions.
 <code>src/15_data_audit.py</code> recomputes each quantity from the committed
-artefacts (73 checks, including the sampling pool, the external validation and
+artefacts (75 checks, including the sampling pool, the external validation and
 the CLAMP comparison) and <code>src/08_verify_repro.py --with-rf</code> checks
 they rebuild byte-identically. <code>app/backend/test_api.py</code> is the
 contract test for the one endpoint whose output cannot be checked by reading it
@@ -653,7 +739,9 @@ prompt). The log is reproduced there rather than here only because of its
 length; it is part of the submission. Prompts 14&ndash;40 were recovered from
 the session transcripts after the log fell behind during the interface rebuild;
 the log says so and marks nothing as reconstructed, because every message in it
-is the exact recorded text.</p>
+is the exact recorded text. Codex also assisted with later implementation, the
+3080 experiment orchestration, verification and report editing; the repository
+does not include a complete verbatim transcript of those later sessions.</p>
 <p class="small">In summary: prompts 1&ndash;5 set up the repository and ran Phases 1&ndash;3
 (baseline, data-foundation validation, the shared-encoder ablation); prompt 6 ran
 Phase 4 (external comparison, calibration, abstention, retuned baselines); prompt
@@ -678,6 +766,9 @@ that keeps the authoritative name.</p>
 <code>ML_REPORT.md</code> (the modelling story with every ablation table),
 <code>FINAL_REPORT.md</code> (generated; every number traced to an artefact),
 <code>DISCUSSION.md</code>, <code>VERIFICATION.md</code> (reproduction evidence
-and what it does not cover), and <code>results/DATA_AUDIT.md</code> (all 70
-integrity checks, one row each).</p>
+and what it does not cover), <code>results/ml_3080_five_seed/</code> (formal
+six-group metrics, paired differences, and validation-only weight selection),
+<code>results/egfr_formal_evaluation/</code> (EGFR DiffDock run and pose tables),
+<code>experiments/smiles_generation/</code> (generator replay assets),
+and <code>results/DATA_AUDIT.md</code> (all 75 integrity checks, one row each).</p>
 </html>
