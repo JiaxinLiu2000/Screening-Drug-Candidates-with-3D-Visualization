@@ -26,18 +26,21 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ApiError,
+  getGeneratedCandidates,
   getSample,
   getStructures,
   submitScreen,
   waitForJob,
+  type GeneratedCandidates,
   type Job,
   type SampleResponse,
   type TargetInfo,
 } from "../lib/api";
 import { peekDock, startDock, watchFailure } from "../lib/dock";
-import { useStore } from "../lib/store";
+import { useStore, type Batch } from "../lib/store";
 import type { Catalogue } from "../lib/catalogue";
 import { defaultFocus, tallyTrust } from "../lib/trust";
+import { Hint } from "../ui/bits";
 import { Ring } from "../ui/Ring";
 
 /**
@@ -83,8 +86,15 @@ export function SubmitPage({
   const [docking, setDocking] = useState(false);
   /** 按下「先看结果」时放行用的。 */
   const skipDock = useRef<(() => void) | null>(null);
+  // 自备分子：框里的文本，以及"这段文本是从生成候选载入的"这条说明。
+  // 说明只描述载入那一刻框里的内容，用户一改字它就不再成立，所以
+  // 手改时把 `funnel` 清掉（见 textarea 的 onChange）。
+  const [text, setText] = useState("");
+  const [funnel, setFunnel] = useState<GeneratedCandidates | null>(null);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const [loadingGenerated, setLoadingGenerated] = useState(false);
   const running = job?.status === "running";
-  const busy = running || drawing || docking;
+  const busy = running || drawing || docking || loadingGenerated;
   // 一个来源，不是三个布尔各管一句话 —— 三个布尔迟早会同时为真。
   const phase: keyof typeof PHASE_TITLE = drawing
     ? "drawing"
@@ -216,13 +226,8 @@ export function SubmitPage({
   );
 
   const submit = useCallback(
-    async (batch: SampleResponse) => {
-      const smiles = batch.molecules.map((m) => m.smiles);
+    async (smiles: string[], truth: Batch["truth"]) => {
       if (smiles.length === 0) return;
-      const bySmiles: Record<string, number> = {};
-      for (const m of batch.molecules) {
-        if (m.measured_affinity !== null) bySmiles[m.smiles] = m.measured_affinity;
-      }
 
       const controller = new AbortController();
       abort.current = controller;
@@ -262,7 +267,7 @@ export function SubmitPage({
           result: finished.result,
           // 答案和这一批一起传过去：实测值是「这个分子对**这个**蛋白」的值，
           // 所以它必须跟着产生它的那次抽样走，不能靠别处的状态去凑。
-          truth: { split: batch.split, seed: batch.seed, bySmiles },
+          truth,
         });
         // 口径和结果页一致：两个数字都能信才算"能信"。用后端的 n_in_domain
         // 会和页面上的记号对不上，因为那个只数毒性。
@@ -312,8 +317,61 @@ export function SubmitPage({
   /** 抽一批，然后直接跑。这是这一页唯一的动作。 */
   const drawAndRun = useCallback(async () => {
     const batch = await draw();
-    if (batch) await submit(batch);
+    if (!batch) return;
+    // 答案和这一批一起传过去：实测值是「这个分子对**这个**蛋白」的值，
+    // 所以它必须跟着产生它的那次抽样走，不能靠别处的状态去凑。
+    const bySmiles: Record<string, number> = {};
+    for (const m of batch.molecules) {
+      if (m.measured_affinity !== null) bySmiles[m.smiles] = m.measured_affinity;
+    }
+    await submit(
+      batch.molecules.map((m) => m.smiles),
+      { split: batch.split, seed: batch.seed, bySmiles },
+    );
   }, [draw, submit]);
+
+  /** 框里的分子，一行一个；每行只取第一个词（SMILES 里没有空格，后面是名字）。 */
+  const typed = useMemo(
+    () =>
+      text
+        .split(/\r?\n/)
+        .map((line) => line.trim().split(/\s+/)[0] ?? "")
+        .filter((s) => s !== ""),
+    [text],
+  );
+
+  /**
+   * 载入生成候选。
+   *
+   * 漏斗数字一律从响应读：256 → 8 → 8 → 7 本身就是结论（一个字符级模型采 256
+   * 条，只有 8 条能被 RDKit 读懂），只显示最后的 7 会把这件事藏起来。
+   */
+  const loadGenerated = useCallback(async () => {
+    setLoadingGenerated(true);
+    try {
+      const batch = await getGeneratedCandidates();
+      if (batch.smiles.length === 0) {
+        toast("warn", "后端的生成批次里没有可用的分子。");
+        return;
+      }
+      setText(batch.smiles.join("\n"));
+      setFunnel(batch);
+      setOwnOpen(true);
+    } catch (err) {
+      toast(
+        "error",
+        err instanceof ApiError ? `载入不了生成候选：${err.advice}` : "载入不了生成候选。",
+      );
+    } finally {
+      setLoadingGenerated(false);
+    }
+  }, [toast]);
+
+  /** 跑框里的分子。没有抽样，所以没有实测答案可比（`truth` 为 undefined）。 */
+  const runTyped = useCallback(
+    () => submit(typed, undefined),
+    [submit, typed],
+  );
 
   const chosen = targetId
     ? (catalogue.byAccession[targetId]?.gene ?? targetId)
@@ -380,10 +438,12 @@ export function SubmitPage({
               <button
                 type="button"
                 className="go"
-                onClick={() => void drawAndRun()}
+                onClick={() => void (typed.length > 0 ? runTyped() : drawAndRun())}
                 disabled={!targetId}
               >
-                抽 {DRAW_SIZE} 个来跑
+                {typed.length > 0
+                  ? `跑框里这 ${typed.length} 个`
+                  : `抽 ${DRAW_SIZE} 个来跑`}
                 {chosen ? <em>对着 {chosen}</em> : null}
               </button>
             )}
@@ -428,7 +488,102 @@ export function SubmitPage({
               <span className="chip rest">没有匹配的蛋白</span>
             ) : null}
         </div>
+
+        <details
+          className="own"
+          open={ownOpen}
+          onToggle={(e) => setOwnOpen(e.currentTarget.open)}
+        >
+          <summary>
+            自备分子（可选）{typed.length > 0 ? ` · 框里有 ${typed.length} 个` : ""}
+          </summary>
+          <div className="own-body">
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setFunnel(null);
+              }}
+              placeholder="每行一个 SMILES。留空就用上面的「抽一批」。"
+              aria-label="SMILES，每行一个"
+              rows={4}
+              spellCheck={false}
+              autoComplete="off"
+              disabled={busy}
+            />
+            <div className="own-actions">
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => void loadGenerated()}
+                disabled={busy}
+              >
+                {loadingGenerated ? "正在载入…" : "载入生成候选"}
+              </button>
+              {text !== "" ? (
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => {
+                    setText("");
+                    setFunnel(null);
+                  }}
+                  disabled={busy}
+                >
+                  清空
+                </button>
+              ) : null}
+            </div>
+            {funnel ? <GeneratedFunnel funnel={funnel} /> : null}
+          </div>
+        </details>
       </div>
+    </div>
+  );
+}
+
+/**
+ * 生成候选的漏斗：采样 → 可解析 → 去重 → 进入筛选。
+ *
+ * 四个数缺一不可：这个漏斗本身就是结论 —— 模型吐出来的字符串绝大多数连分子
+ * 都不是。只显示最后那个数，读者会以为生成了 7 个分子，而不是"256 里挑出 7 个"。
+ * 数字全部来自响应，这里不写死任何一个。
+ */
+function GeneratedFunnel({ funnel }: { funnel: GeneratedCandidates }) {
+  const entered = funnel.smiles.length;
+  const steps = [
+    { n: funnel.sampled, label: "采样" },
+    { n: funnel.valid, label: "可解析" },
+    { n: funnel.unique, label: "去重后" },
+    { n: entered, label: "进入筛选" },
+  ];
+  // 后端报告里的"新颖"数恰好等于进入筛选的数时，才敢说最后一步掉的是什么。
+  const dropped = funnel.unique - entered;
+  const lastStep =
+    dropped > 0 && funnel.novel === entered
+      ? `最后一步去掉了 ${dropped} 个与训练集重复的分子。`
+      : dropped > 0
+        ? `最后一步有 ${dropped} 个没有进入筛选。`
+        : null;
+
+  return (
+    <div className="funnel" role="group" aria-label="生成候选的筛选漏斗">
+      <ol>
+        {steps.map((s, i) => (
+          <li key={s.label}>
+            <b>{s.n}</b>
+            <span>{s.label}</span>
+            {i < steps.length - 1 ? <i aria-hidden="true">→</i> : null}
+          </li>
+        ))}
+      </ol>
+      <p className="t-caption">
+        一批冻结的生成结果，不是现场采的：采样 {funnel.sampled} 条，只有 {funnel.valid} 条能被
+        RDKit 读成分子。{lastStep}
+        {funnel.limitations ? (
+          <Hint label="说明：这批生成分子的局限" text={funnel.limitations} />
+        ) : null}
+      </p>
     </div>
   );
 }

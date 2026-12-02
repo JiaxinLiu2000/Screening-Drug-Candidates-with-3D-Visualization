@@ -6,7 +6,7 @@
  *
  * 这件事一开始被我折叠成了一个布尔值，于是页面同时显示"6 / 10 个可以信"
  * 和十行里只有一行标着可信 —— 因为标题读的是后端的 `n_in_domain`（**只数
- * 毒性**，service.py:255），而行上的记号要求两个都在域内。两个数字量的不是
+ * 毒性**，见 service.screen()），而行上的记号要求两个都在域内。两个数字量的不是
  * 同一件事，谁对谁错都不重要，重要的是页面不能同时说两种话。
  *
  * 现在不折叠：每一行带两个判断，页面要说哪一个就说哪一个，并且说清楚在说谁。
@@ -36,6 +36,21 @@ export function trustOf(row: ScreenRow): RowTrust {
     toxicity,
     affinity,
     both: !failed && toxicity && affinity !== false,
+  };
+}
+
+/**
+ * 哪些分数要默认遮住。
+ *
+ * 毒性分数跟着毒性的适用域，结合分数跟着结合的适用域 —— 与上面两个判断一一
+ * 对应，不另写第二套。解析失败的行两个数都不存在，没有东西可遮。
+ * 结合没算（没选靶点）也不遮：`affinity === null` 是"没算"，不是"域外"。
+ */
+export function veiledOf(row: ScreenRow): { toxicity: boolean; affinity: boolean } {
+  const t = trustOf(row);
+  return {
+    toxicity: !t.failed && !t.toxicity,
+    affinity: !t.failed && t.affinity === false,
   };
 }
 

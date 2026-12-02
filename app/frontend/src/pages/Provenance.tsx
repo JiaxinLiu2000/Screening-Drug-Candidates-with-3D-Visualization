@@ -165,6 +165,13 @@ export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
           校准
           <Hint label="说明：校准" text="没校准的分数只能比大小，不能当概率读。" />
         </h2>
+        <p className="t-caption" style={{ margin: 0 }}>
+          {models.calibration.source === "shipped"
+            ? "来源：随仓库提交的验证折曲线（已按 toxicity_gin 的 sha256 校验）。"
+            : models.calibration.source === "fitted"
+              ? "来源：本机用原始 Tox21 标签现场拟合。"
+              : "来源：没有 —— 仓库里没有提交的曲线，本机也没有原始 Tox21 标签可拟合，分数未校准。"}
+        </p>
         {models.calibration.available ? (
           <dl className="facts">
             <div>

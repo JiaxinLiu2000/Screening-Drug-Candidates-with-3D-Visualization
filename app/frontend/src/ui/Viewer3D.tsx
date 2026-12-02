@@ -20,9 +20,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  fetchPoseAsset,
   getStructures,
   structureUrl,
   type DockResult,
+  type PredictedPose,
 } from "../lib/api";
 import {
   cancelDock,
@@ -41,6 +43,8 @@ interface Viewer {
   addModel: (data: string, format: string) => unknown;
   setStyle: (sel: object, style: object) => void;
   addStyle: (sel: object, style: object) => void;
+  addLabel: (text: string, options: object, sel?: object) => unknown;
+  removeAllLabels: () => void;
   zoomTo: (sel?: object) => void;
   zoom: (factor: number) => void;
   setBackgroundColor: (color: string) => void;
@@ -288,10 +292,36 @@ function paintMolecule(
   v: Viewer,
   show: MolShow,
   weights: number[] | null,
+  highlighted: number[],
   nAtoms: number,
 ) {
   const colors = elementColors();
   const scheme = { colorscheme: { prop: "elem", map: colors } };
+
+  // 每次重画都先清掉上一轮的序号。标签不是样式，setStyle 不会替换它们，
+  // 不清就会在换配色、换画法时越叠越厚。
+  v.removeAllLabels();
+  // 序号：只标 2D 图上同样标了琥珀色的那几个原子，其余不标，免得 3D 里一片
+  // 数字。权重数和原子数对不上时序号同样不可信，一并不画。
+  if (weights && weights.length === nAtoms) {
+    for (const i of highlighted) {
+      v.addLabel(
+        String(i),
+        {
+          fontSize: 12,
+          fontColor: colors.C,
+          backgroundColor: surfaceColor(),
+          backgroundOpacity: 0.85,
+          borderColor: colors.C,
+          borderThickness: 1,
+          showBackground: true,
+          inFront: true,
+          alignment: "center",
+        },
+        { serial: i },
+      );
+    }
+  }
 
   if (show.skin === "space") {
     v.setStyle({}, { sphere: { ...scheme } });
@@ -321,22 +351,25 @@ function paintMolecule(
 
 export function MoleculeView({
   weights,
+  highlighted,
   nAtoms,
   molblock,
   onMode,
 }: {
   /** `attribution.max_per_atom`。给 null 表示这个分子没有归因。 */
   weights: number[] | null;
+  /**
+   * 2D 图上被标成琥珀色的原子序号（`attribution.highlighted_atoms`）。
+   * 这里在同样的原子旁边写上同一个序号，读者才能把两张图对起来。
+   */
+  highlighted: number[];
   nAtoms: number;
   /**
-   * 带三维坐标的 MOL/SDF 文本。
+   * RDKit 自己摆出来的构象（带三维坐标的 MOL/SDF 文本）。
    *
    * **给 null 时这个视图不画三维，而是明说"没有三维构象"。**
    * 3Dmol 不会从 SMILES 算构象 —— 喂给它 `smi` 格式，它建出来的原子坐标
    * 全是 (0,0,0)，渲染成一个看不见的点，看起来就像"加载失败"。
-   * 真实的构象要 RDKit 的 ETKDG（`docs/frontend/mockup/make_geometry.py` 里
-   * 已经有这段代码），但 `/api/molecule` 目前不返回它。那是一个后端改动，
-   * 已写进 docs/frontend/BACKEND_GAPS.md 交给项目方决定。
    */
   molblock: string | null;
   /** 显示设定变了就告诉调用方，好让图注跟着改口。 */
@@ -362,9 +395,7 @@ export function MoleculeView({
     // 原子 —— 画面上什么都没有，而读者会以为是加载失败。
     if (!molblock) {
       setState("none");
-      setReason(
-        "服务端目前只给平面结构。立体形状要另算（RDKit ETKDG），还没接进这条路。左边那张平面图是真的。",
-      );
+      setReason("后端没能为这个分子算出三维构象。左边那张平面图是真的。");
       return;
     }
 
@@ -381,7 +412,7 @@ export function MoleculeView({
       });
       viewer.current = v;
       v.addModel(molblock, "sdf");
-      paintMolecule(v, show, weights, nAtoms);
+      paintMolecule(v, show, weights, highlighted, nAtoms);
       v.zoomTo();
       v.render();
       if (!cancelled) setState("ready");
@@ -404,14 +435,14 @@ export function MoleculeView({
     // 3Dmol 也已经加载过了。`show` **不**在：换画法要是把 viewer 拆了重建，
     // 用户转到的角度和缩放会被扔掉，而 `spinning` 还停在 true —— 按钮写着
     // "停止旋转"，新的 viewer 却根本没在转。只重刷样式。
-  }, [molblock, weights, nAtoms, palette]);
+  }, [molblock, weights, highlighted, nAtoms, palette]);
 
   useEffect(() => {
     const v = viewer.current;
     if (!v || state !== "ready") return;
-    paintMolecule(v, show, weights, nAtoms);
+    paintMolecule(v, show, weights, highlighted, nAtoms);
     v.render();
-  }, [show, state, weights, nAtoms]);
+  }, [show, state, weights, highlighted, nAtoms]);
 
   const toggleSpin = useCallback(() => {
     const v = viewer.current;
@@ -916,6 +947,113 @@ export function PocketView({
             </button>
           </div>
         )
+      ) : null}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------- 预测位姿 */
+
+/**
+ * 受体 + 配体的线框/卡通/棒状样式。模型序号是约定好的：0 是受体，1 是配体。
+ * 线框 + 淡卡通：要看清侧链朝向，卡通带会把侧链整个藏起来。
+ * 线框用正文色，不用 whiteCarbon —— 浅色配色下那是白线画在白底上。
+ */
+function styleComplex(v: Viewer) {
+  const colors = elementColors();
+  v.setStyle({}, { line: { color: colors.C, opacity: 0.45 } });
+  v.addStyle({}, { cartoon: { color: "spectrum", opacity: 0.22 } });
+  v.setStyle(
+    { model: 1 },
+    { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
+  );
+}
+
+/**
+ * 预测的结合姿态：实验受体 + **模型预测**出来的配体位置。
+ *
+ * 和 `PocketView` 的区别是整个面板存在的理由：那里的配体是晶体里本来就有的，
+ * 这里的配体是对接软件猜出来的、落在这个分子身上的位置。两者长得一样（都是
+ * 受体里一根棍子），所以文字必须由调用方分开写清楚；这个组件只管画。
+ */
+export function PoseView({ pose }: { pose: PredictedPose }) {
+  const host = useRef<HTMLDivElement>(null);
+  const viewer = useRef<Viewer | null>(null);
+  const [state, setState] = useState<LoadState>("idle");
+  const [reason, setReason] = useState<string | null>(null);
+  const palette = usePaletteId();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    setState("loading");
+    setReason(null);
+
+    const build = async () => {
+      const [mol3d, receptor, ligand] = await Promise.all([
+        loadMol3d(),
+        fetchPoseAsset(pose.receptor, controller.signal),
+        fetchPoseAsset(pose.ligand, controller.signal),
+      ]);
+      if (cancelled || !host.current) return;
+      host.current.replaceChildren();
+      const v = mol3d.createViewer(host.current, {
+        backgroundColor: surfaceColor(),
+        antialias: true,
+      });
+      viewer.current = v;
+      v.addModel(receptor, "pdb");
+      v.addModel(ligand, "sdf");
+      styleComplex(v);
+      v.zoomTo({ model: 1 });
+      v.zoom(0.75);
+      v.render();
+      if (!cancelled) setState("ready");
+    };
+
+    build().catch((err: unknown) => {
+      if (cancelled) return;
+      if (err instanceof ApiError && err.kind === "aborted") return;
+      setState("fail");
+      setReason(err instanceof ApiError ? err.advice : "预测位姿没画出来");
+    });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      viewer.current?.clear();
+      viewer.current = null;
+    };
+  }, [pose.receptor, pose.ligand]);
+
+  // 换配色只重新上色，不重新下载，理由同 `PocketView`。
+  useEffect(() => {
+    const v = viewer.current;
+    if (!v || state !== "ready") return;
+    v.setBackgroundColor(surfaceColor());
+    styleComplex(v);
+    v.render();
+  }, [palette, state]);
+
+  return (
+    <div className="orb">
+      <div className="host" ref={host} />
+      {state !== "ready" ? (
+        <div className="v3-cover">
+          {state === "fail" ? (
+            <Empty
+              icon="warn"
+              kind="warn"
+              title="预测位姿没画出来"
+              body={reason ?? undefined}
+            />
+          ) : (
+            <div className="v3-load">
+              <Progress value={null} label="正在取预测位姿" />
+              <span>正在取预测位姿…</span>
+            </div>
+          )}
+        </div>
       ) : null}
     </div>
   );

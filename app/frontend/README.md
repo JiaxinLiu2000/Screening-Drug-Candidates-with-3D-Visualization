@@ -154,7 +154,7 @@ are different models with different training sets, so a molecule can resemble
 one and not the other. Folding them into a single boolean produced a page that
 said "6 / 10 个可以信" above a list where one row was marked trusted: the
 heading read the backend's `n_in_domain`, which counts toxicity only
-(`app/backend/service.py:255`), while the row marks required both. Neither was
+(`service.screen()` in `app/backend/service.py`), while the row marks required both. Neither was
 wrong; the page said two things at once. Now every row carries both judgements
 and the page states which one it is talking about.
 

@@ -1515,7 +1515,7 @@ figure.port figcaption b {
   /* 环和圆心占满剩下的高度，站点自己一行。站点曾经是绝对定位压在环上的，
      结果和环下沿那几个结合分数刻度叠在一起 —— 实测 14.5 那个标签被标签挡掉
      了一半。各占一行就不会有这个问题。 */
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   justify-items: center;
   align-content: center;
   gap: var(--space-4);
@@ -1723,7 +1723,9 @@ figure.port figcaption b {
   align-content: start;
   font-size: var(--fs-xs);
 }
-.rank button {
+/* 行是 div，不是 button：域外分数的遮罩本身是个按钮，按钮不能套按钮。
+   选中靠里面的 `.pick` 按钮（键盘与读屏），点整行任何地方鼠标也能选中。 */
+.rank .row {
   display: grid;
   grid-template-columns: 1.8ch 1fr auto;
   gap: var(--space-2);
@@ -1731,10 +1733,8 @@ figure.port figcaption b {
   padding: 2px var(--space-2);
   border: var(--border-w-hair) solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
   cursor: pointer;
   color: var(--fg-muted);
-  text-align: left;
   width: 100%;
   font-variant-numeric: tabular-nums;
   /* 逐行滑入。延迟逐行给（见 Results.tsx 的 --row-delay），从左边进来一点点：
@@ -1747,15 +1747,24 @@ figure.port figcaption b {
     transform: translateX(-10px);
   }
 }
-.rank button:hover {
+.rank .row:hover {
   color: var(--fg-default);
   background: var(--bg-sunken);
 }
-.rank button[aria-selected="true"] {
+.rank .row[data-current="true"] {
   border-color: var(--accent);
   color: var(--fg-default);
 }
-.rank button b {
+.rank .pick {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+.rank .row b {
   font-weight: var(--fw-regular);
   color: var(--fg-default);
 }
@@ -1776,7 +1785,7 @@ figure.port figcaption b {
    由 `.rank[data-reveal="true"]` 整体切换，不是逐行加列：每个 button 各是一个
    独立的 grid，只给"有答案"的行加第四格，会让没答案的那些行的数字停在不同的
    位置上 —— 一列数字对不齐，就没法用眼睛扫。 */
-.rank[data-reveal="true"] button {
+.rank[data-reveal="true"] .row {
   grid-template-columns: 1.8ch 1fr auto auto;
 }
 .rank em.truth {
@@ -1800,7 +1809,7 @@ figure.port figcaption b {
   display: grid;
   /* 平面图那一列窄些：它只要认得出骨架，不必和两个三维视图一样大。 */
   grid-template-columns:
-    minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 1fr) minmax(190px, 0.68fr);
+    minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1fr) minmax(250px, 0.8fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--space-5);
   min-height: 0;
@@ -1949,7 +1958,7 @@ figure.port figcaption b {
     /* 终点表换到第二行：第一行仍然吃掉剩余高度，第二行按内容。 */
     grid-template-rows: minmax(0, 1fr) auto;
   }
-  .mol-grid > .eps-panel {
+  .mol-grid > .side {
     grid-column: 1 / -1;
   }
   /* 12 行一列要 310px，把结构挤成 129px 的小圆 —— 一个 129px 的口袋图没法
@@ -2228,4 +2237,226 @@ dl.facts.compact dd {
 }
 .orb > .v3-cover[data-kind="none"] .empty svg {
   display: none;
+}
+
+/* =====================================================================
+   域外分数遮罩
+   ===================================================================== */
+/* 遮住的分数：虚线框 + 「域外」，宽度大致和一个数字齐，表里不会跳列。
+   用 --sem-warn：它的唯一职责就是说"这个数能不能信"，这里正是。 */
+.veil,
+.veil-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--sem-warn);
+  background: var(--sem-warn-bg);
+  border: var(--border-w-hair) dashed var(--sem-warn);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-2);
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.veil svg,
+.veil-tag svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+/* 展开之后仍然标着不可信：数字照常显示，记号留在旁边，框改成实线淡底。 */
+.veil-open {
+  background: transparent;
+  border-style: solid;
+  color: var(--fg-default);
+}
+span.veil-open {
+  cursor: default;
+}
+.veil-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--sem-warn);
+  font-size: var(--fs-xs);
+}
+.veil:hover,
+.veil-open:is(button):hover {
+  background: var(--sem-warn-bg);
+}
+.veil:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.veil.wide {
+  width: 100%;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+}
+/* 悬浮卡片里不能点，所以只是一句说明，不画成按钮的样子。 */
+.veil-static {
+  color: var(--sem-warn);
+  font-size: var(--fs-xs);
+}
+/* 批量开关的文字要一直看得见：藏在悬停后面，没人知道有这个开关。 */
+.icon-btn[data-wide] .lbl {
+  max-width: 24ch;
+  opacity: 1;
+}
+
+/* =====================================================================
+   单体页右栏：终点、归因、近邻、位姿，一列可滚的面板
+   ===================================================================== */
+.side {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-height: 0;
+  min-width: 0;
+  padding-right: var(--space-1);
+}
+.side > .panel {
+  min-height: auto;
+}
+/* 遮住时终点条不画长度，免得形状泄露数值。 */
+.eps[data-veiled="true"] .ep > .track {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bg-sunken) 0 4px,
+    transparent 4px 8px
+  );
+}
+.eps[data-veiled="true"] .ep > .track > i {
+  width: 0;
+}
+table.mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+table.mini th,
+table.mini td {
+  padding: 2px var(--space-2);
+  text-align: left;
+  font-weight: var(--fw-regular);
+}
+table.mini thead th {
+  color: var(--fg-muted);
+  border-bottom: var(--border-w-hair) solid var(--border-subtle);
+}
+table.mini tbody th {
+  color: var(--fg-default);
+  font-weight: var(--fw-medium);
+}
+table.mini .att-bar {
+  display: inline-block;
+  vertical-align: middle;
+  height: 5px;
+  margin-left: var(--space-2);
+  width: calc(2px + var(--v, 0) * 40px);
+  background: var(--chart-1);
+  border-radius: 1px;
+}
+/* 第三个圆图注里的对接控件 */
+.pose-run,
+.pose-progress {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  margin-top: var(--space-2);
+}
+.pose-note {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--fg-muted);
+}
+.pose-run > .pose-note,
+.pose-progress > .t-caption {
+  margin-top: 0;
+}
+.pose-note[data-k="warn"] {
+  color: var(--sem-warn);
+}
+.pose-note[data-k="danger"] {
+  color: var(--sem-danger);
+}
+.pose-progress {
+  width: min(30ch, 100%);
+}
+.pose-progress .bar {
+  width: 100%;
+}
+
+/* =====================================================================
+   投入页：自备分子与生成候选漏斗
+   ===================================================================== */
+.own {
+  width: min(96ch, 100%);
+  font-size: var(--fs-xs);
+}
+.own > summary {
+  cursor: pointer;
+  color: var(--fg-muted);
+  text-align: center;
+}
+.own-body {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+.own-body textarea {
+  background: var(--bg-surface);
+  border: var(--border-w-hair) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: var(--fs-xs);
+  resize: vertical;
+  width: 100%;
+}
+.own-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+.funnel ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.funnel li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.funnel li b {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.funnel li span {
+  color: var(--fg-muted);
+}
+.funnel li i {
+  font-style: normal;
+  color: var(--fg-subtle);
+}
+.funnel p {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+
+/* 说明小字。这个类名在各页里早就在用，却一直没有定义，于是它们都按正文
+   字号渲染 —— 补上它，不改任何一处用法。 */
+.t-caption {
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+  line-height: var(--lh-snug);
 }

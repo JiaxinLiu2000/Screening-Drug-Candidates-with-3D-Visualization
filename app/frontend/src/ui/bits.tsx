@@ -250,6 +250,113 @@ export function Num({
   );
 }
 
+/* ------------------------------------------------------------ 域外遮罩 */
+
+/**
+ * 一个可能在适用域之外的分数。
+ *
+ * 域外的分数后端照常算、照常返回（模型总能吐出一个数），前端的责任是别让
+ * 它和可信的数字长得一样：默认盖住，点一下才露出真值，露出之后仍带着「域外」
+ * 记号 —— 展开是"我知道它不可信，仍要看"，不是"它现在可信了"。
+ *
+ * 受控组件：开合状态由调用方持有。结果页要一行一个状态外加一个「全部展开」，
+ * 单体页要让「风险」和 12 个终点共用一个开关，状态放在组件里两件事都做不了。
+ *
+ * - `veiled` 为假：不是域外，原样显示数字，没有任何装饰。
+ * - `locked`：批量展开时给真，此时单个不能再合上（合上一个而其余全开，
+ *   读者分不清是哪个开关在管它），也就不渲染成按钮。
+ * - 可访问名里写明"在适用域之外"和下一步动作；展开后的名字里带上真值与
+ *   "不可信"，读屏用户不会因为展开而错过这条警告。
+ */
+export function MaskedScore({
+  value,
+  digits = 4,
+  veiled,
+  open,
+  onToggle,
+  locked = false,
+  label,
+  roll = false,
+}: {
+  value: number | null | undefined;
+  digits?: number;
+  /** 这个分数是否在适用域之外。 */
+  veiled: boolean;
+  open: boolean;
+  onToggle: () => void;
+  locked?: boolean;
+  /** 读屏用的名字，如「结合分数」「毒性风险」。 */
+  label: string;
+  /**
+   * 透传给 `Num`：露出真值时从 0 滚上去。
+   *
+   * 只有单体页那两个大号数字用它。滚动是"这个数刚变了"的提示，而遮住的分数
+   * 本来就是刚刚才露出来的，所以这里的滚动恰好说的是实话。
+   */
+  roll?: boolean;
+}) {
+  if (!veiled) return <Num value={value} digits={digits} roll={roll} />;
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="veil"
+        aria-expanded={false}
+        aria-label={`${label}：此分数在适用域之外，展开查看`}
+        title="此分数在适用域之外：模型没见过这类结构，数字只是算出来的。点击展开。"
+        onClick={(e) => {
+          // 排名里它嵌在可选中的一行里，展开不该顺带选中这一行。
+          e.stopPropagation();
+          onToggle();
+        }}
+      >
+        <Icon name="eye" />
+        <span aria-hidden="true">域外</span>
+      </button>
+    );
+  }
+
+  const shown = (
+    <>
+      <Num value={value} digits={digits} roll={roll} />
+      <span className="veil-tag" aria-hidden="true">
+        <Icon name="ring-dashed" />
+        域外
+      </span>
+    </>
+  );
+  const spoken = `${label} ${
+    value === null || value === undefined || !Number.isFinite(value)
+      ? "没有数值"
+      : value.toFixed(digits)
+  }，在适用域之外，不可信`;
+
+  if (locked) {
+    return (
+      <span className="veil-open" title="此分数在适用域之外，不可信">
+        <span className="sr">{spoken}</span>
+        {shown}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="veil-open"
+      aria-expanded={true}
+      aria-label={`${spoken}。点击重新遮住`}
+      title="此分数在适用域之外，不可信。点击重新遮住。"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+    >
+      {shown}
+    </button>
+  );
+}
+
 /* ------------------------------------------------------------ 浮层 */
 
 /**

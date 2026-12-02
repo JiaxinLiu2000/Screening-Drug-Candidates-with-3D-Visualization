@@ -127,6 +127,8 @@ export interface ModelsResponse {
     method: string;
     n_endpoints_calibrated: number;
     note: string;
+    /** shipped=随仓库的验证折曲线；fitted=本机现场拟合；absent=没有校准。 */
+    source: "shipped" | "fitted" | "absent";
   };
 }
 
@@ -135,17 +137,20 @@ export interface MoleculeDetail {
   n_atoms: number;
   svg: string;
   /**
-   * 带三维坐标的 MOL/SDF 文本。
-   *
-   * 目前 `/api/molecule` **不返回**这个字段，所以它是 null，单体页会如实说
-   * "这个分子还没有立体形状"。字段先留着：后端一旦开始返回（见
-   * docs/frontend/BACKEND_GAPS.md），前端不用再改。
+   * 带三维坐标的 MOL/SDF 文本：RDKit 自己摆出来的构象，**不是**对接结果。
+   * 算不出来时为 null，单体页会如实说"没有立体形状"。
    */
   molblock: string | null;
   structural_alerts: Record<string, number[]>;
   attribution:
     | {
         endpoints: string[];
+        /**
+         * 被标在 2D 图上的原子序号（RDKit 的原子序号，从 0 数），按归因值降序，
+         * 最多 5 个。**只含"遮住它会让某个终点的概率下降"的原子**，所以可以是
+         * 空数组 —— 那是"没有可标的原子"，不是"没算"。
+         */
+        highlighted_atoms: number[];
         per_atom: number[][];
         max_per_atom: number[];
         method: string;
@@ -156,8 +161,62 @@ export interface MoleculeDetail {
     reference_index: number;
     reference_split: string;
     reference_size: number;
+    /** 按详情页收到的门限判的，不是后端默认的 0.4。 */
+    in_domain: boolean;
+    threshold: number | null;
+    advice: string;
     note: string;
   };
+}
+
+/** `/api/generated-candidates`：冻结的一批生成分子，以及它是怎么一路筛下来的。 */
+export interface GeneratedCandidates {
+  /** 进入筛选的分子，就是会被填进输入框的那些。 */
+  smiles: string[];
+  sampled: number;
+  valid: number;
+  unique: number;
+  /** 后端自己写的局限说明；没有就是空串。 */
+  limitations: string;
+  /** 去掉与训练集重复之后剩下的条数（来自 summary）；后端没给就是 null。 */
+  novel: number | null;
+}
+
+/**
+ * 一条预测的结合姿态。
+ *
+ * 它是**模型预测**，不是实验结构：`confidence` 是 DiffDock 自己的打分，
+ * `rmsd_angstrom` 是对着参考共晶量的（只有归档位姿才有）。
+ */
+export interface PredictedPose {
+  pdb_id: string;
+  method: string;
+  rank: number;
+  confidence: number | null;
+  rmsd_angstrom: number | null;
+  posebusters_valid: boolean;
+  posebusters_checks_passed: number;
+  posebusters_checks_total: number;
+  search: string;
+  /** `archive` 是离线跑完入库的；`job` 是用户这次在线发起的。 */
+  source: "archive" | "job";
+  /** 相对路径，经 `fetchPoseAsset` 取文本。 */
+  receptor: string;
+  ligand: string;
+}
+
+export interface PoseAvailability {
+  enabled: boolean;
+  backend: string;
+  note: string;
+  typical_seconds: number | null;
+}
+
+export interface PoseJob {
+  job_id: string;
+  status: "running" | "done" | "failed";
+  pose: PredictedPose | null;
+  error: string | null;
 }
 
 export interface HealthResponse {
@@ -382,6 +441,12 @@ function str(v: unknown, fallback = ""): string {
   return typeof v === "string" ? v : fallback;
 }
 
+/** 必须是布尔。不给默认值：把"缺字段"悄悄读成 true/false 就是编造一个判定。 */
+function bool(v: unknown, what: string): boolean {
+  if (typeof v !== "boolean") throw new ApiError("bad-data", `${what}：不是布尔值`);
+  return v;
+}
+
 function checkHealth(v: unknown): HealthResponse {
   const o = obj(v, "/api/health");
   return { ...o, ok: o.ok === true } as HealthResponse;
@@ -401,6 +466,12 @@ function checkTargets(v: unknown): {
       return { target_id: str(r.target_id), dim: numOrNull(r.dim) ?? 0 };
     }),
   };
+}
+
+function calibrationSource(v: unknown): "shipped" | "fitted" | "absent" {
+  if (v === "shipped" || v === "fitted" || v === "absent") return v;
+  // 不给默认值：来源区分"能当概率读"与"只能比大小"，猜一个就是编一个。
+  throw new ApiError("bad-data", `/api/models calibration.source：不认识的值 ${String(v)}`);
 }
 
 function checkModels(v: unknown): ModelsResponse {
@@ -436,6 +507,7 @@ function checkModels(v: unknown): ModelsResponse {
       method: str(cal.method),
       n_endpoints_calibrated: numOrNull(cal.n_endpoints_calibrated) ?? 0,
       note: str(cal.note),
+      source: calibrationSource(cal.source),
     },
   };
 }
@@ -547,14 +619,26 @@ function checkMolecule(v: unknown): MoleculeDetail {
     Array.isArray(attributionObj.max_per_atom)
   ) {
     const a = attributionObj as Record<string, unknown>;
+    const maxPerAtom = arr(a.max_per_atom, "attribution.max_per_atom").map(
+      (n) => numOrNull(n) ?? 0,
+    );
+    // 序号必须落在分子里。越界或带小数的序号说明两端的原子编号对不上，
+    // 此时 2D 高亮、3D 标签和归因表会一起指向错的原子 —— 宁可整个拦下。
+    const highlighted = arr(a.highlighted_atoms, "attribution.highlighted_atoms").map(
+      (n) => {
+        if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n >= maxPerAtom.length) {
+          throw new ApiError("bad-data", `attribution.highlighted_atoms：${String(n)} 不是这个分子里的原子序号`);
+        }
+        return n;
+      },
+    );
     attribution = {
       endpoints: arr(a.endpoints ?? [], "attribution.endpoints").map((e) => str(e)),
+      highlighted_atoms: highlighted,
       per_atom: arr(a.per_atom ?? [], "attribution.per_atom").map((row) =>
         arr(row, "attribution.per_atom row").map((n) => numOrNull(n) ?? 0),
       ),
-      max_per_atom: arr(a.max_per_atom, "attribution.max_per_atom").map(
-        (n) => numOrNull(n) ?? 0,
-      ),
+      max_per_atom: maxPerAtom,
       method: str(a.method),
     };
   } else {
@@ -589,6 +673,11 @@ function checkMolecule(v: unknown): MoleculeDetail {
       reference_index: numOrNull(nn.reference_index) ?? -1,
       reference_split: str(nn.reference_split),
       reference_size: numOrNull(nn.reference_size) ?? 0,
+      // 域内判定不给默认值：缺了就是后端和前端对不上，默认成 true 会把
+      // 一个没判过的分子说成可信。
+      in_domain: bool(nn.in_domain, "nearest_training_neighbour.in_domain"),
+      threshold: numOrNull(nn.threshold),
+      advice: str(nn.advice),
       note: str(nn.note),
     },
   };
@@ -609,6 +698,97 @@ function checkStructures(v: unknown): {
         ligand: str(r.ligand),
       };
     }),
+  };
+}
+
+function checkGenerated(v: unknown): GeneratedCandidates {
+  const o = obj(v, "/api/generated-candidates");
+  const smiles = arr(o.smiles, "smiles").map((s) => {
+    if (typeof s !== "string" || s.trim() === "") {
+      throw new ApiError("bad-data", "generated-candidates.smiles：含有不是字符串的条目");
+    }
+    return s.trim();
+  });
+  // 漏斗的三个数一个都不给默认值：漏斗本身就是结论，缺一个数补成 0
+  // 会把"没报"说成"全军覆没"。
+  const count = (key: string) => {
+    const n = o[key];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0) {
+      throw new ApiError("bad-data", `generated-candidates.${key}：不是非负整数`);
+    }
+    return n;
+  };
+  const summary = o.summary !== undefined ? obj(o.summary, "summary") : {};
+  return {
+    smiles,
+    sampled: count("sampled"),
+    valid: count("valid"),
+    unique: count("unique"),
+    limitations: str(summary.limitations),
+    novel: numOrNull(summary.novel_canonical_unique),
+  };
+}
+
+function checkPose(v: unknown): PredictedPose {
+  const o = obj(v, "pose");
+  const source = o.source;
+  if (source !== "archive" && source !== "job") {
+    throw new ApiError("bad-data", "pose.source：既不是 archive 也不是 job");
+  }
+  const rank = numOrNull(o.rank);
+  const passed = numOrNull(o.posebusters_checks_passed);
+  const total = numOrNull(o.posebusters_checks_total);
+  if (rank === null || passed === null || total === null) {
+    throw new ApiError("bad-data", "pose：rank 或 PoseBusters 计数缺失");
+  }
+  return {
+    pdb_id: str(o.pdb_id),
+    method: str(o.method),
+    rank,
+    confidence: numOrNull(o.confidence),
+    rmsd_angstrom: numOrNull(o.rmsd_angstrom),
+    posebusters_valid: bool(o.posebusters_valid, "pose.posebusters_valid"),
+    posebusters_checks_passed: passed,
+    posebusters_checks_total: total,
+    search: str(o.search),
+    source,
+    receptor: str(o.receptor),
+    ligand: str(o.ligand),
+  };
+}
+
+function checkPoseEnvelope(v: unknown): PredictedPose | null {
+  const o = obj(v, "/api/predicted-pose");
+  if (!("pose" in o)) throw new ApiError("bad-data", "/api/predicted-pose：没有 pose 字段");
+  return o.pose === null ? null : checkPose(o.pose);
+}
+
+function checkAvailability(v: unknown): PoseAvailability {
+  const o = obj(v, "/api/pose-jobs/availability");
+  return {
+    enabled: bool(o.enabled, "availability.enabled"),
+    backend: str(o.backend),
+    note: str(o.note),
+    typical_seconds: numOrNull(o.typical_seconds),
+  };
+}
+
+function checkPoseJob(v: unknown): PoseJob {
+  const o = obj(v, "/api/pose-jobs/{id}");
+  const status = o.status;
+  if (status !== "running" && status !== "done" && status !== "failed") {
+    throw new ApiError("bad-data", `pose job：不认识的状态 ${String(status)}`);
+  }
+  const pose = o.pose === undefined || o.pose === null ? null : checkPose(o.pose);
+  // 完成了却没有位姿，是后端出了岔子；当成成功会让界面停在"已完成"而什么都不画。
+  if (status === "done" && pose === null) {
+    throw new ApiError("bad-data", "对接任务报告完成，却没有返回位姿");
+  }
+  return {
+    job_id: str(o.job_id),
+    status,
+    pose,
+    error: typeof o.error === "string" && o.error ? o.error : null,
   };
 }
 
@@ -725,13 +905,102 @@ export const getSample = (
     { retries: 2, ...o },
   );
 
-export const getMolecule = (smiles: string, o?: GetOptions) =>
+/**
+ * 单个分子的细节。`domainThreshold` 必须是结果页正在用的那一个：详情页自己
+ * 用默认的 0.4 去判，会和结果页对同一个分子说出两种话。
+ */
+export const getMolecule = (smiles: string, domainThreshold: number, o?: GetOptions) =>
   get(
-    `/api/molecule?smiles=${encodeURIComponent(smiles)}`,
+    `/api/molecule?smiles=${encodeURIComponent(smiles)}` +
+      `&domain_threshold=${encodeURIComponent(String(domainThreshold))}`,
     checkMolecule,
     // 这个要跑 RDKit 的构象与归因，比其他接口慢。
     { timeoutMs: 30_000, ...o },
   );
+
+export const getGeneratedCandidates = (o?: GetOptions) =>
+  get("/api/generated-candidates", checkGenerated, o);
+
+/** 这个分子对这个靶点有没有归档位姿。`null` 是正常答案，不是错误。 */
+export const getPredictedPose = (smiles: string, targetId: string, o?: GetOptions) =>
+  get(
+    `/api/predicted-pose?smiles=${encodeURIComponent(smiles)}` +
+      `&target_id=${encodeURIComponent(targetId)}`,
+    checkPoseEnvelope,
+    o,
+  );
+
+export const getPoseAvailability = (o?: GetOptions) =>
+  get("/api/pose-jobs/availability", checkAvailability, { timeoutMs: 6_000, ...o });
+
+/** 建一个在线对接任务。不重试 —— 重试会凭空多起一个占满 CPU 的任务。 */
+export async function submitPoseJob(
+  smiles: string,
+  targetId: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<{ job_id: string }> {
+  const response = await request(
+    "/api/pose-jobs",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ smiles, target_id: targetId }),
+    },
+    30_000,
+    options.signal,
+  );
+  const o = obj(await response.json(), "POST /api/pose-jobs");
+  const id = str(o.job_id);
+  if (!id) throw new ApiError("bad-data", "POST /api/pose-jobs：没有 job_id");
+  return { job_id: id };
+}
+
+export const getPoseJob = (jobId: string, o?: GetOptions) =>
+  get(`/api/pose-jobs/${encodeURIComponent(jobId)}`, checkPoseJob, o);
+
+/** 位姿文件的文本。路径来自后端，先确认它是本 API 下的相对路径。 */
+export async function fetchPoseAsset(path: string, signal?: AbortSignal): Promise<string> {
+  if (!path.startsWith("/api/") || path.includes("..") || path.includes("//")) {
+    throw new ApiError("bad-data", `位姿文件路径不合法：${path}`);
+  }
+  const response = await request(path, { method: "GET", headers: { Accept: "*/*" } }, 30_000, signal);
+  return response.text();
+}
+
+/**
+ * 轮询在线对接任务到结束。
+ *
+ * 间隔 ≥ 1.5 秒：对接在 CPU 上要几十秒到几分钟，更密的轮询只是白占服务端。
+ * 每一拍回调，界面才有已用时间可显示。
+ *
+ * 默认 65 分钟，对齐后端 `SCREENING_DIFFDOCK_TIMEOUT` 的 3600 秒再留一点余量。
+ * 先前是 20 分钟，比后端短得多：慢一点的 CPU 上前端会先放弃，把一个**还在跑**的
+ * 任务说成失败，而那个任务仍占着单 worker，于是接下来每次点击都收到 409「worker 忙」。
+ * 放弃等待时也不说"失败"——任务还在后台，只是这一页不再等它。
+ */
+export async function waitForPoseJob(
+  jobId: string,
+  onTick: (elapsedMs: number) => void,
+  options: { signal?: AbortSignal; timeoutMs?: number; intervalMs?: number } = {},
+): Promise<PoseJob> {
+  const { signal, timeoutMs = 65 * 60_000, intervalMs = 1_500 } = options;
+  const interval = Math.max(intervalMs, 1_500);
+  const started = Date.now();
+  for (;;) {
+    const job = await getPoseJob(jobId, { signal, retries: 2 });
+    const elapsed = Date.now() - started;
+    if (job.status !== "running") return job;
+    onTick(elapsed);
+    if (elapsed > timeoutMs) {
+      throw new ApiError(
+        "timeout",
+        `等了 ${Math.round(elapsed / 60_000)} 分钟还没结束，这一页不再等了；` +
+          `任务 ${jobId} 仍在后台跑，跑完之前新的对接会被拒绝`,
+      );
+    }
+    await delay(interval, signal);
+  }
+}
 
 export const getJob = (jobId: string, o?: GetOptions) =>
   get(`/api/screen/${encodeURIComponent(jobId)}`, checkJob, o);

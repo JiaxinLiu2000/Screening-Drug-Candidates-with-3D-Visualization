@@ -18,9 +18,9 @@ import type { ScreenRow } from "../lib/api";
 import { usePrewarmDock } from "../lib/dock";
 import { useStore } from "../lib/store";
 import { Icon } from "../ui/Icon";
-import { Empty, Hint, Mark, Num, markOf } from "../ui/bits";
+import { Empty, Hint, Mark, MaskedScore, Num, markOf } from "../ui/bits";
 import { Ring, rowsToPoints, type HoverInfo } from "../ui/Ring";
-import { tallyTrust } from "../lib/trust";
+import { tallyTrust, veiledOf } from "../lib/trust";
 
 type SortKey = "bind" | "risk" | "dist" | "input";
 
@@ -117,6 +117,18 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
   // 默认关着：用户裁定过「先看预测，再揭晓」。一进来就显示答案，
   // 读者永远不会先对着预测形成判断，这个演示也就没有了意义。
   const [reveal, setReveal] = useState(false);
+  // 域外分数默认遮住。两层开关：整批一个（`revealAll`，50 行不必点 50 次），
+  // 以及逐个展开（`opened`，键是「行号:哪个分数」）。两者独立，批量开着时
+  // 单个开关不起作用 —— 见 MaskedScore 的 `locked`。
+  const [revealAll, setRevealAll] = useState(false);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleOpened = useCallback((key: string) => {
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
 
   // `batch` 才是稳定的身份；`batch?.result.rows ?? []` 每次渲染都是一个新
   // 数组，拿它当依赖的话下面三个 memo 一个都不会生效（lint 也会这么说）。
@@ -222,17 +234,28 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
   }
 
   const all = batch.result.rows;
-  // 自己数，不用后端的 n_in_domain —— 那个**只数毒性**（service.py:255），
-  // 而行上的记号要求两个数字都能信。两处用不同口径，页面就会同时说
-  // "6 / 10 个可以信"和十行里只有一行可信。
+  // 分子是否可信自己数，不用后端的 n_in_domain —— 那个**只数毒性**
+  // （service.screen() 里算的那个），而行上的记号要求两个数字都能信。两处用不同口径，
+  // 页面就会同时说"6 / 10 个可以信"和十行里只有一行可信。
+  // 分母却用 `n_input`（M10-A）：它是用户投进来的行数，解析失败的行也在里面。
+  // 用 `n_scored` 会让一批里坏了几行之后比例反而变好看。
   const trust = tallyTrust(all);
+  const nInput = batch.result.n_input;
   const focusRow = all.find((r) => r.input_index === focus) ?? null;
+  // 当前排名那一列里有多少个被遮的分数；距离不是模型分数，不遮。
+  const veiledCount =
+    sort === "dist"
+      ? 0
+      : listed.filter((r) => {
+          const v = veiledOf(r);
+          return sort === "risk" ? v.toxicity : v.affinity;
+        }).length;
 
   return (
     <div className="page results-page">
       <header>
         <h1>
-          {trust.both} / {trust.total}{" "}
+          {trust.both} / {nInput}{" "}
           {trust.hasAffinity ? "个两个数都能信" : "个能信"}
         </h1>
         <span className="sub">
@@ -257,7 +280,8 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
             text={
               "毒性和结合是两个模型、两套训练集，所以分开判断。一个分子可以很像毒性训练集，却完全不像结合训练集。" +
               "\n\n这一批大多数「不能信」的是毒性那一侧，原因不在模型算错，而在化学空间：抽出来的是激酶抑制剂，" +
-              "而毒性模型学的是 Tox21 那套分子。门限 0.40 来自弃答实验（results/abstention.json）：" +
+              `而毒性模型学的是 Tox21 那套分子。这一批用的门限是 ${batch.result.domain_threshold.toFixed(2)}；` +
+              "默认的 0.40 来自弃答实验（results/abstention.json）：" +
               "在 Tox21 的 scaffold 划分上只保留最像训练集的那一半，PR-AUC 从 0.3806 升到 0.4904，" +
               "是唯一一个赢过随机弃答的信号。把同一个门限用在另一类化学上，大面积判为域外正是它该有的反应。"
             }
@@ -289,6 +313,24 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
           >
             <Icon name="filter" />
             <span className="lbl">只看可信</span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-pressed={revealAll}
+            data-wide
+            onClick={() => setRevealAll(!revealAll)}
+            title={
+              revealAll
+                ? "重新遮住域外的分数"
+                : "展开所有域外分数。它们仍然不可信，只是不再被遮住。"
+            }
+          >
+            <Icon name={revealAll ? "eye-off" : "eye"} />
+            <span className="lbl">
+              {revealAll ? "遮住域外分数" : "展开全部域外分数"}
+              {veiledCount > 0 ? `（${veiledCount}）` : ""}
+            </span>
           </button>
           <button
             type="button"
@@ -339,11 +381,15 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
               {listed.map((r, i) => {
                 const kind = markOf(r);
                 const measured = truth ? truth.bySmiles[r.smiles] : undefined;
+                const veil = veiledOf(r);
+                const veilKey = `${r.input_index}:${sort}`;
                 return (
-                  <button
+                  // 行是 div，选中的是里面那个按钮：域外分数的遮罩本身是个按钮，
+                  // 按钮套按钮是非法的，读屏和键盘都会乱。点整行任何地方仍然选中。
+                  <div
                     key={r.input_index}
-                    type="button"
-                    aria-selected={focus === r.input_index}
+                    className="row"
+                    data-current={focus === r.input_index}
                     onClick={() => setFocus(r.input_index)}
                     onDoubleClick={onOpenMolecule}
                     // 逐行滑入。只给前 24 行排延迟：再往下已经在可视区之外，
@@ -354,14 +400,38 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                     title={r.smiles}
                   >
                     <Mark kind={kind} withText={false} />
-                    <span>#{r.input_index + 1}</span>
+                    <button
+                      type="button"
+                      className="pick"
+                      aria-current={focus === r.input_index ? "true" : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFocus(r.input_index);
+                      }}
+                    >
+                      #{r.input_index + 1}
+                    </button>
                     <b>
                       {sort === "risk" ? (
-                        <Num value={r.toxicity_risk_max} digits={4} />
+                        <MaskedScore
+                          value={r.toxicity_risk_max}
+                          veiled={veil.toxicity}
+                          open={revealAll || opened.has(veilKey)}
+                          locked={revealAll}
+                          onToggle={() => toggleOpened(veilKey)}
+                          label={`#${r.input_index + 1} 的毒性风险`}
+                        />
                       ) : sort === "dist" ? (
                         <Num value={r.applicability_toxicity.nn_tanimoto} digits={4} />
                       ) : (
-                        <Num value={r.affinity_kiba_score} digits={4} />
+                        <MaskedScore
+                          value={r.affinity_kiba_score}
+                          veiled={veil.affinity}
+                          open={revealAll || opened.has(veilKey)}
+                          locked={revealAll}
+                          onToggle={() => toggleOpened(veilKey)}
+                          label={`#${r.input_index + 1} 的结合分数`}
+                        />
                       )}
                     </b>
                     {/* 「揭晓」打开时**每一行**都出这一格，没答案的填破折号：
@@ -381,7 +451,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
                         {measured === undefined ? "—" : `实测 ${measured.toFixed(2)}`}
                       </em>
                     ) : null}
-                  </button>
+                  </div>
                 );
               })}
               {hidden > 0 ? (
@@ -405,7 +475,7 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
             onHover={setHover}
           />
           {hover ? (
-            <HoverCard info={hover} rows={all} />
+            <HoverCard info={hover} rows={all} revealAll={revealAll} />
           ) : focusRow ? (
             <button
               type="button"
@@ -428,24 +498,44 @@ export function ResultsPage({ onOpenMolecule }: { onOpenMolecule: () => void }) 
  * 位置用 fixed + clientX/Y，并且往左上夹一夹：贴着右边缘的点会把卡片推出
  * 视口，用户就只看到半张卡。
  */
-function HoverCard({ info, rows }: { info: HoverInfo; rows: ScreenRow[] }) {
+function HoverCard({
+  info,
+  rows,
+  revealAll,
+}: {
+  info: HoverInfo;
+  rows: ScreenRow[];
+  revealAll: boolean;
+}) {
   const row = rows.find((r) => r.input_index === info.point.index);
   if (!row) return null;
   const kind = markOf(row);
+  const veil = veiledOf(row);
   const W = 260;
   const left = Math.min(info.x + 16, window.innerWidth - W - 12);
   const top = Math.min(info.y + 16, window.innerHeight - 190);
+  // 悬浮卡片是瞬时的、不能点，所以这里不给逐个展开：被遮的显示成「域外」，
+  // 要看真值用页头的「展开全部」，或在排名里点开。
+  const open = revealAll;
   return (
     <div className="hover-card" style={{ left, top, width: W }} role="presentation">
       <span className="id">#{row.input_index + 1}</span>
       <dl>
         <dt>结合</dt>
         <dd>
-          <Num value={row.affinity_kiba_score} />
+          {veil.affinity && !open ? (
+            <span className="veil-static">域外 · 已遮住</span>
+          ) : (
+            <MaskedScore value={row.affinity_kiba_score} veiled={veil.affinity} open locked onToggle={() => {}} label="结合分数" />
+          )}
         </dd>
         <dt>风险</dt>
         <dd>
-          <Num value={row.toxicity_risk_max} />
+          {veil.toxicity && !open ? (
+            <span className="veil-static">域外 · 已遮住</span>
+          ) : (
+            <MaskedScore value={row.toxicity_risk_max} veiled={veil.toxicity} open locked onToggle={() => {}} label="毒性风险" />
+          )}
         </dd>
         <dt>距离</dt>
         <dd>
