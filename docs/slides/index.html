@@ -732,6 +732,133 @@ svg{display:block}
   <div class="pagenum"></div>
 </section>
 
+<!-- 13e EGFR DiffDock 盲对接：RMSD 与 PoseBusters 是两个判据 -->
+<section class="slide">
+  <div class="kicker">EGFR 盲对接 · DiffDock</div>
+  <h2>RMSD 达标，不等于姿势合理</h2>
+  <div class="body">
+    <div class="row top">
+      <div class="col" style="flex:0 0 640px">
+        <table>
+          <tr><th>判据（每个复合物只看 top-1 姿势）</th><th class="n">新增 17 个</th><th class="n">全部 20 个</th></tr>
+          <tr><td>RMSD ≤ 2 Å</td><td class="n">13 / 17</td><td class="n">15 / 20</td></tr>
+          <tr><td>PoseBusters 有效</td><td class="n">5 / 17</td><td class="n">7 / 20</td></tr>
+          <tr><td><b>两者同时满足</b></td><td class="n"><b>3 / 17</b></td><td class="n"><b>5 / 20</b></td></tr>
+          <tr><td class="muted">前 9 个姿势里任一个同时满足</td><td class="n muted">6 / 17</td><td class="n muted">8 / 20</td></tr>
+          <tr><td class="muted">Vina（已知口袋）top-1 ≤ 2 Å</td><td class="n muted">6 / 17</td><td class="n muted">8 / 20</td></tr>
+        </table>
+        <p class="tiny" style="margin-top:8px">分母固定：17 个全部完成评分，运行失败、准备失败、无姿势、姿势不可读均为 0。
+          「全部 20」= 新增 17 + 先前已有的 3 个。</p>
+      </div>
+      <div class="col">
+        <div class="row" style="gap:16px;margin-bottom:12px">
+          <div class="bignum"><span class="big" style="color:var(--ok);font-size:60px">13/17</span>
+            <span class="cap">只看 RMSD ≤ 2 Å</span></div>
+          <div style="font-size:34px;color:var(--muted)">→</div>
+          <div class="bignum"><span class="big" style="color:var(--err);font-size:60px">3/17</span>
+            <span class="cap">再要求 PoseBusters 有效</span></div>
+        </div>
+        <p class="small">两个判据问的是<b>不同的事</b>：RMSD 问「离晶体姿势近不近」，
+        PoseBusters 问「这个姿势在物理与化学上说不说得通」。一个离得近却有原子冲突或键长异常的姿势，
+        在只看 RMSD 的榜单上是<b>成功</b>，对真正要用它的人是<b>废的</b>。</p>
+      </div>
+    </div>
+    <div class="note warnbox" style="font-size:17px">DiffDock 是<b>盲对接</b>（搜索整个受体），Vina 是<b>已知口袋</b>——
+      两者拿到的搜索信息不同，所以这里<b>不宣称</b>谁更强，只对比各自「成功」的定义。
+      17 个复合物的 DiffDock 推理共 1173.8 秒。</div>
+    <div class="slide-foot">出处：results/egfr_formal_evaluation/summary.json（new17_metrics、all20_metrics），逐复合物明细见 new17.csv 与 all20.csv。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
+<!-- 13f 生成 → 筛选闭环：漏斗 -->
+<section class="slide">
+  <div class="kicker">生成 → 筛选闭环</div>
+  <h2>采样 256 个，最后能进候选表的只有 7 个</h2>
+  <div class="body">
+    <div class="row top">
+      <div class="col" style="flex:0 0 640px">
+        <svg viewBox="0 0 630 252" width="100%" height="252" aria-label="SMILES 生成的逐级漏斗">
+          <text x="8" y="16" font-size="13" fill="#67707d">条形长度按数量等比例绘制（满格 = 256）</text>
+
+          <text x="8" y="50" font-size="15" fill="#1b2430">采样得到的序列</text>
+          <rect x="190" y="34" width="360" height="22" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="560" y="51" font-size="15" font-weight="700" fill="#1b2430">256</text>
+
+          <text x="8" y="88" font-size="15" fill="#1b2430">正常以结束符收尾</text>
+          <rect x="190" y="72" width="360" height="22" rx="2" fill="#1b4ea0" fill-opacity=".45"/>
+          <text x="560" y="89" font-size="15" font-weight="700" fill="#1b2430">256</text>
+
+          <text x="8" y="126" font-size="15" fill="#1b2430">RDKit 能解析</text>
+          <rect x="190" y="110" width="11.25" height="22" rx="2" fill="#b4231c" fill-opacity=".55"/>
+          <text x="212" y="127" font-size="15" font-weight="700" fill="#b4231c">8　（3.125%）</text>
+
+          <text x="8" y="164" font-size="15" fill="#1b2430">规范 SMILES 去重后</text>
+          <rect x="190" y="148" width="11.25" height="22" rx="2" fill="#b4231c" fill-opacity=".55"/>
+          <text x="212" y="165" font-size="15" font-weight="700" fill="#1b2430">8</text>
+
+          <text x="8" y="202" font-size="15" fill="#1b2430">相对训练分子是新的</text>
+          <rect x="190" y="186" width="9.84" height="22" rx="2" fill="#047857" fill-opacity=".55"/>
+          <text x="212" y="203" font-size="15" font-weight="700" fill="#047857">7</text>
+
+          <text x="8" y="240" font-size="15" fill="#1b2430">进入候选表</text>
+          <rect x="190" y="224" width="9.84" height="22" rx="2" fill="#047857" fill-opacity=".55"/>
+          <text x="212" y="241" font-size="15" font-weight="700" fill="#047857">7</text>
+        </svg>
+      </div>
+      <div class="col">
+        <h3>模型是什么</h3>
+        <p class="small">字符级 <b>2 层 GRU</b>，先在一部分 KIBA 分子上从头训练 40 轮，
+        再载入这份权重、换一批互不重叠的分子微调 20 轮；采样温度 0.8，无条件生成，
+        <b>没有用任何毒性或亲和力标签</b>引导。</p>
+        <h3 style="margin-top:12px">该怎么读这个漏斗</h3>
+        <p class="small">256 个序列<b>全部</b>正常结束，说明模型学会了「收尾」；
+        但 <b>只有 8 个是合法分子</b>。所以它是一个把「预训练 → 微调 → 采样 → 筛选」
+        链路<b>完整跑通并可复现</b>的演示，<b class="err">不是</b>一个能用的候选生成器。</p>
+      </div>
+    </div>
+    <div class="note warnbox" style="font-size:17px">「新」只指<b>与两份训练分子的规范 SMILES / InChIKey 不重合</b>，不是骨架新颖，更不是生物学新颖。
+      RDKit 能解析 ≠ 有效、安全、可合成或像药。数据来自激酶富集的 KIBA，无条件生成并不会去掉这个来源偏差。</div>
+    <div class="slide-foot">出处：experiments/smiles_generation/run_01/summary.json（256 / 256 / 8 / 8 / 7 / 7）；
+      进入候选表的 7 个见 models/smiles_generated_batch.json（included_candidates）；超参见其中 training_config。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
+<!-- 13g 五种子推翻单种子结论 -->
+<section class="slide">
+  <div class="kicker">方法论 · 为什么要五个种子</div>
+  <h2>种子 0 的排名，五个种子之后就不成立了</h2>
+  <div class="body">
+    <div class="row top">
+      <div class="col" style="flex:0 0 640px">
+        <table style="font-size:16px;white-space:nowrap">
+          <tr><th>KIBA Pearson r</th><th class="n">种子 0</th><th class="n">名次</th><th class="n">五种子均值 ± SD</th><th class="n">名次</th></tr>
+          <tr><td>B 仅亲和力</td><td class="n">0.7078</td><td class="n"><b>1</b></td><td class="n">0.6972 ± 0.0333</td><td class="n">3</td></tr>
+          <tr><td>C 顺序共享，权重 0.5</td><td class="n">0.7029</td><td class="n">2</td><td class="n">0.7198 ± 0.0529</td><td class="n"><b>1</b></td></tr>
+          <tr><td>PCGrad 同步</td><td class="n">0.6710</td><td class="n">3</td><td class="n">0.6678 ± 0.0166</td><td class="n">5</td></tr>
+          <tr><td>Joint 同步</td><td class="n">0.6597</td><td class="n">4</td><td class="n">0.6724 ± 0.0131</td><td class="n">4</td></tr>
+          <tr><td>C 顺序共享，权重 1.0</td><td class="n">0.5980</td><td class="n"><b class="err">5</b></td><td class="n">0.6985 ± 0.0597</td><td class="n">2</td></tr>
+        </table>
+        <p class="tiny" style="margin-top:8px">每个种子的第一名依次是 B、C 0.5、C 0.5、C 1.0、C 1.0——五个种子里换了三个冠军。</p>
+      </div>
+      <div class="col">
+        <h3>种子 0 单看，是一个干净的故事</h3>
+        <p class="small">C 权重 1.0 垫底，比第一名低 0.1098；调到 0.5 的 C 以 +0.1050 的配对差大幅领先。</p>
+        <h3 style="margin-top:12px">五个种子之后</h3>
+        <p class="small">配对差 C 0.5 − C 1.0 的均值只有 <b>+0.0212</b>，种子间 SD 却是 <b>0.0796</b>；
+        种子 4 里<b>符号相反</b>（−0.0984）。五组均值的全部跨度是 <b>0.0519</b>，
+        而同一组换种子的 SD 最大到 <b>0.0597</b>——<b>组间差还不如种子间差大</b>。</p>
+        <div class="note" style="font-size:17px;margin-top:10px">不是所有结论都塌掉：毒性上 A 单任务比任一多任务组都高，
+        五个种子里的配对差几乎一直同向（唯一例外是种子 2 里的 Joint 与 PCGrad，都略高于 A）。这正是要「每条结论各自查一遍」的原因。</div>
+      </div>
+    </div>
+    <div class="slide-foot">出处：results/ml_3080_five_seed/formal_per_seed.csv（种子 0 与逐种子名次）、summary.csv（均值 ± SD）、
+      paired_summary.csv（C_tuned − C_default 的 +0.0212 ± 0.0796）；种子 4 的 −0.0984 取自 formal_per_seed.csv 的配对相减。</div>
+  </div>
+  <div class="pagenum"></div>
+</section>
+
 <!-- 13 边界 -->
 <section class="slide">
   <div class="kicker">诚实的边界</div>
@@ -749,7 +876,8 @@ svg{display:block}
       <li>三维对接是<b>自对接</b>:搜索范围来自被重新对接的那个结构自己,
         所以命中率是<b>上界</b>,不代表面对一个未知口袋时的表现。</li>
       <li><b>原子归因只是线索,不是解释。</b>每次只遮一个原子,会低估跨多个原子的基团。</li>
-      <li>计划里的<b>生成式分子模型没有做</b>,已明确放弃并写明理由;对接引擎的对比仍在进行中。</li>
+      <li><b>生成式分子模型只做了一个小实验</b>：字符级 GRU，采样 256 个、仅 7 个进入候选表，
+        不是药物设计工具；DiffDock 盲对接只评测了 EGFR 的 20 个复合物，与 Vina 的搜索信息不对等。</li>
       <li>结合强度的「适用域」参照包含了 KIBA 的全部 2,030 个分子,
         所以<b>它筛不出 KIBA 内部的分子</b>——真正的外推缺口在「留出分子」那种切分上。</li>
     </ul>

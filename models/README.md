@@ -130,8 +130,15 @@ training script and tied to one scikit-learn version.
 These models were measured under distribution shift and the numbers are in
 `FINAL_REPORT.md`. Three limits matter before using them for anything:
 
-- **Scores are not calibrated probabilities.** They over-predict ~1.7× on
-  scaffold splits (ECE 0.0645). Use them to rank, not to quote a risk.
+- **Raw scores are not calibrated probabilities.** They over-predict ~1.7× on
+  scaffold splits (ECE 0.0645). `toxicity_calibration.json` carries the
+  isotonic curves fitted on the scaffold validation fold, which bring ECE to
+  0.0252, and the application serves calibrated scores from it. The file
+  records the `toxicity_gin.pt` sha256 it was fitted against: a mismatch
+  fails the whole load and `/api/health` reports it, rather than quietly
+  falling back to raw scores, because a curve fitted against other weights is
+  not a calibration of this model. Anything reading `toxicity_gin.pt`
+  directly gets raw scores and should rank with them, not quote a risk.
 - **They fail outside their training chemistry.** The toxicity model confidently
   predicts 0.936 for cyclohexanol, a 7-heavy-atom molecule below the pipeline's
   own 10-atom training filter.

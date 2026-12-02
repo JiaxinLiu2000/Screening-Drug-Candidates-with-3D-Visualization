@@ -4,7 +4,9 @@ Course requirement: every prompt given to the AI assistant is logged here with
 the date it was issued and what it was used for. The *verbatim* message typed by
 the user is quoted first; any file the message referenced is reproduced
 underneath it, inside a fence, so the attachment's own `#` headings cannot be
-confused with this log's structure.
+confused with this log's structure. The log is complete for prompts 1–40; it
+does **not** cover the later fork-side Codex work described in "Scope of this
+log" at the end of this file.
 
 ---
 
@@ -1483,3 +1485,21 @@ shapes were read and the total matched the work in the history. One further
 defect of that extraction is recorded at prompt 40: de-duplicating by message
 text drops a prompt the user sent twice in the same words, so repeated
 messages are kept as separate entries.
+
+## Scope of this log
+
+Two statements are true of this repository at once, and neither weakens the
+other.
+
+1. **Prompts 1–40 are a complete, verbatim record.** Every message that drove
+   the main line of development is quoted above in the exact recorded text;
+   see "How this log was reconstructed" for how the gap in prompts 14–40 was
+   closed and checked.
+2. **The fork branch (`Michael`) has a stretch of work this log does not
+   contain.** On that branch Codex assisted with later implementation,
+   experiments, verification and report editing, and the later verbatim
+   transcripts of that collaboration are not included. What came from that
+   work — the five-seed multi-task comparison, the EGFR DiffDock evaluation and
+   the two-stage SMILES generation experiment — is therefore documented by its
+   committed artefacts (under `results/` and `experiments/`), not by a prompt
+   record. The completeness claim in point 1 applies to prompts 1–40 only.

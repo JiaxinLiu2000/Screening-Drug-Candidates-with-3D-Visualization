@@ -35,7 +35,7 @@ tooltip would eventually present a confidently wrong answer as an ordinary one.
 
 Toxicity and binding are judged separately, because they are different models
 with different training sets: a molecule can resemble one and not the other.
-`n_in_domain` in the response counts toxicity only (`service.py:255`), so the
+`n_in_domain` in the response counts toxicity only (`service.screen()`), so the
 interface derives its own tally rather than reusing it — see
 `app/frontend/src/lib/trust.ts`.
 
@@ -86,12 +86,16 @@ split and the accessibility surface — in
 | Protein embeddings for 229 targets | yes — `models/protein_embeddings.npz` |
 | Applicability-domain reference | yes — `models/applicability_reference.npz` |
 | 3D co-crystal structures | yes — `receptors/` |
-| Isotonic calibration of toxicity scores | **no** — needs the raw Tox21 table |
+| Isotonic calibration of toxicity scores | yes — `models/toxicity_calibration.json` |
 
-Without the raw Tox21 table the API reports uncalibrated scores and says so in
-`GET /api/models` and in the interface's status bar, rather than presenting raw
-scores as if they were calibrated probabilities. Run
-`python src/00_fetch_data.py` to download the data and enable calibration.
+The calibration curves are committed because fitting them needs the raw Tox21
+label table, which is 92 MB of redistributed data this repository does not
+ship: on a machine that has not run `python src/00_fetch_data.py`, refitting
+produces nothing at all and the tool serves uncalibrated scores without the
+operator doing anything wrong. The committed file is bound to a `toxicity_gin`
+sha256 and is rejected if it does not match the served weights, so it cannot
+outlive the model it calibrates. `GET /api/models` reports which source is in
+use (`shipped`, `fitted` or `absent`), and the provenance page repeats it.
 
 ## Endpoints
 
@@ -102,13 +106,71 @@ scores as if they were calibrated probabilities. Run
 | GET | `/api/models` | registry, sha256 per model, calibration status |
 | POST | `/api/screen` | submit a batch, returns `job_id` |
 | GET | `/api/screen/{job_id}` | poll; `status` is `running`, `done` or `error` |
-| GET | `/api/molecule?smiles=` | 2D SVG, 3D conformer, atom attribution, nearest neighbour |
+| GET | `/api/molecule?smiles=&domain_threshold=` | 2D SVG with the attributed atoms marked, 3D conformer, atom attribution, nearest neighbour |
 | GET | `/api/structures` | co-crystal structures available for the 3D view |
+| GET | `/api/generated-candidates` | the frozen batch sampled from the fine-tuned character GRU |
+| GET | `/api/predicted-pose?smiles=&target_id=` | the archived docked pose for that exact pair, or `null` |
+| GET | `/api/pose-jobs/availability` | whether this host can run DiffDock, and how long it would take |
+| POST | `/api/pose-jobs` | dock one molecule into the prepared EGFR receptor |
+| GET | `/api/pose-jobs/{job_id}` | poll a docking job |
+
+`domain_threshold` travels with the molecule request because the results table
+owns it: without it the detail page judged every molecule at 0.4 and could
+contradict the row the reader clicked.
 
 Jobs are held in a dictionary and are lost when the server restarts; the 404
 response says so instead of pretending the job never existed. Batches larger
 than 2000 molecules are refused rather than truncated, so the caller keeps
 track of which rows ran.
+
+## Docking: archived poses and live jobs
+
+Two different things are served, and the interface never merges them.
+
+**Archived.** `GET /api/predicted-pose` returns a pose only when the InChIKey
+*and* the target match an entry in `results/egfr_three_complex_archive/`. Its
+RMSD and PoseBusters counts describe one specific set of coordinates, so the
+endpoint hashes the SDF it is about to serve against the hash recorded beside
+those numbers and returns 503 if they disagree. (That is not hypothetical:
+`core.autocrlf` rewrote the file's line endings on checkout, which is why
+`.gitattributes` now pins its bytes.)
+
+**Live.** `POST /api/pose-jobs` runs the published DiffDock container, pinned
+by digest to the same image the archive used. It is enabled automatically when
+`docker` is on PATH and that image is present; `SCREENING_DOCKER` overrides the
+binary path. Pull it once with:
+
+```bash
+docker pull rbgcsail/diffdock@sha256:1b7bb3adb332fdc9648a0ec53dec2f790cfbb816d7478d2bd93f1cdea3b269f0
+```
+
+A GPU is used only when the host really has one: Docker Desktop registers an
+`nvidia` runtime on machines with no NVIDIA hardware at all, so the service
+also queries the driver before promising a GPU run. Measured on this project's
+machines, 10 poses per complex:
+
+| Backend | Time | Note |
+|---|---|---|
+| `docker-cuda` (RTX 3080) | 65 s | `results/egfr_three_complex_archive/evidence_manifest.json` |
+| `docker-cpu` (Ryzen AI 9 365, 10 cores) | 485 s | plus a one-time 2.5 GB ESM-2 download on the first run |
+
+`/api/pose-jobs/availability` reports which backend applies and that
+expectation, because a button that does not say whether it will take one
+minute or ten reads as a frozen page. One job runs at a time — a second
+concurrent container would not finish sooner, it would make both slower — and
+`SCREENING_DIFFDOCK_TIMEOUT` (default 3600 s) bounds a run. Weights are cached
+in `.cache/diffdock/`, overridable with `SCREENING_DIFFDOCK_CACHE`.
+
+Every returned pose is checked before it is shown: the rank-1 SDF must be the
+compound that was requested (by InChIKey, not string equality) and PoseBusters
+must return a verdict for it. A pose that fails either check is reported as an
+error, never drawn.
+
+**The iGPU and the NPU cannot run this.** DiffDock pins `torch 1.13.1+cu117`
+and compiled geometric extensions; AMD's ROCm Windows preview supports this
+laptop's gfx1150 only through PyTorch 2.9.1, and the XDNA NPU reaches models
+through ONNX, which this diffusion model has no export for. CPU is the local
+path, and it works — the 485 s figure above is from this laptop.
 
 ## Deliberate omissions
 
@@ -116,20 +178,23 @@ track of which rows ran.
   Neither earns its place here: inference is a few seconds for a few hundred
   molecules, and persistence would add operational surface without changing any
   answer the tool gives.
-- **No live docking.** The 3D panel shows a reference co-crystal — receptor
-  plus its own crystal ligand — not a docked pose of the queried molecule.
-  Docking takes tens of seconds per molecule, so it runs offline through
-  `src/41_docking_scaleup.py`. The panel says this on screen; implying the
-  displayed pose belongs to the query would be the easiest way for it to
-  mislead.
+- **No batch docking.** Docking is per molecule and on request, never part of
+  a screening run: ten poses take about a minute on a GPU and eight minutes on
+  a CPU, so docking a 50-molecule batch would turn a seconds-long screen into
+  an afternoon. The 3D panel keeps saying which of the three things it is
+  showing — a generated conformer, a reference co-crystal, or a docked pose —
+  because letting them blur is the easiest way for it to mislead.
 - **Plotly replaced by hand-written SVG.** The only interactions needed are
   hover and rectangle selection, and a dependency-free plot was worth more than
   a configurable one.
 
 ## Units
 
-The affinity number is a **KIBA score** (median 11.50, interquartile range
-11.20–11.95; 75% of measured values lie within ±0.6 of the median),
-not a pKd and not a binding constant. The API labels it on every response and
-the interface repeats the label on the axis, because a reader who assumes pKd
-will be wrong by orders of magnitude.
+The affinity number is a **KIBA score** (median 11.5000, interquartile range
+11.2000–11.9000; 73.6% of measured values lie within ±0.6 of the median),
+not a pKd and not a binding constant. Those figures are the
+`kiba_cold_drug_seed0` test fold, because that is the fold the served model
+was fitted and scored on — the random split's band describes a population it
+was never measured against. `service.screen()` composes the same sentence into
+`affinity_unit` on every response and the interface repeats it on the axis,
+because a reader who assumes pKd will be wrong by orders of magnitude.
