@@ -6,6 +6,11 @@
 # which src/53_clamp_embed.py downloads and then verifies against the figures in
 # CLAMP's own README before using.
 data/models/
+# The DiffDock container downloads ESM-2 weights (~2.5 GB) on its first run and
+# keeps its own score-model workdir here. Published by their authors, fetched
+# on demand by app/backend/pose_jobs.py; nothing here is produced by this
+# project. Override the location with SCREENING_DIFFDOCK_CACHE.
+.cache/
 __pycache__/
 *.pyc
 

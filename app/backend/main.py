@@ -16,6 +16,7 @@ rather than hidden.
 
 from __future__ import annotations
 
+import json
 import sys
 import threading
 import time
@@ -24,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -34,43 +35,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.backend import service  # noqa: E402
+from app.backend import pose_jobs, service  # noqa: E402
+from app.backend.errors import (ApiError, DANGER_CODES,  # noqa: E402,F401
+                                error_body)
 
 #: A batch larger than this is refused outright rather than silently truncated.
 MAX_MOLECULES = 2000
-
-#: Which codes read as "this is broken" rather than "this needs your attention".
-#: The interface has exactly three reserved semantic colours and `tone` picks
-#: one, so the mapping lives here rather than being re-derived from the status
-#: code in the client.
-DANGER_CODES = frozenset({"internal", "job_lost", "model_missing"})
-
-
-def error_body(code: str, message: str, fix: str | None = None) -> dict:
-    """The one error shape every failure takes.
-
-    Before this, failures were `{"detail": "<string>"}` except Pydantic's, which
-    were `{"detail": [ {...}, ... ]}`; the client could only branch on the status
-    code, and rendering the array put `[object Object]` on screen. `code` is what
-    the interface switches on, `message` is a human fallback, and `fix` carries
-    the command that repairs it when there is one -- a fresh clone being told
-    only "model missing" has to go looking.
-    """
-    body: dict = {"code": code, "message": message,
-                  "tone": "danger" if code in DANGER_CODES else "warn"}
-    if fix:
-        body["fix"] = fix
-    return {"error": body}
-
-
-class ApiError(HTTPException):
-    """An HTTPException that already carries a code and a tone."""
-
-    def __init__(self, status_code: int, code: str, message: str,
-                 fix: str | None = None) -> None:
-        super().__init__(status_code=status_code,
-                         detail=error_body(code, message, fix))
-        self.code = code
 
 
 @asynccontextmanager
@@ -108,6 +78,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+app.include_router(pose_jobs.router)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -445,9 +416,19 @@ def dock_cancel(job_id: str) -> dict:
 
 
 @app.get("/api/molecule")
-def molecule(smiles: str) -> dict:
+def molecule(smiles: str,
+             domain_threshold: float = Query(
+                 service.applicability.DEFAULT_DOMAIN_THRESHOLD,
+                 ge=0.0, le=1.0)) -> dict:
+    """Detail for one molecule, judged at the threshold the caller is using.
+
+    The threshold travels with the request because the results table owns it.
+    When it did not, a row the table called out of domain could open a detail
+    page that called the same molecule in domain, and neither number was wrong
+    -- they were answers to different questions.
+    """
     try:
-        return service.molecule_detail(smiles)
+        return service.molecule_detail(smiles, threshold=domain_threshold)
     except service.ServiceError as exc:
         raise ApiError(422, "smiles_unparseable", str(exc)) from exc
 
@@ -484,12 +465,21 @@ def structures() -> dict:
 
 
 def _structure_file(pdb_id: str, kind: str) -> Path:
+    """The requested structure file, or 404 -- never a path the caller composed.
+
+    `pdb_id` arrives from the URL, and Starlette has already percent-decoded
+    it, so `..%5C..%5Cfoo` reaches here as a relative path with separators and
+    `receptors/{pdb_id}_receptor.pdb` would read outside the repository. The id
+    is therefore matched against the set `/api/structures` just advertised
+    rather than sanitised, which is the same rule the archived-pose route
+    already uses.
+    """
     suffix = {"receptor": "_receptor.pdb", "ligand": "_ligand.sdf"}[kind]
-    path = ROOT / "receptors" / f"{pdb_id}{suffix}"
-    if not path.exists():
-        raise ApiError(404, "structure_none", f"{path.name} not found",
+    known = {entry["pdb_id"] for entry in structures()["structures"]}
+    if pdb_id not in known:
+        raise ApiError(404, "structure_none", f"no structure {pdb_id!r}",
                        fix="python src/41_docking_scaleup.py --set all")
-    return path
+    return ROOT / "receptors" / f"{pdb_id}{suffix}"
 
 
 @app.get("/api/structures/{pdb_id}/receptor")
@@ -502,3 +492,124 @@ def structure_receptor(pdb_id: str) -> Response:
 def structure_ligand(pdb_id: str) -> Response:
     return Response(content=_structure_file(pdb_id, "ligand").read_text(),
                     media_type="chemical/x-mdl-sdfile")
+
+
+@app.get("/api/generated-candidates")
+def generated_candidates() -> dict:
+    """The frozen batch sampled from the fine-tuned character GRU.
+
+    Served rather than generated on demand: the batch is the one that was
+    validated and written up, so sampling a fresh one here would put molecules
+    on screen that no report covers. The funnel counts travel with it because
+    7 usable molecules out of 256 sampled sequences is the result, and a list
+    of 7 strings on its own reads as a model that produces 7 good molecules.
+    """
+    path = ROOT / "models" / "smiles_generated_batch.json"
+    try:
+        batch = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ApiError(
+            503, "generated_batch_missing",
+            f"{path.name} is not in models/.",
+            fix="python experiments/smiles_generation/verify_and_sample.py") from exc
+    except ValueError as exc:
+        raise ApiError(503, "generated_batch_unreadable",
+                       f"{path.name} is present but is not valid JSON: {exc}") from exc
+    return batch
+
+
+#: Archived predictions, keyed by the pair they were produced for. A pose is
+#: shown only for the exact molecule and the exact protein it was docked
+#: against -- "a pose for something similar" is the one claim this panel must
+#: never make. The InChIKey, not the SMILES string, is the key, so that a
+#: differently written form of the same compound still matches.
+_ARCHIVED_POSES = {("P00533", "ZYQXEVJIFYIBHZ-UHFFFAOYSA-N"): "3POZ"}
+_POSE_DIR = ROOT / "receptors" / "benchmark_v2"
+_POSE_FILES = {"receptor": ("_receptor.pdb", "chemical/x-pdb"),
+               "ligand": ("_diffdock_rank1.sdf", "chemical/x-mdl-sdfile")}
+#: Where the pose's own numbers come from, so none of them is typed in here.
+_POSE_EVIDENCE = ROOT / "results" / "egfr_three_complex_archive" / "diffdock_per_pose.csv"
+
+
+def _archived_pose_record(pdb_id: str) -> dict:
+    """The rank-1 row for `pdb_id`, with the shipped SDF checked against it.
+
+    The hash check is the point: the row carries RMSD and PoseBusters counts
+    for one specific set of coordinates, and serving different coordinates
+    under those numbers would be the quietest possible way for this panel to
+    lie.
+    """
+    import csv
+    import hashlib
+
+    try:
+        with _POSE_EVIDENCE.open(encoding="utf-8", newline="") as handle:
+            row = next((r for r in csv.DictReader(handle)
+                        if r["pdb_id"] == pdb_id and r["rank"] == "1"), None)
+    except OSError as exc:
+        raise ApiError(503, "pose_evidence_missing",
+                       f"{_POSE_EVIDENCE.name} is not in "
+                       "results/egfr_three_complex_archive/.") from exc
+    if row is None:
+        raise ApiError(503, "pose_evidence_missing",
+                       f"{_POSE_EVIDENCE.name} has no rank-1 row for {pdb_id}.")
+
+    ligand = _POSE_DIR / f"{pdb_id}{_POSE_FILES['ligand'][0]}"
+    receptor = _POSE_DIR / f"{pdb_id}{_POSE_FILES['receptor'][0]}"
+    if not ligand.is_file() or not receptor.is_file():
+        raise ApiError(503, "pose_asset_missing",
+                       f"the archived pose files for {pdb_id} are not in "
+                       "receptors/benchmark_v2/.")
+    digest = hashlib.sha256(ligand.read_bytes()).hexdigest()
+    if digest != row["pose_sha256"]:
+        raise ApiError(
+            503, "pose_asset_modified",
+            f"{ligand.name} does not match the hash recorded in "
+            f"{_POSE_EVIDENCE.name}, so its RMSD and PoseBusters counts do not "
+            "describe it.")
+    return {
+        "pdb_id": pdb_id,
+        "method": "DiffDock",
+        "rank": int(row["rank"]),
+        "confidence": float(row["confidence"]),
+        "rmsd_angstrom": round(float(row["rmsd_A"]), 3),
+        "posebusters_valid": row["pb_valid"] == "true",
+        "posebusters_checks_passed": int(row["pb_checks_passed"]),
+        "posebusters_checks_total": int(row["pb_checks_total"]),
+        "search": "blind whole-protein; no pocket supplied",
+        "source": "archive",
+        "receptor": f"/api/predicted-pose/{pdb_id}/receptor",
+        "ligand": f"/api/predicted-pose/{pdb_id}/ligand",
+    }
+
+
+@app.get("/api/predicted-pose")
+def predicted_pose(smiles: str, target_id: str) -> dict:
+    """The archived docked pose for this exact molecule and protein, if any.
+
+    `{"pose": null}` is the ordinary answer, not an error: 3 EGFR complexes
+    were docked and archived, and every other query legitimately has nothing
+    to show.
+    """
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        raise ApiError(422, "smiles_unparseable", f"could not parse {smiles!r}")
+    pdb_id = _ARCHIVED_POSES.get((target_id, Chem.MolToInchiKey(mol)))
+    if pdb_id is None:
+        return {"pose": None}
+    return {"pose": _archived_pose_record(pdb_id)}
+
+
+@app.get("/api/predicted-pose/{pdb_id}/{kind}")
+def predicted_pose_asset(pdb_id: str, kind: str) -> Response:
+    if pdb_id not in set(_ARCHIVED_POSES.values()) or kind not in _POSE_FILES:
+        raise ApiError(404, "pose_asset_none",
+                       f"no archived {kind!r} asset for {pdb_id!r}.")
+    suffix, media_type = _POSE_FILES[kind]
+    path = _POSE_DIR / f"{pdb_id}{suffix}"
+    if not path.is_file():
+        raise ApiError(404, "pose_asset_missing",
+                       f"{path.name} is not in receptors/benchmark_v2/.")
+    return Response(content=path.read_bytes(), media_type=media_type)

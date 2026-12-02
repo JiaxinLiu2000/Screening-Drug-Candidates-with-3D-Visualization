@@ -577,5 +577,160 @@ class PortAgreement(unittest.TestCase):
                     self.assertNotIn(stale, text)
 
 
+class PredictedPose(unittest.TestCase):
+    """GET /api/predicted-pose -- the only place this product shows a pose.
+
+    The panel's whole claim is "this is where *this* molecule sits in *this*
+    protein". Both halves of that are checked here, because a pose returned for
+    a near-miss molecule would look exactly as convincing as a correct one.
+    """
+
+    #: The EGFR inhibitor co-crystallised in 3POZ, written non-canonically on
+    #: purpose: the lookup keys on InChIKey, so a different spelling of the
+    #: same compound must still match.
+    LIGAND = "CC(C)(O)CC(=O)NCCn1ccc2ncnc(Nc3ccc(Oc4cccc(C(F)(F)F)c4)c(Cl)c3)c21"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = client()
+
+    def _pose(self, smiles: str, target_id: str):
+        response = self.client.get("/api/predicted-pose",
+                                   params={"smiles": smiles, "target_id": target_id})
+        self.assertEqual(response.status_code, 200)
+        return response.json()["pose"]
+
+    def test_the_archived_pose_is_returned_for_that_pair_only(self) -> None:
+        self.assertIsNotNone(self._pose(self.LIGAND, "P00533"))
+        # Same protein, different molecule, and a molecule that *is* docked but
+        # against a protein this archive says nothing about.
+        self.assertIsNone(self._pose("CCO", "P00533"))
+        self.assertIsNone(self._pose(self.LIGAND, "P24941"))
+
+    def test_the_served_pose_is_the_one_the_numbers_describe(self) -> None:
+        """The RMSD and PoseBusters counts belong to specific coordinates.
+
+        Serving any other coordinates under them is the quietest way this
+        panel could lie, so the endpoint hashes the file it is about to send
+        against the archive and refuses rather than guesses. Checked here end
+        to end because a line-ending rewrite on checkout already broke it once.
+        """
+        import csv
+        import hashlib
+
+        pose = self._pose(self.LIGAND, "P00533")
+        served = self.client.get(pose["ligand"])
+        self.assertEqual(served.status_code, 200)
+
+        archive = ROOT / "results" / "egfr_three_complex_archive" / "diffdock_per_pose.csv"
+        with archive.open(encoding="utf-8", newline="") as handle:
+            row = next(r for r in csv.DictReader(handle)
+                       if r["pdb_id"] == "3POZ" and r["rank"] == "1")
+        self.assertEqual(hashlib.sha256(served.content).hexdigest(), row["pose_sha256"])
+        self.assertEqual(pose["posebusters_checks_passed"], int(row["pb_checks_passed"]))
+        self.assertAlmostEqual(pose["rmsd_angstrom"], float(row["rmsd_A"]), places=2)
+
+    def test_an_unknown_asset_is_refused_in_the_error_envelope(self) -> None:
+        response = self.client.get("/api/predicted-pose/9XYZ/receptor")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "pose_asset_none")
+
+
+class MoleculeThreshold(unittest.TestCase):
+    """GET /api/molecule -- the detail page judges at the caller's threshold."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = client()
+
+    def test_the_verdict_follows_the_requested_threshold(self) -> None:
+        """Same molecule, two thresholds, two verdicts.
+
+        Before the parameter existed the detail page always used 0.4, so a row
+        the results table called out of domain could open a page calling it in
+        domain. Neither number was wrong; they answered different questions,
+        which is worse than a wrong number because nothing looks broken.
+        """
+        smiles = "CCOc1ccccc1"
+        lenient = self.client.get("/api/molecule",
+                                  params={"smiles": smiles, "domain_threshold": 0.0})
+        strict = self.client.get("/api/molecule",
+                                 params={"smiles": smiles, "domain_threshold": 1.0})
+        self.assertEqual((lenient.status_code, strict.status_code), (200, 200))
+        lenient_neighbour = lenient.json()["nearest_training_neighbour"]
+        strict_neighbour = strict.json()["nearest_training_neighbour"]
+        self.assertTrue(lenient_neighbour["in_domain"])
+        self.assertFalse(strict_neighbour["in_domain"])
+        # The distance itself is a property of the molecule, not of the
+        # threshold, so it must not move with it.
+        self.assertEqual(lenient_neighbour["tanimoto"], strict_neighbour["tanimoto"])
+
+    def test_a_threshold_outside_zero_to_one_is_refused(self) -> None:
+        response = self.client.get("/api/molecule",
+                                   params={"smiles": "CCO", "domain_threshold": 2})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("error", response.json())
+
+    def test_highlighted_atoms_index_the_depicted_molecule(self) -> None:
+        """The amber atoms in the drawing are addressed by index.
+
+        An index past the end of the molecule would highlight nothing and say
+        nothing, and the only visible symptom would be a picture that looks
+        slightly different from the table beside it.
+        """
+        response = self.client.get("/api/molecule",
+                                   params={"smiles": "CC(=O)Nc1ccc(O)cc1"})
+        detail = response.json()
+        attribution = detail["attribution"]
+        if "error" in attribution:
+            self.skipTest(f"attribution unavailable: {attribution['error']}")
+        highlighted = attribution["highlighted_atoms"]
+        self.assertLessEqual(len(highlighted), 5)
+        self.assertTrue(all(0 <= i < detail["n_atoms"] for i in highlighted))
+        self.assertEqual(len(set(highlighted)), len(highlighted))
+        # Ordered by how much the atom mattered, strongest first.
+        weights = [attribution["max_per_atom"][i] for i in highlighted]
+        self.assertEqual(weights, sorted(weights, reverse=True))
+        self.assertTrue(all(w > 0 for w in weights))
+
+
+class PoseJobs(unittest.TestCase):
+    """POST /api/pose-jobs -- refusals, which are most of what it does.
+
+    The successful path needs a 7 GB container and tens of minutes of CPU, so
+    it is exercised by hand rather than here. What is tested is every way the
+    endpoint says no, because those run on every host and are what a user
+    without a docking worker will actually meet.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = client()
+
+    def test_a_protein_without_a_receptor_is_refused(self) -> None:
+        response = self.client.post("/api/pose-jobs",
+                                    json={"smiles": "CCO", "target_id": "P24941"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"]["code"], "pose_target_unsupported")
+
+    def test_availability_names_the_backend_it_would_use(self) -> None:
+        """Enabled or not, the answer has to carry the expected wait.
+
+        CPU docking takes tens of minutes against about a minute on a GPU. A
+        button that does not say which one it is about to do reads as frozen.
+        """
+        state = self.client.get("/api/pose-jobs/availability").json()
+        self.assertIn(state["backend"], {None, "docker-cpu", "docker-cuda"})
+        if state["enabled"]:
+            self.assertGreater(state["typical_seconds"], 0)
+        else:
+            self.assertTrue(state["note"])
+
+    def test_an_unknown_job_is_reported_as_lost_not_missing(self) -> None:
+        response = self.client.get("/api/pose-jobs/" + "0" * 32)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "job_lost")
+
+
 if __name__ == "__main__":
     unittest.main()

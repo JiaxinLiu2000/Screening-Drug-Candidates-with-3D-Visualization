@@ -47,6 +47,9 @@ REFERENCE_PATH = MODELS_DIR / "applicability_reference.npz"
 # set out to measure.
 COLD_REFERENCE_PATH = MODELS_DIR / "applicability_reference_cold.npz"
 AFFINITY_MODEL = "affinity_extra_trees_cold"
+#: Validation-fold isotonic curves, committed so that calibration does not
+#: depend on a 92 MB label table the repository deliberately does not ship.
+CALIBRATION_PATH = MODELS_DIR / "toxicity_calibration.json"
 
 
 class ServiceError(RuntimeError):
@@ -75,6 +78,10 @@ class Bundle:
     affinity: Any = None
     multitask: Any = None
     calibrators: dict[str, Any] = field(default_factory=dict)
+    #: "shipped" (committed curves), "fitted" (refitted locally) or "absent".
+    #: The interface says which, because a reader who is told scores are
+    #: calibrated deserves to know what calibrated them.
+    calibration_source: str = "absent"
     endpoints: list[str] = field(default_factory=list)
     targets: list[dict] = field(default_factory=list)
 
@@ -84,7 +91,67 @@ class Bundle:
 _BUNDLE: Bundle | None = None
 
 
-def _fit_calibrators(endpoints: list[str]) -> dict[str, Any]:
+@dataclass(frozen=True)
+class ShippedCurve:
+    """An isotonic curve read from disk rather than refitted.
+
+    `sklearn`'s fitted `IsotonicRegression` is a linear interpolation between
+    its thresholds with clipping outside them, so storing the two threshold
+    arrays reproduces it exactly without unpickling an estimator -- which would
+    tie the served calibration to one scikit-learn version.
+    """
+
+    x: np.ndarray
+    y: np.ndarray
+
+    def predict(self, scores) -> np.ndarray:
+        return np.interp(scores, self.x, self.y)
+
+
+def _load_calibrators(endpoints: list[str],
+                      model_sha256: str) -> dict[str, ShippedCurve]:
+    """The committed validation-fold curves, checked against the served model.
+
+    Fitting them here instead needs the raw Tox21 label table, which is 92 MB
+    of redistributed data this repository does not commit -- so on every
+    machine that has not run `src/00_fetch_data.py`, refitting silently yields
+    nothing and the tool serves uncalibrated scores. Measured on this
+    project's own demo machine: zero calibrators fitted, `/api/models`
+    reporting `available: false`.
+
+    The sha256 gate is what makes trusting a committed file safe: a curve
+    fitted against different weights is not a calibration of this model, it is
+    a transformation of someone else's scores, so a mismatch is an error
+    rather than a fallback.
+    """
+    data = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
+    if data["schema_version"] != 1 or data["out_of_bounds"] != "clip":
+        raise ServiceError(f"{CALIBRATION_PATH.name}: unsupported format")
+    if data["source_sha256"]["models/toxicity_gin.pt"] != model_sha256:
+        raise ServiceError(
+            f"{CALIBRATION_PATH.name} was fitted against a different "
+            "toxicity_gin.pt than the one this build serves")
+    if set(data["endpoints"]) != set(endpoints):
+        raise ServiceError(
+            f"{CALIBRATION_PATH.name} does not cover the served endpoints")
+
+    curves: dict[str, ShippedCurve] = {}
+    for endpoint in endpoints:
+        curve = data["endpoints"][endpoint]
+        x = np.asarray(curve["X_thresholds_"], dtype=float)
+        y = np.asarray(curve["y_thresholds_"], dtype=float)
+        # An isotonic curve that is not monotone, or that leaves [0, 1], would
+        # still interpolate and would still look like a probability.
+        if (x.ndim != 1 or x.size == 0 or x.shape != y.shape
+                or not np.isfinite(x).all() or not np.isfinite(y).all()
+                or np.any(np.diff(x) <= 0) or np.any(np.diff(y) < 0)
+                or np.any((y < 0) | (y > 1))):
+            raise ServiceError(f"{CALIBRATION_PATH.name}: invalid curve for {endpoint}")
+        curves[endpoint] = ShippedCurve(x=x, y=y)
+    return curves
+
+
+def _fit_calibrators(endpoints: list[str], bundle: "Bundle") -> dict[str, Any]:
     """Isotonic calibrators per endpoint, fitted on the committed validation fold.
 
     Returns an empty mapping when the raw Tox21 table is absent, which is the
@@ -108,7 +175,6 @@ def _fit_calibrators(endpoints: list[str]) -> dict[str, Any]:
     if not smiles:
         return {}
 
-    bundle = get_bundle()
     frame = bundle.toxicity.predict_frame(smiles)
     out: dict[str, Any] = {}
     for j, endpoint in enumerate(endpoints):
@@ -217,14 +283,30 @@ def _load_bundle() -> Bundle:
     targets = [{"target_id": accession, "dim": int(vec.shape[0])}
                for accession, vec in sorted(embeddings.items())]
 
-    _BUNDLE = Bundle(
+    bundle = Bundle(
         registry=registry, references=references, toxicity=toxicity,
         affinity=affinity, multitask=multitask,
         endpoints=list(toxicity.endpoints), targets=targets,
     )
-    # Calibration needs the loaded toxicity model, so it is fitted after the
-    # bundle exists rather than inside the constructor.
-    _BUNDLE.calibrators = _fit_calibrators(_BUNDLE.endpoints)
+    # The committed curves are preferred and refitting is the fallback, not
+    # the other way round: refitting needs data this repository does not ship,
+    # so a build without it would serve uncalibrated scores while a calibration
+    # for exactly these weights sat unread in models/. Fitting still runs when
+    # the file is absent, which is what a machine that rebuilt the model from
+    # scratch needs.
+    if CALIBRATION_PATH.exists():
+        # Raises, and the global stays unset, when the curves do not belong to
+        # these weights. Assigning `_BUNDLE` first would turn that refusal into
+        # a silent downgrade: health would report a loaded, ready service and
+        # `/api/models` would say no calibration exists -- while the file sat
+        # in models/, rejected and unmentioned.
+        bundle.calibrators = _load_calibrators(
+            bundle.endpoints, registry["models"]["toxicity_gin"]["sha256"])
+        bundle.calibration_source = "shipped"
+    else:
+        bundle.calibrators = _fit_calibrators(bundle.endpoints, bundle)
+        bundle.calibration_source = "fitted" if bundle.calibrators else "absent"
+    _BUNDLE = bundle
     return _BUNDLE
 
 
@@ -388,9 +470,11 @@ def list_models() -> dict:
         "applicability_reference": bundle.registry.get("applicability_reference"),
         "calibration": {
             "available": bool(bundle.calibrators),
+            "source": bundle.calibration_source,
             "method": "isotonic regression on the scaffold validation fold",
             "n_endpoints_calibrated": len(bundle.calibrators),
-            "note": ("raw Tox21 labels absent, so scores are uncalibrated"
+            "note": ("neither models/toxicity_calibration.json nor the raw "
+                     "Tox21 labels are present, so scores are uncalibrated"
                      if not bundle.calibrators else
                      "expected calibration error falls 0.0653 -> 0.0252 "
                      "(results/tox_calibration.csv)"),
@@ -518,8 +602,15 @@ def _descriptors(smiles: list[str]) -> list[dict]:
     return out
 
 
-def molecule_detail(smiles: str) -> dict:
-    """2D depiction, per-atom attribution and the nearest training molecules."""
+def molecule_detail(smiles: str,
+                    threshold: float = applicability.DEFAULT_DOMAIN_THRESHOLD) -> dict:
+    """2D depiction, per-atom attribution and the nearest training molecules.
+
+    The threshold is a parameter rather than a constant because the results
+    table lets the operator move it. A detail page that judged the same
+    molecule against a different threshold would contradict the row the reader
+    clicked to get here.
+    """
     from rdkit import Chem
 
     bundle = get_bundle()
@@ -535,6 +626,25 @@ def molecule_detail(smiles: str) -> dict:
         "structural_alerts": _alerts(smiles),
     }
 
+    # One `assess` call answers both questions the page asks -- how far the
+    # molecule is from the training set, and whether that distance puts it out
+    # of domain -- against the same threshold the results table used. The
+    # previous `nearest_tanimoto` call computed the distance a second time and
+    # had no verdict to compare it against.
+    reference = bundle.references["toxicity"]
+    verdict = applicability.assess([smiles], reference, threshold=threshold)[0]
+    detail["nearest_training_neighbour"] = {
+        "tanimoto": verdict["nn_tanimoto"],
+        "reference_index": verdict["nn_index"],
+        "reference_split": reference.split,
+        "reference_size": len(reference),
+        "in_domain": verdict["in_domain"],
+        "threshold": threshold,
+        "advice": verdict["advice"],
+        "note": "the reference ships as packed fingerprints, so the neighbour's "
+                "structure is not recoverable from it",
+    }
+
     with bundle._lock:
         try:
             from tox21lib import attribution
@@ -544,10 +654,25 @@ def molecule_detail(smiles: str) -> dict:
             # `attribute` names this key "attribution": baseline minus masked,
             # shape (n_atoms, n_endpoints).
             drops = np.asarray(result["attribution"], dtype=float)
+            maxima = drops.max(axis=1)
+            if maxima.shape != (mol.GetNumAtoms(),) or not np.isfinite(maxima).all():
+                # The depiction is indexed by the same atom order, so a length
+                # mismatch would silently highlight the wrong atoms rather than
+                # fail -- the one failure mode this panel must not have.
+                raise ValueError("attribution does not match the depicted atoms")
+            # Only atoms that *lowered* a prediction when removed are marked.
+            # Five is the cap because the drawing is 380x280: beyond that the
+            # highlights merge into a blob and stop naming anything.
+            highlighted = sorted(
+                (i for i, value in enumerate(maxima) if round(float(value), 5) > 0),
+                key=lambda i: (-round(float(maxima[i]), 5), i),
+            )[:5]
+            detail["svg"] = _svg(mol, highlighted)
             detail["attribution"] = {
                 "endpoints": bundle.endpoints,
+                "highlighted_atoms": highlighted,
                 "per_atom": [[round(float(v), 5) for v in row] for row in drops],
-                "max_per_atom": [round(float(v), 5) for v in drops.max(axis=1)],
+                "max_per_atom": [round(float(v), 5) for v in maxima],
                 "baseline_probs": [round(float(v), 5)
                                    for v in np.asarray(result["baseline_probs"],
                                                        dtype=float)],
@@ -557,25 +682,28 @@ def molecule_detail(smiles: str) -> dict:
         except Exception as exc:
             detail["attribution"] = {"error": f"{type(exc).__name__}: {exc}"}
 
-    nn = applicability.nearest_tanimoto([smiles], bundle.references["toxicity"])
-    detail["nearest_training_neighbour"] = {
-        "tanimoto": _finite(nn["nn_tanimoto"][0]),
-        "reference_index": int(nn["nn_index"][0]),
-        "reference_split": bundle.references["toxicity"].split,
-        "reference_size": len(bundle.references["toxicity"]),
-        "note": "the reference ships as packed fingerprints, so the neighbour's "
-                "structure is not recoverable from it",
-    }
     return detail
 
 
-def _svg(mol) -> str:
+def _svg(mol, highlighted_atoms: list[int] | None = None) -> str:
+    """2D depiction, optionally marking the atoms attribution singled out.
+
+    Atom indices are drawn only when something is highlighted: they are what
+    lets a reader match an amber atom in the picture to a row in the
+    attribution table, and they are noise when there is nothing to match.
+    """
     from rdkit.Chem import rdDepictor
     from rdkit.Chem.Draw import rdMolDraw2D
 
     rdDepictor.Compute2DCoords(mol)
     drawer = rdMolDraw2D.MolDraw2DSVG(380, 280)
-    rdMolDraw2D.PrepareAndDrawMolecule(drawer, mol)
+    if highlighted_atoms:
+        drawer.drawOptions().addAtomIndices = True
+    rdMolDraw2D.PrepareAndDrawMolecule(
+        drawer, mol, highlightAtoms=highlighted_atoms or [],
+        highlightAtomColors={atom: (0.96, 0.66, 0.16)
+                             for atom in (highlighted_atoms or [])},
+    )
     drawer.FinishDrawing()
     return drawer.GetDrawingText()
 
@@ -661,7 +789,7 @@ def health() -> dict:
 
     bundle = _BUNDLE
     out.update(
-        calibration="fitted" if bundle.calibrators else "absent",
+        calibration=bundle.calibration_source,
         models=len(bundle.registry["models"]),
         # The registry lists every model this build knows about; one of them is
         # deliberately not served. The indicator sits next to "service running",
