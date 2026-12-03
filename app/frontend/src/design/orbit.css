@@ -1093,6 +1093,11 @@ dl.facts dd.big {
   font-size: 10px;
   opacity: 0.8;
 }
+/* 命中区：透明但可命中。`fill: none` 不行 —— 那正是这个 bug 的起因。 */
+.pt-hit {
+  fill: transparent;
+  cursor: pointer;
+}
 .pt {
   transition: r var(--dur-fast) var(--ease-out);
   cursor: pointer;

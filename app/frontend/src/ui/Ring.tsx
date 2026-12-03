@@ -319,6 +319,17 @@ export function Ring({
           onMouseLeave={() => onHover(null)}
           onClick={() => onSelect(p.index)}
         >
+          {/* 命中区。看不见，只管接鼠标。
+
+              没有它的时候，域外的点**几乎点不中**：它们画成 `fill: none` 的虚
+              线圈（`.pt.warn`），SVG 里没有填充就没有内部命中区，只有画出来的
+              那几段虚线能接到指针。瞄准圈心时命中的是它背后的分位带，于是
+              `onMouseEnter` 从不触发、悬浮卡片从不出现 —— 而一批里大多数点都
+              是域外的，所以这张图看起来就是"悬浮没反应"。
+
+              半径取 12，比点本身的 6 大一圈：虚线圈的笔画只有 1.6px，按它的实
+              际轮廓瞄准是在要求用户精确到一两个像素。 */}
+          <circle className="pt-hit" cx={p.x} cy={p.y} r={12} />
           {selected === p.index ? (
             <circle className="pt-sel" cx={p.x} cy={p.y} r={11} />
           ) : null}
