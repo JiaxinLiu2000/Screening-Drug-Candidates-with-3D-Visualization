@@ -22,7 +22,7 @@ Validating responses also prevents crashes, not only attacks. Arbitrary JSON wou
 
 ## 2. XSS
 
-**One sink.** The only place the frontend parses remote text as markup is `sanitizeSvg()` in `src/lib/svg.ts`, which handles the RDKit 2D structure SVG from `/api/molecule`. `src/ui/Viewer3D.tsx` attaches the result through DOM APIs and its comment states that it does not use `innerHTML` or `dangerouslySetInnerHTML`. A grep of `src/` found neither used as a sink. The only `innerHTML` mentions are comments.
+**One sink.** The only place the frontend parses remote text as markup is `sanitizeSvg()` in `src/lib/svg.ts`, which handles the RDKit 2D structure SVG from `/api/molecule`. `src/ui/Viewer3D.tsx` attaches the result through DOM APIs and its comment states that it does not use `innerHTML` or `dangerouslySetInnerHTML`. A grep of `src/` found neither used as a sink. The only `innerHTML` mentions are comments. The workspace row thumbnails (`src/lib/thumbs.ts`, fetched from `/api/molecule/svg`) go through the same function and are inlined, so `img-src` stays closed to the API origin.
 
 **Allowlist, default deny.** A fixed list of SVG elements (`svg`, `g`, `path`, `line`, `text`, `clippath`, ...) and a fixed list of presentation attributes are kept. Everything else is removed. An attribute whose name is allowed still fails if its value contains `url(`, unless the value is exactly `url(#id)`, because `fill` and similar attributes can fetch external resources. The function returns a count of removed nodes and attributes, so unexpected upstream content shows up instead of vanishing silently.
 
@@ -45,7 +45,7 @@ What is denied, and why (from the `ALLOWED_ATTRS` comment):
 
 **Other output paths.**
 
-- *CSV export* (`toCsv` in `src/pages/Results.tsx`): a cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`, following OWASP guidance, because the file contains user-supplied SMILES.
+- *CSV export* (`toCsv` in `src/lib/csv.ts`): a cell starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`, following OWASP guidance, because the file contains user-supplied SMILES.
 - *Error display* (`src/ui/ErrorBoundary.tsx`): render failures show a short message and a retry button. They do not show the stack. Stacks contain file paths, variable names and sometimes data. They help an attacker and do nothing for the user. The stack is logged to the console (`console.error(..., info.componentStack)`).
 
 ## 3. Content Security Policy
@@ -60,7 +60,7 @@ The `index.html` comment calls the CSP the last line of defence. The first line 
 
 - `default-src 'none'`: deny everything not listed below. Load types we did not think of (object, frame, worker) are refused instead of allowed by default.
 - `script-src 'self'`: only our own bundle. No `'unsafe-inline'`, so injected `<script>` cannot run. No `'unsafe-eval'`, so `eval` cannot run. The Vite production build needs neither.
-- `style-src 'self' 'unsafe-inline'`: **a known loosening.** React `style` props (progress-bar widths, ring-chart coordinates) are inline styles and need it. The worst case is CSS injection that changes appearance or sends a request through a background image, and `img-src` limits where such requests can go.
+- `style-src 'self' 'unsafe-inline'`: **a known loosening.** React `style` props (progress-bar widths, range-bar positions, list-reorder transforms) are inline styles and need it. The worst case is CSS injection that changes appearance or sends a request through a background image, and `img-src` limits where such requests can go.
 - `img-src 'self' data: blob:`: `data:` for inline icons, `blob:` for `URL.createObjectURL` during CSV export.
 - `font-src 'self'`: fonts are self-hosted (§5).
 - `connect-src 'self' http://127.0.0.1:18731 http://localhost:18731`: the scoring API runs on a different port, so `'self'` alone would block it. **This must be edited** if the API moves (e.g. same-origin behind a proxy).

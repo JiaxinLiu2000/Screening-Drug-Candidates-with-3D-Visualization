@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="chalk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星轨 · 元素周期表</title>
+<!-- 字体（正式版自托管）：Manrope 400–800 —— 圆润的几何无衬线，数字有等宽（tnum）款，
+     做格子里的「元素符号」和一切数字；Noto Sans SC 400/500/700 —— 中文正文与标题。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/palettes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#app">跳到内容</a>
+
+<header class="bar">
+  <a class="brand" href="#submit" aria-label="星轨 · 分子筛选，回到投入">
+    <span class="brand-tile" aria-hidden="true"><i>01</i><b>星</b></span>
+    <span class="brand-name">星轨 · 分子筛选</span>
+  </a>
+  <nav class="bar-nav" aria-label="全局">
+    <a class="chip" id="protein-chip" href="#submit" title="换蛋白">
+      <span class="chip-k">蛋白</span><b id="chip-gene">EGFR</b>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </a>
+    <a class="navlink" id="nav-ev" href="#evidence">证据</a>
+  </nav>
+</header>
+
+<main id="app">
+  <!-- ============================================================ 投入 -->
+  <section id="pg-submit" class="pg pg-submit" aria-labelledby="h-submit" hidden>
+    <div class="sub-grid">
+      <div class="sub-main">
+        <h1 id="h-submit">给一个蛋白，我们抽 50 个分子来排</h1>
+        <p class="lede">按结合与毒性排名，并标出哪些不能信</p>
+
+        <div class="run" id="run">
+          <button class="btn btn-primary btn-lg" id="run-btn" type="button">
+            <span class="run-fill" aria-hidden="true"></span>
+            <span class="run-label" id="run-label">抽 50 个来跑 · <b id="run-gene">EGFR</b></span>
+          </button>
+          <button class="btn btn-lg" id="run-cancel" type="button" hidden>取消</button>
+          <button class="btn btn-lg btn-quiet" id="own-btn" type="button" aria-expanded="false" aria-controls="own-panel">自备分子</button>
+        </div>
+        <div class="own" id="own-panel" hidden>
+          <label for="own-text" class="own-l">每行一个 SMILES</label>
+          <textarea id="own-text" rows="4" spellcheck="false" placeholder="CCO&#10;c1ccccc1O"></textarea>
+          <button class="btn btn-primary" id="own-run" type="button" disabled>跑这几个</button>
+        </div>
+
+        <div class="pick">
+          <div class="pick-head">
+            <h2>挑一个蛋白</h2>
+            <label class="search">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input id="q" type="search" placeholder="基因名、全名或登录号" autocomplete="off" aria-label="搜蛋白">
+            </label>
+          </div>
+          <div class="ptiles" id="ptiles" role="radiogroup" aria-label="蛋白"></div>
+          <p class="pick-foot" id="pick-foot"></p>
+        </div>
+
+        <p class="note" id="sub-note"></p>
+      </div>
+
+      <figure class="preview" id="preview" aria-label="结果的样子：两边都可信的排进表里，放不准的列在表下">
+        <div class="pv-sheet">
+          <span class="pv-y">结合分 · 强在上</span>
+          <div class="pv-main" id="pv-main"></div>
+          <span class="pv-x">最高毒性风险 · 低在左</span>
+        </div>
+        <div class="pv-low">
+          <div class="pv-conn" aria-hidden="true"></div>
+          <div class="pv-flow" id="pv-flow"></div>
+          <div class="pv-flow pv-ctrl" id="pv-ctrl"></div>
+        </div>
+        <figcaption>
+          <span><i class="pv-key pv-key-ok" aria-hidden="true"></i>两边都可信，排进表里</span>
+          <span><i class="pv-key pv-key-no" aria-hidden="true"></i>放不准的，列在表下</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ 结果 -->
+  <section id="pg-results" class="pg pg-results" aria-labelledby="h-verdict" hidden>
+    <header class="verdict">
+      <h1 id="h-verdict"><span id="v-n">53</span> 个里 <span class="v-num" id="v-trusted">3</span> 个两边都可信</h1>
+      <p class="v-sides" id="v-sides"></p>
+    </header>
+
+    <div class="board" id="board">
+      <div class="toolbar" role="toolbar" aria-label="排序与筛选">
+        <div class="tb-group">
+          <span class="tb-l" id="sort-l">排序</span>
+          <div class="seg" role="radiogroup" aria-labelledby="sort-l" id="sort">
+            <button type="button" role="radio" data-sort="bind" aria-checked="true">结合</button>
+            <button type="button" role="radio" data-sort="risk" aria-checked="false">风险</button>
+            <button type="button" role="radio" data-sort="dist" aria-checked="false">距离</button>
+            <button type="button" role="radio" data-sort="input" aria-checked="false">原顺序</button>
+          </div>
+        </div>
+        <button class="toggle" type="button" role="switch" aria-checked="false" id="t-only"><i class="tg" aria-hidden="true"></i>只看可信</button>
+        <button class="toggle" type="button" role="switch" aria-checked="false" id="t-reveal"><i class="tg" aria-hidden="true"></i>揭晓实测值</button>
+        <span class="grow"></span>
+        <button class="btn" type="button" id="export">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/></svg>导出 CSV
+        </button>
+      </div>
+
+      <div class="band">
+        <div class="target" id="target"></div>
+        <div class="legend" id="legend" aria-live="polite"></div>
+        <div class="thr" id="thr">
+          <div class="thr-top">
+            <span class="thr-l" id="thr-l">门限</span>
+            <output class="thr-v" id="thr-v" for="thr-r">0.40</output>
+          </div>
+          <div class="thr-ctl">
+            <button class="step" type="button" id="thr-minus" aria-label="门限减 0.01">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+            </button>
+            <input id="thr-r" type="range" min="0" max="0.9" step="0.01" aria-labelledby="thr-l">
+            <button class="step" type="button" id="thr-plus" aria-label="门限加 0.01">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>
+            </button>
+          </div>
+          <a class="evlink" id="ev-link" href="#evidence">怎么测出来的 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></a>
+        </div>
+      </div>
+
+      <div class="chart" id="chart">
+        <div class="table" id="table" role="group" aria-label="分子表：竖向结合分，横向最高毒性风险"></div>
+        <div class="empty" id="empty" hidden>
+          <p class="empty-t" id="empty-t"></p>
+          <p class="empty-s" id="empty-s"></p>
+          <div class="empty-a">
+            <button class="btn btn-primary" type="button" id="empty-reset">门限调回 0.40</button>
+            <button class="btn" type="button" id="empty-all">关掉只看可信</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="loose" id="loose">
+        <section class="lgroup" id="g-loose" aria-labelledby="gl-h">
+          <div class="lg-label">
+            <h2 id="gl-h"><svg class="ic ast" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5.1 8l13.8 8M18.9 8 5.1 16"/></svg>放不准的 <b id="gl-n">47</b></h2>
+            <p>排不上位置，别信</p>
+          </div>
+          <div class="flow" id="flow-loose"></div>
+        </section>
+        <section class="lgroup lg-ctrl" id="g-ctrl" aria-labelledby="gc-h">
+          <div class="lg-label">
+            <h2 id="gc-h">对照 <b id="gc-n">3</b></h2>
+            <p>我们故意加的</p>
+          </div>
+          <div class="flow" id="flow-ctrl"></div>
+        </section>
+      </div>
+
+      <div class="listview" id="listview"></div>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- ============================================================ 单体栏（底部抽屉；≥1600 在右侧；手机整屏） -->
+<aside class="dock" id="dock" data-open="false" aria-label="分子详情" inert>
+  <div class="dock-head">
+    <div class="dh-nav dh-prev">
+      <button class="icon-btn" type="button" id="d-prev" aria-label="上一个"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span class="lbl">上一个</span></button>
+    </div>
+    <div class="dh-id">
+      <span class="dh-rank" id="d-rank"></span>
+      <h2 id="d-id"></h2>
+      <span class="dh-seg" id="d-seg"></span>
+    </div>
+    <div class="dh-smiles">
+      <code id="d-smiles" tabindex="0"></code>
+      <button class="icon-btn" type="button" id="d-copy" aria-label="复制 SMILES"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/></svg></button>
+    </div>
+    <div class="dh-nav dh-next">
+      <button class="icon-btn" type="button" id="d-next" aria-label="下一个"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span class="lbl">下一个</span></button>
+      <button class="icon-btn" type="button" id="d-close" aria-label="关闭 Esc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="dock-body" id="dock-body">
+    <section class="d-viz" aria-label="结构">
+      <div class="seg seg-sm" role="radiogroup" aria-label="视图" id="d-tabs">
+        <button type="button" role="radio" data-tab="2d" aria-checked="true">2D</button>
+        <button type="button" role="radio" data-tab="3d" aria-checked="false">3D</button>
+        <button type="button" role="radio" data-tab="pocket" aria-checked="false">口袋</button>
+      </div>
+      <div class="viz" id="viz" data-state="empty"></div>
+      <p class="viz-cap" id="viz-cap"></p>
+      <div class="dockrun" id="dockrun"></div>
+    </section>
+    <section class="d-read" id="d-read" aria-label="信任与数值"></section>
+    <section class="d-tox" id="d-tox" aria-label="12 个毒性终点"></section>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../../shared/data.js"></script>
+<script src="../../shared/proto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

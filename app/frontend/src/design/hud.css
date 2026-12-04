@@ -1,0 +1,908 @@
+/* =====================================================================
+   莱茵生命 HUD  ·  hud.css（在 ui.css 之后加载，扩展并覆盖其中的外观）
+   视觉照 RhineLab_Template.pptx：横向扫描线纹理、草绿擦出（wipe left）、
+   慢转的刻度环、方形状态块、细刻度尺。另有解码文字、图表进场、页面切换。
+   原则：科学本身是主角——动效解释变化，不做循环装饰；循环只给真实的加载态
+   和启动屏的 HUD 环，结束即停。空间运动全在 no-preference 里，减少动效下一切停在终态。
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- 抬起的面
+   模板的卡片是方的白卡，阴影即边，没有角标。.hud 只是「自己有一层面」的钩子，
+   给里面绝对定位的东西（扫描线、读数）一个参照。 */
+.hud,
+[data-hud],
+.ms-sec,
+.card,
+.panel,
+.empty {
+  position: relative;
+}
+
+/* ---------------------------------------------------------------- 纹理
+   模板每页底图上那层极细的横向扫描线。只放在图表绘图区、空工作台 hero、
+   启动屏与连不上；正文卡片保持干净。 */
+.grid-bg {
+  position: relative;
+  isolation: isolate;
+}
+.grid-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--scanlines);
+}
+/* 角上的小标签：模板页眉右侧「INTERNAL DATABASE / FINDINGS」的写法 */
+.grid-tag {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-3);
+  color: var(--ink-3);
+  font: 600 10px / 1 var(--font-display);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 扫描线
+   一道 accent 细光束横扫过容器。.scan 给容器；data-scan="loop" 循环
+   （只给真实的加载态，结束就拿掉），data-scan="once" 在属性出现时扫一次。
+   也可以放一个 <Scan/> 子元素（key 变了重扫）。只动 transform。 */
+.scan {
+  position: relative;
+  overflow: clip;
+}
+.scan::after,
+.scan-beam {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: none;
+  background: linear-gradient(90deg, transparent 82%, color-mix(in srgb, var(--accent) 12%, transparent) 100%);
+  border-right: 1.5px solid var(--accent);
+  box-shadow: 6px 0 14px -4px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateX(-101%);
+}
+:root[data-scheme="light"] .scan::after,
+:root[data-scheme="light"] .scan-beam {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan[data-scan]::after,
+  .scan-beam {
+    display: block;
+    animation: scan-sweep 900ms var(--ease-out-expo) 1 both;
+  }
+  .scan[data-scan="loop"]::after,
+  .scan-beam[data-loop] {
+    animation: scan-sweep 1500ms linear infinite;
+  }
+}
+@keyframes scan-sweep {
+  0% {
+    transform: translateX(-101%);
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- 解码文字
+   真实文字占位（ghost，不可见但决定版面），动画层叠在上面 aria-hidden，
+   读屏读 .vh。未解出的字符是 mono 灰色噪声。 */
+.decode {
+  display: inline-grid;
+}
+.decode > * {
+  grid-area: 1 / 1;
+}
+.decode-ghost {
+  visibility: hidden;
+}
+.decode-ghost,
+.decode-live,
+.num > [aria-hidden="true"] {
+  user-select: none;
+}
+.decode-noise {
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-weight: 400;
+}
+.mono {
+  font-family: var(--mono);
+}
+
+/* ---------------------------------------------------------------- 按钮
+   主：模板的黑色实心块（「+ ACCESS FULL REPORT」）。悬停时一道草绿从左擦入
+   （模板的 wipe(left)），字随之换成压在绿上的墨色；减少动效下只换色。
+   次：发丝边方块。按下 0.96。忙碌 = 分段进度格逐格点亮。 */
+.btn {
+  isolation: isolate;
+  overflow: hidden;
+}
+.btn.primary {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.btn.primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-out) var(--ease-out);
+}
+.btn.primary .txt {
+  transition: color var(--dur-base) var(--ease-out);
+}
+@media (hover: hover) {
+  .btn.primary:not(:disabled, [aria-busy="true"]):hover .txt {
+    color: var(--on-accent);
+  }
+  .btn.primary:not(:disabled, [aria-busy="true"]):hover::before {
+    transform: scaleX(1);
+    transition-duration: var(--dur-slow);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.primary::before {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  .btn.primary:not(:disabled, [aria-busy="true"]):hover::before {
+    opacity: 1;
+  }
+}
+.btn:not(.primary, .danger, .ghost) {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* 忙碌：进度格，逐格点亮 */
+.cells {
+  display: inline-flex;
+  gap: 2px;
+}
+.cells i {
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cells i {
+    animation: cell-lit 1.1s steps(1, end) infinite;
+    animation-delay: calc(var(--k) * 120ms);
+  }
+}
+@keyframes cell-lit {
+  0% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.25;
+  }
+}
+/* 减少动效：静态的忙标记（前三格亮），不是冻在半途 */
+@media (prefers-reduced-motion: reduce) {
+  .cells i:nth-child(-n + 3) {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 分段控件：滑动指示块 */
+.seg {
+  position: relative;
+  isolation: isolate;
+}
+.seg::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--sp-1);
+  bottom: var(--sp-1);
+  left: 0;
+  width: var(--w, 0);
+  border-radius: var(--r-xs); /* 与 ui.css .seg button 同一个方角 */
+  background: var(--surface-2);
+  box-shadow: var(--shadow-1), inset 0 -2px 0 var(--accent);
+  transform: translateX(var(--x, 0));
+  opacity: 0;
+}
+.seg[data-ready]::before {
+  opacity: 1;
+  transition:
+    transform var(--dur-in) var(--ease-out-expo),
+    width var(--dur-in) var(--ease-out-expo);
+}
+.seg[data-ready] button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg[data-ready]::before {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 滑块：数值气泡跟着拇指 */
+.range-bubble {
+  position: absolute;
+  top: -20px;
+  left: calc(8px + (100% - 16px) * var(--f, 0)); /* 滑块 16px 宽：中心从 8px 走到 100% − 8px */
+  translate: -50% 0;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--solid);
+  color: var(--on-solid);
+  font: 600 var(--fs-xs) / 18px var(--mono);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.9);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.range:focus-within .range-bubble,
+.range[data-drag] .range-bubble {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .range:hover .range-bubble {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .range-bubble {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 折叠：clip-path 纵向擦开 + 边缘扫描线
+   收起比展开快。内容 blur 4px → 0 + 淡入。 */
+.disc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--hit-lg);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.disc-head .disc-caret {
+  transition: transform var(--dur-base) var(--ease-out-expo);
+}
+.disc[data-open] > .disc-head .disc-caret {
+  transform: rotate(180deg);
+}
+.disc-body {
+  position: relative;
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-out) var(--ease-in),
+    visibility 0s linear var(--dur-out);
+}
+.disc[data-open] > .disc-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-out-expo),
+    visibility 0s;
+}
+.disc-inner {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  clip-path: inset(0 -6px 100% -6px);
+  opacity: 0;
+  filter: blur(4px);
+  transition:
+    clip-path var(--dur-out) var(--ease-in),
+    opacity var(--dur-out) var(--ease-in),
+    filter var(--dur-out) var(--ease-in);
+}
+.disc[data-open] > .disc-body > .disc-inner {
+  clip-path: inset(0 -6px 0 -6px);
+  opacity: 1;
+  filter: none;
+  transition:
+    clip-path var(--dur-slow) var(--ease-out-expo),
+    opacity var(--dur-slow) var(--ease-out-expo),
+    filter var(--dur-slow) var(--ease-out-expo);
+}
+.disc-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disc-edge {
+    animation: disc-edge var(--dur-slow) var(--ease-out-expo) both;
+  }
+}
+@keyframes disc-edge {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disc-body,
+  .disc[data-open] > .disc-body {
+    transition: visibility 0s;
+  }
+  .disc-inner,
+  .disc[data-open] > .disc-body > .disc-inner {
+    filter: none;
+    clip-path: none;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+  .disc-head .disc-caret {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 图表进场（no-preference 才动）
+   .viz-draw：线 stroke-dasharray 描出（path/line/polyline 要设 pathLength="1"）
+   .viz-grow：柱 scaleY 从基线长出
+   .viz-drop：点从偏移处落位——元素带 --dx/--dy（落位前的偏移，px 或 SVG 用户单位）
+   --i 序号错落，延迟 = min(i * stagger, 360ms)。 */
+.viz-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.viz-grow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.viz-drop {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viz-draw {
+    animation: viz-draw var(--dur-draw) var(--ease-out-expo) both;
+    animation-delay: min(calc(var(--i, 0) * var(--stagger)), 360ms);
+  }
+  .viz-grow {
+    animation: viz-grow var(--dur-draw) var(--ease-out-expo) both;
+    animation-delay: min(calc(var(--i, 0) * var(--stagger)), 360ms);
+  }
+  .viz-drop {
+    animation: viz-drop 520ms var(--ease-out-expo) both;
+    animation-delay: min(calc(var(--i, 0) * var(--stagger)), 360ms);
+  }
+}
+@keyframes viz-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes viz-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes viz-drop {
+  from {
+    transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 十字准星 + 锁定环 */
+.xhair {
+  position: relative;
+}
+.xhair-line {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.xhair-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  left: calc(var(--cx, 0) * 1px);
+}
+.xhair-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+  top: calc(var(--cy, 0) * 1px);
+}
+.xhair[data-on] .xhair-line,
+.xhair[data-on] .xhair-read {
+  opacity: 1;
+}
+.xhair-read {
+  position: absolute;
+  left: calc(var(--cx, 0) * 1px);
+  top: calc(var(--cy, 0) * 1px);
+  translate: 8px -26px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: 500 var(--fs-xs) / 20px var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.xhair[data-right] .xhair-read {
+  translate: calc(-100% - 8px) -26px;
+}
+.xhair[data-low] .xhair-read {
+  translate: 8px 10px;
+}
+.xhair[data-right][data-low] .xhair-read {
+  translate: calc(-100% - 8px) 10px;
+}
+
+/* 锁定环：两圈细环收缩到点上。HTML 用 .lock（absolute，left/top 由调用方写），
+   SVG 用 <LockRing/>（.lock-ring）。光晕只给它。 */
+.lock {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  pointer-events: none;
+}
+.lock::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+:root[data-scheme="dark"] .lock {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.lock-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.lock-ring.inner {
+  stroke: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+:root[data-scheme="dark"] .lock-ring {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lock,
+  .lock-ring {
+    animation: lock-in 260ms var(--ease-out-expo) both;
+  }
+  .lock-ring.inner {
+    animation-delay: 60ms;
+  }
+}
+@keyframes lock-in {
+  from {
+    transform: scale(2);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* 门限线的 HUD 标签（THR 0.40）：mono 小字 */
+.hud-tag {
+  display: inline-block;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+  font: 500 var(--fs-xs) / 18px var(--mono);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 其他共享件 */
+/* 揭开域外分数：blur 4 → 0 + 淡入 */
+@media (prefers-reduced-motion: no-preference) {
+  .veil[aria-pressed="true"] > * {
+    animation: reveal var(--dur-in) var(--ease-out-expo) both;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(0.96);
+  }
+}
+
+/* 复制按钮：图标交叉淡化（scale .25 → 1，blur 4 → 0） */
+.copy-ic {
+  display: grid;
+  width: 18px;
+  height: 18px;
+}
+.copy-ic > .ic {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease-out-expo),
+    filter var(--dur-base) var(--ease);
+}
+.copy-ic > .ic-ok,
+.copy-ic[data-done] > .ic-copy {
+  opacity: 0;
+  transform: scale(0.25);
+  filter: blur(4px);
+}
+.copy-ic[data-done] > .ic-ok {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  color: var(--ok-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-ic > .ic {
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+/* 减少动效下大弹层只淡入，不位移。窄屏抽屉的 transform 是它的停靠位置（--y），
+   不能清掉：只关过渡，让它直接落到位。 */
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+  .sheet {
+    transform: none;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 767px) {
+  .layer[data-kind="sheet"] .sheet {
+    transition: none;
+  }
+  .layer[data-kind="dialog"] .sheet {
+    transform: none;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+}
+
+/* ---------------------------------------------------------------- 顶栏：吸顶 + 滚动后出现发丝线与底色
+   底色不透明：.topbar 带 view-transition-name，它因此是 backdrop root，
+   ::before 上的 backdrop-filter 只能模糊顶栏自己，模糊不到下面滚过去的内容；
+   任何透明度都会让列表里的亮色文字透上来，和顶栏按钮叠在一起。 */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease);
+}
+.topbar[data-scrolled]::before {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- 页面切换（View Transition）
+   顶栏常驻（vt-topbar）；内容 vt-main 被一道竖直扫描线从左到右擦出（clip-path），
+   旧页向反方向淡出位移 12px；返回时方向相反。data-vt 由路由写在 <html> 上：
+   forward | back | layer。 */
+.topbar {
+  view-transition-name: vt-topbar;
+}
+.shell-main {
+  view-transition-name: vt-main;
+}
+::view-transition-group(vt-topbar),
+::view-transition-group(vt-main) {
+  animation-duration: 0s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(vt-topbar) {
+  display: none;
+}
+::view-transition-new(vt-topbar) {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(vt-main) {
+    animation: vt-out 200ms var(--ease-in) both;
+  }
+  ::view-transition-new(vt-main) {
+    animation: vt-wipe var(--dur-wipe) var(--ease-out-expo) both;
+  }
+  :root[data-vt="back"]::view-transition-old(vt-main) {
+    animation-name: vt-out-back;
+  }
+  :root[data-vt="back"]::view-transition-new(vt-main) {
+    animation-name: vt-wipe-back;
+  }
+  /* 弹层：vt-main 不动，根快照做交叉淡化，共享元素（mol-<i>、vt-protein）自己形变 */
+  :root[data-vt="layer"]::view-transition-old(vt-main),
+  :root[data-vt="layer"]::view-transition-new(vt-main) {
+    animation: none;
+  }
+  :root[data-vt="layer"]::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-out) var(--ease-in) both;
+  }
+  :root[data-vt="layer"]::view-transition-new(root) {
+    animation: vt-fade-in var(--dur-in) var(--ease-out-expo) both;
+  }
+  ::view-transition-group(vt-protein),
+  ::view-transition-group(mol-0),
+  ::view-transition-group(mol-1) {
+    animation-duration: 320ms;
+    animation-timing-function: var(--ease-out-expo);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(vt-main) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(vt-main) {
+    animation: vt-fade-in var(--dur-fast) linear both;
+  }
+}
+@keyframes vt-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vt-wipe-back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes vt-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* 擦除线本体：App 在过渡开始时放一个 fixed 元素，WAAPI 横扫 */
+.vt-scan {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-vt);
+  width: 2px;
+  pointer-events: none;
+  background: var(--accent);
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+:root[data-scheme="light"] .vt-scan {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- 启动序列 */
+.boot-log {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font: 400 var(--fs-sm) / 1.4 var(--mono);
+  color: var(--ink-2);
+}
+.boot-log li {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+.boot-log .ts {
+  color: var(--ink-3);
+}
+/* 窄屏：步骤名和细节各占一行，状态贴右；不再让细节接在名字后面折行、钻到时间戳下面 */
+@media (max-width: 479px) {
+  .boot-log li {
+    grid-template-columns: 7ch minmax(0, 1fr) auto;
+    gap: var(--sp-2);
+  }
+  .boot-log li > span:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+  .boot-log small {
+    display: block;
+  }
+  .boot-log small .sep {
+    display: none;
+  }
+}
+.boot-log .st {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.boot-log li[data-s="done"] .st {
+  color: var(--ok-ink);
+}
+.boot-log li[data-s="run"] .st {
+  color: var(--accent-ink);
+}
+.boot-log li[data-s="fail"] {
+  color: var(--danger);
+}
+.boot-log li[data-s="fail"] .st {
+  color: var(--danger);
+}
+.boot-log li[data-s="wait"] {
+  opacity: 0.45;
+}
+.boot-log small {
+  color: var(--ink-3);
+  font-size: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boot-log li {
+    animation: boot-line 240ms var(--ease-out-expo) both;
+  }
+}
+@keyframes boot-line {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* ---------------------------------------------------------------- 品牌标
+   无限标：环一笔描出（pathLength=1），+ − 随后淡入。只有 data-draw 时才描。 */
+.rl-mark {
+  overflow: visible;
+}
+.rl-mark-loop {
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+.rl-mark-sign {
+  stroke-linecap: butt;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rl-mark[data-draw] .rl-mark-loop {
+    stroke-dasharray: 1;
+    animation: viz-draw 1100ms var(--ease-out-expo) both;
+  }
+  .rl-mark[data-draw] .rl-mark-sign {
+    animation: vt-fade-in 360ms var(--ease-out) 760ms both;
+  }
+}
+
+/* 巨型空心标：比底色亮一档的宽带 + 两道发丝边（外层描边比内层宽一点，露出的就是边）。
+   base.css 给 svg 设了 max-width: 100%，这里要比容器宽，得解开。 */
+.rl-watermark {
+  max-width: none;
+  pointer-events: none;
+}
+.rl-wm-band {
+  stroke: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.rl-wm-core {
+  stroke: color-mix(in srgb, var(--surface-2) 42%, transparent);
+}
+:root[data-scheme="dark"] .rl-wm-band {
+  stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+:root[data-scheme="dark"] .rl-wm-core {
+  stroke: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+
+/* HUD 环：刻度圈不动，外圈弧慢转，内圈细弧反向更慢。赭色点是模板里的那一颗。 */
+.rl-ring {
+  pointer-events: none;
+  color: var(--ink);
+}
+.rl-ring-ticks {
+  stroke: color-mix(in srgb, currentColor 32%, transparent);
+}
+.rl-ring-dots {
+  stroke: color-mix(in srgb, currentColor 45%, transparent);
+}
+.rl-ring-arc {
+  stroke: currentColor;
+}
+.rl-ring-thin {
+  stroke: color-mix(in srgb, currentColor 50%, transparent);
+}
+.rl-ring-dot {
+  fill: var(--warn);
+}
+.rl-ring-slow,
+.rl-ring-fast {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rl-ring-slow {
+    animation: rl-spin var(--dur-ring) linear infinite;
+  }
+  .rl-ring-fast {
+    animation: rl-spin calc(var(--dur-ring) * 1.6) linear infinite reverse;
+  }
+}
+@keyframes rl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

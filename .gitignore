@@ -33,6 +33,11 @@ data/processed/*
 # excluded above, so without this file a fresh clone cannot serve a batch at
 # all. Rebuild with src/51_sampling_pool.py.
 !data/processed/sampling_pool.json
+# Exception: the 50 demo molecules are a 20 KB curated index, and the frontend
+# build fails without them (examples-plugin.ts reads this file directly rather
+# than keeping a second copy in public/). Rebuilding needs PubChem; a clone
+# that is offline, or is preparing a demo on the day, must not have to.
+!data/processed/demo_examples.json
 
 # ---------------------------------------------------------------------------
 # The served affinity model is published as a release asset, not committed.
@@ -59,6 +64,8 @@ models/affinity_extra_trees_cold.joblib
 vina*.exe
 *.log
 .DS_Store
+# PowerPoint's lock file for an open deck, e.g. docs/slides/~$final-*.pptx
+~$*
 
 # DiffDock lives in its own container with an incompatible pinned environment
 # (Python 3.9.18, torch 1.13.1+cu117); the clone is a build input, not our code.

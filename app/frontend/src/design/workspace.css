@@ -1,0 +1,1471 @@
+/* =====================================================================
+   工作台  ·  workspace.css（pages/Workspace.tsx 与 pages/workspace/*）
+   三个状态：空 / 跑中（.ws-launch + .ws-skel）、有结果（.ws-results）。
+   类名前缀：ws- = 页面级，wl- = 列表与行（一行 = 一个预报日）。
+   颜色只用令牌；悬停只换色/底；按下 scale(0.96)；过渡写明属性。
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- 空 / 跑中：投入 */
+/* 不居中：和顶栏的品牌、有结果时的左栏同一条左边线，跑完一批时内容不横跳。
+   模板标题页的构图：左边文字，右边一圈 HUD 环；环只在放得下时出现，不和内容抢位置 */
+.ws-launch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  padding-top: clamp(8px, 4vw, 48px);
+}
+.ws-launch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+}
+.ws-launch-copy {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  max-width: 44rem;
+}
+.ws-launch-ring {
+  display: none;
+  flex: none;
+  width: clamp(168px, 15vw, 256px);
+  height: auto;
+  /* 环比文字块高：负外边距让它不撑高标题行 */
+  margin-block: calc(-1 * var(--sp-8));
+}
+@media (min-width: 1000px) {
+  .ws-launch {
+    grid-template-columns: minmax(0, 600px) minmax(0, 520px);
+    align-items: start;
+    gap: var(--sp-8) var(--sp-10);
+  }
+  /* 标题横跨两栏：搜索卡与「怎么读一行」从同一条线起，右栏不再悬在标题旁边 */
+  .ws-launch-head {
+    grid-column: 1 / -1;
+  }
+  .ws-launch-ring {
+    display: block;
+  }
+}
+/* 超宽：第三列吃掉剩余宽度，环落在内容区右缘、纵向居中于标题与卡片之间，
+   标题行不再把环顶在两栏右上角（那时两栏右边是一大片空） */
+@media (min-width: 1700px) {
+  .ws-launch {
+    grid-template-columns: minmax(0, 600px) minmax(0, 520px) minmax(0, 1fr);
+  }
+  .ws-launch-head {
+    display: contents;
+  }
+  .ws-launch-copy {
+    grid-column: 1 / 3;
+  }
+  .ws-launch-ring {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    justify-self: center;
+    width: min(300px, 100%);
+    margin: 0;
+  }
+}
+.ws-launch h1 {
+  max-width: 22em;
+  font-size: var(--fs-hero);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ws-lede {
+  max-width: 40rem;
+  color: var(--ink-2);
+  font-size: var(--fs-lg);
+  text-wrap: balance;
+}
+/* 右栏：怎么读一行 + 抽样说明，和搜索卡从同一条线起 */
+.ws-launch-side {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+}
+.ws-launch-side .note {
+  text-wrap: pretty;
+}
+.ws-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.ws-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ws-runrow {
+  display: flex;
+  gap: var(--sp-2);
+}
+.ws-run {
+  flex: 1;
+  min-width: 0;
+}
+/* 手机上「取消」不能把主按钮挤成一条缝 */
+.ws-runrow .btn:not(.ws-run) {
+  flex: none;
+}
+.ws-warn {
+  color: var(--danger);
+}
+.ws-own,
+.ws-ex,
+.ws-own-box {
+  display: grid;
+  gap: 10px;
+}
+.ws-own-box[hidden] {
+  display: none;
+}
+.ws-own-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* 示例分子：分组 + 批量操作；芯片沿用 .ws-chips */
+.ws-ex-body {
+  display: grid;
+  gap: var(--sp-4);
+}
+.ws-ex-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ws-ex-group {
+  display: grid;
+  gap: var(--sp-2);
+}
+.ws-ex-group h3 {
+  margin: 0;
+}
+
+/* 生成候选的漏斗：采样 → 可解析 → 去重 → 进入筛选。
+   不再是卡里的灰块：左边一道草绿竖线 + 数字在上、名称在下，和模板的统计块同形 */
+.ws-funnel {
+  display: grid;
+  gap: var(--sp-3);
+  padding-left: var(--sp-4);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.ws-funnel ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-funnel li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.ws-funnel li b {
+  font: 300 var(--fs-3xl) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.ws-funnel li span {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+.ws-funnel li i {
+  color: var(--ink-3);
+  font-style: normal;
+  line-height: 1.2;
+}
+
+/* 怎么读一行：三条记号之间一条发丝线，和模板的目录行同形 */
+.ws-legend {
+  display: grid;
+  gap: var(--sp-4);
+}
+.ws-legend h2 {
+  font-size: var(--fs-xl);
+}
+.ws-legend ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-legend li {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.ws-legend li:last-child {
+  padding-bottom: 0;
+}
+.ws-legend li > p {
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+.ws-legend .lg {
+  display: grid;
+  gap: 6px;
+}
+
+/* 跑中：骨架与结果列表同形，到齐时一次替换 */
+.ws-skel {
+  margin-top: var(--sp-2);
+  container: wl / inline-size;
+}
+
+/* ---------------------------------------------------------------- 有结果：版面 */
+.ws-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  padding-top: var(--sp-1);
+}
+.ws-side {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .ws-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ws-legend-d {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1180px) {
+  .ws-results {
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-6);
+  }
+  .ws-side {
+    grid-template-columns: minmax(0, 1fr);
+    position: sticky;
+    top: calc(var(--topbar-sticky) + var(--sp-2));
+    max-height: calc(100dvh - var(--topbar-sticky) - var(--sp-2) - var(--sp-3));
+    /* 卡片的阴影与描边不被滚动容器裁掉：四周各让出 4px，再用负外边距还回去 */
+    margin: calc(-1 * var(--sp-1));
+    padding: var(--sp-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
+/* 今日：一句裁决 */
+.ws-today {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+}
+/* 目标基因：模板的绿色大写小标题 */
+.ws-today-top {
+  margin-bottom: calc(-1 * var(--sp-1));
+}
+/* 两行高度先留好：门限拖动时裁决从一行变两行，下面的滑块不能跟着跑 */
+.ws-verdict {
+  font-size: var(--fs-display);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+  word-break: keep-all;
+}
+.ws-verdict .nb {
+  white-space: nowrap;
+}
+/* 大数字：模板里数字是 DIN 细体，强调色承载「这就是答案」 */
+.ws-verdict .n {
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ws-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+.ws-sides li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ws-sides b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* 卡里的一行，不是独立的面板：透明、无内边距；内容与卡片同一条左右边线 */
+.ws-best {
+  container: wl / inline-size;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.ws-best h2 {
+  margin: 0 0 var(--sp-1);
+}
+.ws-best .panel {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* 行自带 8px 内边距、再用负外边距还给卡片：内容与卡片同一条边线，焦点环却不贴着文字 */
+.ws-best .wl-row {
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+}
+.ws-none {
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+
+/* 控制卡 */
+.ws-controls {
+  display: grid;
+  gap: var(--sp-3);
+}
+.ws-ctl-body {
+  display: grid;
+  gap: var(--sp-3);
+}
+.ws-controls {
+  position: relative;
+}
+.ws-new-phone {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-3);
+}
+.ws-ctl-toggle {
+  padding-right: 56px;
+  font-weight: 500;
+  /* 中文在 390 宽时折成两行，不平衡会把「出」一个字甩到第二行 */
+  text-wrap: balance;
+}
+.ws-ctl-toggle b {
+  font-weight: 700;
+}
+/* 手机：控制收在一行后面（Disclosure），列表先上来；「新一批」留在头部 */
+@media (max-width: 767px) {
+  .ws-acts .btn.ghost {
+    display: none;
+  }
+  /* 四个排序项在 340px 里放得下：字号降一档、内边距收紧，不让「Input order」顶到边 */
+  .ws-controls .ws-sort .seg button {
+    min-width: 0;
+    padding-inline: var(--sp-1);
+    font-size: var(--fs-sm);
+  }
+  .ws-controls {
+    padding-block: var(--sp-2);
+  }
+  .ws-controls .disc[data-open] .ws-ctl-body {
+    padding-bottom: var(--sp-3);
+  }
+}
+.ws-thr {
+  display: grid;
+  gap: 2px;
+}
+.ws-ctl-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+/* 字段名：模板的灰色小号大写；右边的大数字是 DIN 细体 */
+.ws-ctl-h b {
+  color: var(--ink-3);
+  font: 600 var(--fs-2xs) / 1.3 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ws-thr-v {
+  font: 400 32px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.ws-thr .evlink {
+  justify-self: start;
+}
+.ws-sort {
+  display: grid;
+  gap: var(--sp-2);
+}
+.ws-toggles {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.ws-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ws-acts .btn {
+  flex: 1;
+}
+
+/* 怎么读一行（结果页里折起来，Disclosure） */
+.ws-legend-d {
+  padding: var(--sp-1) var(--sp-5);
+}
+.ws-legend-head {
+  min-height: 48px;
+}
+.ws-legend-d .ws-legend {
+  padding: var(--sp-1) 0 var(--sp-4);
+}
+.ws-legend-d .ws-legend h2 {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- 列表 */
+.ws-list {
+  container: wl / inline-size;
+  min-width: 0;
+}
+/* FLIP 用 offsetTop 量位置：所有行共用这一个定位祖先 */
+.wl-groups {
+  position: relative;
+}
+.wl-list {
+  margin: 0;
+  padding: 0;
+}
+
+/* 组头：方块状态标记 + DIN 标题 + 绿色大写计数（模板的「■ ACTIVE」与章节小标题）*/
+.wl-gh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin: var(--sp-8) 0 var(--sp-3);
+}
+.wl-groups > section:first-child .wl-gh {
+  margin-top: var(--sp-1);
+}
+.wl-gh h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-xl);
+}
+.wl-gh h2::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--gh, var(--accent));
+}
+.wl-groups > section[data-group="untrusted"] {
+  --gh: var(--warn);
+}
+.wl-groups > section[data-group="failed"] {
+  --gh: var(--danger);
+}
+.wl-groups > section[data-group="control"] {
+  --gh: var(--ink-3);
+}
+.wl-gh .n {
+  color: var(--accent-ink);
+  font: 600 var(--fs-2xs) / 1.3 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.wl-gh p {
+  width: 100%;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+/* 视觉 28px，命中区用伪元素撑到 44：不和上下的内容重叠，也不把组头撑高 */
+.wl-fold {
+  position: relative;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-sm);
+}
+.wl-fold::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
+/* 行：方角，行与行之间一条发丝线（模板表格的行线），不再是面板里一排圆角块 */
+.wl-row {
+  --rb: var(--surface);
+  position: relative;
+  display: grid;
+  align-items: center;
+  column-gap: var(--sp-3);
+  row-gap: 0;
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-4);
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rank id trust"
+    ". sm sm"
+    ". why why"
+    ". bind bind"
+    ". risk risk"
+    ". meas meas";
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.wl-row:first-child {
+  border-top-left-radius: var(--r-panel);
+  border-top-right-radius: var(--r-panel);
+}
+.wl-row:last-child {
+  border-bottom-left-radius: var(--r-panel);
+  border-bottom-right-radius: var(--r-panel);
+}
+/* 表头紧贴着第一个面板：上边角让给表头 */
+.wl-colhead + .wl-list {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.wl-colhead + .wl-list .wl-row:first-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.wl-row + .wl-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: var(--sp-4);
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .wl-row:hover {
+    --rb: var(--hov);
+    background: var(--hov);
+  }
+}
+.wl-row:has(.wl-open:active) {
+  --rb: var(--line);
+  background: var(--line);
+}
+.wl-row:has(.wl-open:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.wl-rank {
+  grid-area: rank;
+  color: var(--ink-3);
+  font: 600 var(--fs-md) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* 缩略图只用来认结构，不承载语义；红/蓝/橙是保留语义色，所以一律画成单色。
+   深色下不反相：单色用 ink-2 直接随配色走 */
+.wl-thumb {
+  color: var(--ink-2);
+}
+.wl-thumb svg rect {
+  fill: transparent;
+}
+.wl-thumb svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+.wl-thumb svg [fill]:not([fill="none"]):not(rect) {
+  fill: currentColor;
+}
+.wl-thumb {
+  position: relative;
+  grid-area: thumb;
+  display: none;
+  width: 56px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  --thumb-edge: oklch(0 0 0 / 0.1);
+}
+[data-palette="nightshift"] .wl-thumb {
+  --thumb-edge: oklch(1 0 0 / 0.1);
+}
+/* 图片中性描边：压在内容上，缩略图和底色之间始终有一条发丝线 */
+.wl-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--thumb-edge);
+  pointer-events: none;
+}
+.wl-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 还没取回来：和骨架行同一种呼吸；取失败（data-state=none）就静止留白，不假装在加载 */
+.wl-thumb-img:empty:not([data-state]) {
+  background: var(--sunk);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-thumb-img:empty:not([data-state]) {
+    animation: none;
+  }
+}
+.wl-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 手机上编号行、SMILES、说明各占一行（见文件末尾的窄列规则），所以盒子本身不参与布局 */
+.wl-id {
+  display: contents;
+}
+.wl-idl {
+  grid-area: id;
+}
+.wl-sm {
+  grid-area: sm;
+}
+.wl-why {
+  grid-area: why;
+}
+.wl-idl {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+/* 编号按钮的 ::after 铺满整行：整行可点；veil 与复制按钮用 z-index 浮在它上面 */
+.wl-open {
+  all: unset;
+  border-radius: var(--r-xs);
+  font: 600 var(--fs-lg) / 1.3 var(--font-display);
+  letter-spacing: var(--track-title);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wl-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.wl-open:focus-visible {
+  outline: none;
+}
+.wl-sm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  margin-top: 2px;
+}
+/* 复制的是 SMILES，所以按钮跟在 SMILES 后面，不再漂在编号旁边 */
+.wl-copy {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  margin-block: -8px;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.wl-row:focus-within .wl-copy {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .wl-row:hover .wl-copy {
+    opacity: 1;
+  }
+}
+.wl-smiles {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  font: 400 var(--fs-xs) / 1.4 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-why {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wl-why.bad {
+  color: var(--warn-ink);
+}
+.wl-row.is-failed .wl-why {
+  color: var(--danger);
+}
+.wl-trust {
+  grid-area: trust;
+}
+/* 信任小格要能悬停读出「毒性侧 0.28 < 0.40」，所以浮在整行点击层上面；格子之外仍可点 */
+.wl-trust .tcs {
+  position: relative;
+  z-index: 1;
+}
+.wl-sims {
+  grid-area: sims;
+  display: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.wl-sims .bad {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+.wl-bind {
+  grid-area: bind;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  gap: 10px;
+  align-items: center;
+}
+.wl-bind .veil {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  gap: 10px;
+  align-items: center;
+}
+.wl-risk {
+  grid-area: risk;
+  min-width: 0;
+  max-width: 9.5em;
+  text-align: right;
+}
+.wl-risk small {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl-risk .veil {
+  width: 58px;
+  margin-left: auto;
+}
+.wl-risk .veil .rv + small {
+  text-align: right;
+}
+.wl-meas {
+  margin-top: var(--sp-2);
+  grid-area: meas;
+  display: none;
+  gap: 14px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.wl-meas em {
+  margin-right: var(--sp-1);
+  color: var(--ink-3);
+  font-style: normal;
+}
+.ws-list[data-reveal] .wl-meas {
+  display: flex;
+}
+
+/* 骨架行：和真行同一套网格，所以替换时版面不跳 */
+.wl-row.is-skel {
+  pointer-events: none;
+}
+.wl-row.is-skel .wl-rank .sk {
+  width: 16px;
+  margin-inline: auto;
+}
+.wl-row.is-skel .wl-thumb .sk {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-sm);
+}
+.wl-row.is-skel .wl-id .sk {
+  height: 12px;
+}
+
+/* 列头：模板的黑底表头 + 浅色大写字；只在列放得下时出现。
+   左右内边距与行一致（行 16px），所以列线对得上 */
+.wl-colhead {
+  display: none;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-panel) var(--r-panel) 0 0;
+  background: var(--solid);
+  color: var(--on-solid);
+  font: 600 var(--fs-2xs) / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.wl-colhead .wl-h-rank {
+  grid-area: rank;
+  text-align: center;
+}
+.wl-colhead .wl-h-bind {
+  grid-area: bind;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  gap: 10px;
+}
+/* 两端刻度夹着列名：10.1 与 14.4 对着下面预报条的两端，列头只占一行 */
+.wl-h-scale {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-inline: 7px;
+}
+.wl-h-scale i {
+  font: 500 var(--fs-xs) / 1 var(--mono);
+  font-style: normal;
+  letter-spacing: 0;
+}
+.wl-h-scale span {
+  white-space: nowrap;
+}
+.wl-colhead .wl-h-id {
+  grid-area: id;
+}
+.wl-colhead .wl-h-trust {
+  grid-area: trust;
+}
+.wl-colhead .wl-h-risk {
+  grid-area: risk;
+  text-align: right;
+}
+.wl-colhead .wl-h-sims,
+.wl-colhead .wl-h-m1,
+.wl-colhead .wl-h-m2 {
+  display: none;
+}
+.wl-colhead .wl-h-sims {
+  grid-area: sims;
+}
+.wl-colhead .wl-h-m1 {
+  grid-area: m1;
+}
+.wl-colhead .wl-h-m2 {
+  grid-area: m2;
+}
+
+/* 列表按自己的宽度而不是视口分档：左边有 400px 控制栏时，视口宽 ≠ 列表宽 */
+@container wl (min-width: 740px) {
+  .wl-row {
+    grid-template-columns: 28px minmax(200px, 1fr) 72px minmax(200px, 260px) 124px;
+    grid-template-areas:
+      "rank id trust bind risk"
+      ". meas meas meas meas";
+  }
+  .wl-id {
+    display: block;
+  }
+  .wl-colhead {
+    display: grid;
+    column-gap: var(--sp-3);
+    grid-template-columns: 28px minmax(200px, 1fr) 72px minmax(200px, 260px) 124px;
+    grid-template-areas: "rank id trust bind risk";
+  }
+}
+@container wl (min-width: 860px) {
+  .wl-row {
+    grid-template-columns: 28px 56px minmax(200px, 1fr) 72px minmax(200px, 280px) 132px;
+    grid-template-areas:
+      "rank thumb id trust bind risk"
+      ". . meas meas meas meas";
+  }
+  .wl-thumb {
+    display: block;
+  }
+  .wl-colhead {
+    grid-template-columns: 28px 56px minmax(200px, 1fr) 72px minmax(200px, 280px) 132px;
+    grid-template-areas: "rank thumb id trust bind risk";
+  }
+}
+@container wl (min-width: 1160px) {
+  .wl-row {
+    grid-template-columns: 28px 56px minmax(0, 1fr) 72px 118px minmax(220px, 320px) 140px;
+    grid-template-areas: "rank thumb id trust sims bind risk";
+  }
+  .ws-list[data-reveal] .wl-row {
+    grid-template-columns: 28px 56px minmax(0, 1fr) 72px 118px minmax(220px, 320px) 140px 76px 76px;
+    grid-template-areas: "rank thumb id trust sims bind risk m1 m2";
+  }
+  .wl-sims {
+    display: block;
+  }
+  /* 实测与误差各占一列：em 标签退场，列头代替 */
+  .wl-meas,
+  .ws-list[data-reveal] .wl-meas {
+    display: contents;
+  }
+  .wl-meas em {
+    display: none;
+  }
+  .wl-m1 {
+    grid-area: m1;
+  }
+  .wl-m2 {
+    grid-area: m2;
+  }
+  .wl-m1,
+  .wl-m2 {
+    display: none;
+    font-weight: 500;
+    text-align: right;
+  }
+  .ws-list[data-reveal] .wl-m1,
+  .ws-list[data-reveal] .wl-m2 {
+    display: block;
+  }
+  .wl-colhead {
+    grid-template-columns: 28px 56px minmax(0, 1fr) 72px 118px minmax(220px, 320px) 140px;
+    grid-template-areas: "rank thumb id trust sims bind risk";
+  }
+  .ws-list[data-reveal] .wl-colhead {
+    grid-template-columns: 28px 56px minmax(0, 1fr) 72px 118px minmax(220px, 320px) 140px 76px 76px;
+    grid-template-areas: "rank thumb id trust sims bind risk m1 m2";
+  }
+  .wl-colhead .wl-h-sims {
+    display: block;
+  }
+  .ws-list[data-reveal] .wl-colhead .wl-h-m1,
+  .ws-list[data-reveal] .wl-colhead .wl-h-m2 {
+    display: block;
+    text-align: right;
+  }
+}
+/* 超宽（--max-w 2080 时列表约 1544）：预报条与相似度列放宽，SMILES 与说明仍占最大的一列 */
+@container wl (min-width: 1480px) {
+  .wl-row {
+    grid-template-columns: 32px 64px minmax(0, 1fr) 72px 140px minmax(300px, 440px) 164px;
+  }
+  .ws-list[data-reveal] .wl-row {
+    grid-template-columns: 32px 64px minmax(0, 1fr) 72px 140px minmax(300px, 440px) 164px 88px 88px;
+  }
+  .wl-colhead {
+    grid-template-columns: 32px 64px minmax(0, 1fr) 72px 140px minmax(300px, 440px) 164px;
+  }
+  .ws-list[data-reveal] .wl-colhead {
+    grid-template-columns: 32px 64px minmax(0, 1fr) 72px 140px minmax(300px, 440px) 164px 88px 88px;
+  }
+  .wl-thumb {
+    width: 64px;
+    height: 48px;
+  }
+}
+
+/* 触屏：复制按钮不再靠悬停出现，命中区 ≥44px；负外边距让按钮框不撑高 SMILES 那一行 */
+@media (max-width: 767px), (pointer: coarse) {
+  .wl-copy {
+    width: var(--hit);
+    height: var(--hit);
+    margin-block: calc((32px - var(--hit)) / 2);
+    margin-inline-end: calc(-1 * var(--sp-2));
+    opacity: 1;
+  }
+}
+
+
+/* ---------------------------------------------------------------- 质检后补充 */
+/* 滑块聚焦环收进自己的 44px 框里，不压在 0.00 / 0.40 / 0.90 刻度字上 */
+.ws-thr .range input[type="range"]:focus-visible {
+  outline-offset: -2px;
+}
+/* 「只看可信」藏掉的行数：列表末尾一句，不让读者以为总共就这么多 */
+.wl-hidden {
+  margin: var(--sp-4) 0 0;
+  color: var(--ink-3);
+  font-size: var(--fs-md);
+}
+.wl-hidden .linkbtn {
+  position: relative;
+  min-height: 28px;
+  padding-inline: var(--sp-1);
+}
+.wl-hidden .linkbtn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
+/* 中等宽度（左右两栏放不下）：今日 + 控制各占一整行，控制卡内再分两栏，
+   让列表第一行出现在第一屏里（1024×768 / 768×1024） */
+@media (min-width: 768px) and (max-width: 1179px) {
+  .ws-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+  .ws-best {
+    display: none;
+  }
+  .ws-verdict {
+    min-height: 0;
+  }
+  .ws-today {
+    gap: var(--sp-2);
+    padding-block: var(--sp-4);
+  }
+  .ws-controls {
+    padding-block: var(--sp-4);
+  }
+  .ws-ctl-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--sp-8);
+    row-gap: var(--sp-3);
+  }
+  .ws-thr {
+    grid-row: 1 / 4;
+  }
+  .ws-toggles {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+/* 侧栏是窄列、裁决可能折两行的宽度才预留；手机和中等宽度一行就够 */
+@media (min-width: 1180px) {
+  .ws-verdict {
+    min-height: calc(2 * 1.18em);
+  }
+}
+/* 英文标签长：计数一条一行，三行高度固定，滑块在拖动时不跟着跳 */
+@media (min-width: 1180px) {
+  .ws-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ================================================================ 第二轮：HUD 与图 */
+
+/* 两个折叠（示例分子、自备分子）：卡内一条发丝线分隔的整行，和模板的目录行同形 */
+.ws-ex,
+.ws-own {
+  border-top: 1px solid var(--line);
+}
+.ws-ex + .ws-own {
+  margin-top: calc(-1 * var(--sp-4));
+}
+.ws-own-head {
+  min-height: var(--hit-lg);
+  font: 600 var(--fs-lg) / 1.3 var(--font-display);
+  letter-spacing: var(--track-title);
+  transition: color var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+  .ws-own-head:hover {
+    color: var(--accent-ink);
+  }
+}
+/* 内边距放在内容上、不放在 .disc-inner：收起时 inner 高度被压到 0，自带的 padding 压不掉，
+   会在折叠行下面留出一截空白 */
+.ws-ex-body,
+.ws-own-box {
+  padding-block: var(--sp-2) var(--sp-4);
+}
+/* 输入超限：边框换成危险色，不靠颜色一个信号（下方有文字说明，aria-describedby 指过去） */
+.ws-own .textarea[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+/* ---- 空工作台条带图 */
+.ws-strip {
+  display: grid;
+  gap: var(--sp-2);
+}
+/* 图名 = 模板的字段名（灰色小号大写）；右边的读数是墨色 DIN */
+.ws-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--ink-3);
+  font: 600 var(--fs-2xs) / 1.3 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ws-strip-head .mono {
+  font-family: inherit;
+}
+/* 窄屏放不下一行就整条落到下一行，不再用省略号把「已选」吞掉 */
+.ws-strip-read {
+  margin-left: auto;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.ws-strip-plot {
+  position: relative;
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ws-strip-plot:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ws-strip-plot[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.ws-strip-plot svg {
+  display: block;
+}
+.st-bar {
+  fill: var(--ink-3);
+  opacity: 0.55;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    fill var(--dur-fast) var(--ease);
+}
+.st-bar.hov {
+  fill: var(--accent);
+  opacity: 0.9;
+}
+.st-bar.sel {
+  fill: var(--accent);
+  opacity: 1;
+}
+.st-bar.dim {
+  opacity: 0.18;
+}
+.st-full {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+}
+.st-tag,
+.mc-tick,
+.mc-title,
+.mc-q,
+.sw-tick,
+.mc-thr-tag {
+  fill: var(--ink-3);
+  font: 500 var(--fs-xs) / 1 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+/* ---- 今日卡：蜂群条 */
+.ws-swarm-wrap {
+  display: grid;
+  gap: var(--sp-1);
+}
+.ws-swarm-cap {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  text-wrap: balance;
+}
+.ws-swarm svg {
+  display: block;
+  overflow: visible;
+}
+.sw-iqr {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.sw-axis {
+  stroke: var(--line-strong);
+}
+.sw-pt {
+  cursor: pointer;
+}
+.hit {
+  fill: transparent;
+}
+/* 点：实心 = 两边可信；空心虚线 = 不可信（形状 + 笔画，不靠颜色） */
+.pt.ok {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.pt.out {
+  fill: var(--surface);
+  stroke: var(--warn);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.5 2;
+}
+
+/* ---- 大图卡 */
+.ws-chart {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+}
+.ws-chart-head {
+  min-height: 48px;
+  font: 600 var(--fs-xl) / 1.2 var(--font-display);
+  letter-spacing: var(--track-title);
+}
+.ws-chart-body {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0 var(--sp-3);
+}
+.mc {
+  display: grid;
+  gap: var(--sp-2);
+}
+.mc-plot {
+  position: relative;
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+}
+.mc-plot svg {
+  display: block;
+  touch-action: manipulation;
+}
+.mc-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.mc-axis {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.mc-iqr {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.mc-zone {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.mc-q.good {
+  fill: var(--accent-ink);
+}
+/* 门限线：滑块一动它就滑过去；transform 过渡，不重画 */
+.mc-thr {
+  transition: transform var(--dur-slow) var(--ease);
+}
+.mc-thr line {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.mc-thr line.viz-draw {
+  stroke-dasharray: 4 3;
+}
+.mc-thr-tag {
+  fill: var(--accent-ink);
+}
+.mc-pt {
+  cursor: pointer;
+  outline: none;
+}
+.mc-pt:focus-visible .pt {
+  stroke-width: 2.5;
+}
+.mc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.mc-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- 行：编号块是共享元素，要有自己的盒子才能带 view-transition-name */
+.wl-open {
+  display: inline-block;
+}
+/* 图里的点正被悬停 / 这一行正被悬停：底色一致，不动尺寸 */
+.wl-row.is-hot {
+  --rb: var(--hov);
+  background: var(--hov);
+}
+
+/* ---- 扫描线容器：结果到达时扫一次（overflow: clip 不影响 sticky） */
+.ws-results {
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+.ws-skel {
+  border-radius: var(--r-panel);
+}
+
+/* 中等宽度：今日卡里裁决在左、蜂群在右，不多占一行 */
+@media (min-width: 768px) and (max-width: 1179px) {
+  .ws-today {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--sp-8);
+  }
+  .ws-today-top {
+    grid-column: 1 / -1;
+  }
+  .ws-swarm-wrap {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    align-self: end;
+  }
+}
+/* 图号放右上角：左上角是 y 轴的 100% 刻度 */
+.mc-plot .grid-tag {
+  left: auto;
+  right: var(--sp-3);
+}
+
+/* 门限的大数字已经在上面，滑块气泡会压在它和标签上：这里不要 */
+.ws-thr .range-bubble {
+  display: none;
+}
+/* 图卡挪到列表里（窄屏）时与上下的组留间距 */
+.ws-groups-chart,
+.wl-groups .ws-chart {
+  margin: var(--sp-4) 0 0;
+}
+@media (max-width: 1179px) {
+  .ws-acts .btn.ghost {
+    display: none;
+  }
+  .ws-controls {
+    padding-block: var(--sp-2);
+  }
+  /* 今日卡压紧：蜂群条矮一点，计数挨着裁决 */
+  .ws-today {
+    gap: var(--sp-2);
+    padding-block: var(--sp-4);
+  }
+}
+@media (max-width: 767px) {
+  .ws-verdict {
+    font-size: var(--fs-3xl);
+  }
+}
+/* 点由一个覆盖层按最近距离命中，点自己不接指针（再密也不会互相抢） */
+.mc-pt,
+.sw-pt {
+  pointer-events: none;
+}
+.mc-pt:focus-visible {
+  outline: none;
+}
+
+/* 风险列在英文下要放得下终点名（"Mitochondrial membrane potential" 之类）：允许折两行，不再硬截断 */
+.wl-risk {
+  max-width: none;
+}
+.wl-risk small {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+/* 点开的域外风险带着终点名，不能再锁在 58px 的小盒里 */
+.wl-risk .veil[aria-pressed="true"] {
+  width: auto;
+  max-width: 100%;
+}
+/* 英文的图卡标题、分段控件不换行挤压 */
+.ws-chart .seg button,
+.ws-sort .seg button {
+  white-space: nowrap;
+  padding-inline: var(--sp-2);
+}
+
+/* 两个视图的切换不必横跨整张卡：宽屏上按内容收窄，靠左与卡片标题对齐 */
+@media (min-width: 768px) {
+  .ws-chart-body > .seg {
+    justify-self: start;
+  }
+  .ws-chart-body > .seg button {
+    flex: none;
+    padding-inline: var(--sp-4);
+  }
+}
+@container wl (max-width: 739px) {
+  .wl-row {
+    row-gap: 0;
+  }
+  .wl-bind {
+    margin-top: var(--sp-2);
+  }
+  .wl-risk {
+    margin-top: var(--sp-1);
+  }
+  .wl-risk .veil {
+    grid-column: 1 / -1;
+  }
+  /* 风险被域外遮住时左边没有终点名，行里只剩一个「域外」：补上它指的是什么 */
+  .wl-risk:has(.veil[aria-pressed="false"])::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--ink-3);
+    font-size: var(--fs-xs);
+    text-align: left;
+  }
+  .wl-risk .veil {
+    grid-row: 1;
+  }
+}
+/* 窄列（手机）：结合与风险各占一行，数值同在右侧 58px 列里，上下对齐；
+   说明文字整行宽，不再挤在信任小格旁边 */
+@container wl (max-width: 739px) {
+  .wl-risk,
+  .wl-risk .veil {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 58px;
+    column-gap: 10px;
+    align-items: baseline;
+    width: auto;
+    max-width: none;
+    text-align: right;
+  }
+  .wl-risk small {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: left;
+  }
+  .wl-risk .rv,
+  .wl-risk .veil > .val {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .wl-why {
+    -webkit-line-clamp: 3;
+  }
+}
+/* 手机上折行后的「展开全部」不再靠右悬着，和组头同一条左线 */
+@media (max-width: 767px) {
+  .wl-fold {
+    margin-left: 0;
+    padding-inline: 0;
+  }
+}

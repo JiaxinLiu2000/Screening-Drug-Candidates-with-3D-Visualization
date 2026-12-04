@@ -28,7 +28,6 @@ export type IconName =
   | "chevron-down"
   | "sun"
   | "moon"
-  | "palette"
   | "download"
   | "copy"
   | "trash"
@@ -48,14 +47,18 @@ export type IconName =
   | "eye-off"
   | "arrow-up"
   | "arrow-down"
-  | "external";
+  | "external"
+  | "evidence"
+  | "more"
+  | "chevron-left"
+  | "arrow-right";
 
 const PATHS: Record<IconName, React.ReactNode> = {
+  // 品牌标：一条倾斜的轨道加中心的点。
   orbit: (
     <>
-      <circle cx="12" cy="12" r="4" />
-      <ellipse cx="12" cy="12" rx="9.5" ry="9.5" opacity=".45" />
-      <circle cx="12" cy="2.5" r="1.6" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-24 12 12)" />
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
     </>
   ),
   submit: (
@@ -138,14 +141,6 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5" />,
-  palette: (
-    <>
-      <path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 2-.9 2-1.8 0-1.4-1.2-1.7-1.2-2.8 0-.8.7-1.4 1.6-1.4H16a4.5 4.5 0 0 0 4.5-4.5C20.5 6.4 16.7 3.5 12 3.5Z" />
-      <circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="16" cy="10" r="1.1" fill="currentColor" stroke="none" />
-    </>
-  ),
   download: (
     <>
       <path d="M12 3.5v11" />
@@ -245,6 +240,23 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
     </>
   ),
+  // 坐标轴加一条折线：「测量」的最小图形，和 models/help 同样的线宽与留白
+  evidence: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="m8 15 3.5-4.5 3 2.5L19 7.5" />
+      <circle cx="19" cy="7.5" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  "chevron-left": <path d="m15 5-7 7 7 7" />,
+  "arrow-right": <path d="M5 12h14m0 0-5-5m5 5-5 5" />,
 };
 
 export function Icon({
@@ -262,10 +274,10 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={className ? `ic ${className}` : "ic"}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}

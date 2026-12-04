@@ -1,0 +1,686 @@
+/* 证据页  ·  evidence.css —— 只由 pages/Evidence.tsx 与 ui/evChart.tsx 使用；颜色只走令牌。
+ *
+ * 结构：页头 → 索引（<1180 是吸顶横滚的一行芯片，≥1180 是左侧竖栏）→ 九张卡。
+ * 图的颜色分工：--chart-1 领头系列；--warn 只给「不可信 / 低于随机 / 方向反了」；
+ * 轴与刻度字 --ink-3，网格 --line。 */
+
+.ev-page {
+  --ev-bar-h: calc(var(--hit) + var(--sp-4));
+  /* 数据页不套 1040 的阅读版心：标题和竖栏贴着顶栏 lockup 的左缘（main 已按 --max-w 居中并留边），
+   * 超宽屏上与顶栏左右边缘对齐；卡片列在 ≥1180 里自己封顶（见下） */
+  max-width: none;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- 页头 */
+.ev-head {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-6) 0 var(--sp-5);
+}
+.ev-head h1 {
+  margin: 0;
+  font-size: var(--fs-display);
+  line-height: var(--lh-tight);
+}
+.ev-lede {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-2);
+  font-size: var(--fs-base);
+}
+
+/* ---------------------------------------------------------------- 版式 */
+.ev-layout {
+  display: block;
+}
+.ev-list {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- 索引 */
+/* 窄屏：吸顶的一行，出血到页边，内部横向滚动；顶栏是 sticky 的，所以贴在它下面。
+ * 滑动指示块 .ev-ind 的位置由 JS 量好写成 --ind-*；阅读进度 .ev-prog 的 --p 也是 JS 写的。 */
+.ev-rail {
+  position: sticky;
+  top: var(--topbar-sticky);
+  z-index: 5;
+  margin: 0 calc(var(--pad) * -1) var(--sp-4);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.ev-index {
+  position: relative;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--pad);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* 两端渐隐：告诉人这一行还能横滑；padding 区域本来就是空的，不会吃掉芯片 */
+  mask-image: linear-gradient(to right, transparent, #000 var(--pad), #000 calc(100% - var(--pad)), transparent);
+}
+.ev-index::-webkit-scrollbar {
+  display: none;
+}
+.ev-ind {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--ind-w, 0px);
+  height: var(--ind-h, 0px);
+  transform: translate(var(--ind-x, 0px), var(--ind-y, 0px));
+  /* 模板的选中态是草绿填块；方角，只填底色 */
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+.ev-prog {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--line);
+  pointer-events: none;
+}
+.ev-prog::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+}
+.ev-chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--hit);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-xs);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  /* 字重固定：选中时变粗会让这一行的芯片宽度跳动，滑块量到的位置就不准了 */
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-out);
+}
+.ev-chip b {
+  min-width: 2.4em;
+  color: var(--ink-3);
+  font: 600 var(--fs-xs) / 1 var(--font-display);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+  .ev-chip:hover {
+    color: var(--ink);
+  }
+}
+.ev-chip:active {
+  transform: scale(0.96);
+}
+.ev-chip[aria-current="location"] {
+  box-shadow: none;
+  color: var(--ink);
+}
+.ev-chip[aria-current="location"] b {
+  color: var(--accent-ink);
+}
+/* 节首的草绿小标签：节号 + 节名（真信息：这些节是有顺序的） */
+.ev-eyebrow {
+  margin: 0;
+}
+/* ---------------------------------------------------------------- 一节
+ * 模板的数据页：标题在纸面上，图才是白色方卡。所以一节本身不再是卡（免得卡里套卡），
+ * 节与节之间是「细线 + 一小段粗墨」的分隔，和 KPI 顶上的那根线同一种写法。 */
+.ev-sec {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: 0 0 var(--sp-6);
+  /* 窄屏的横排索引（吸顶）会盖住节首。html 已有 scroll-padding-top = 顶栏 + 16，
+   * 与这里的 scroll-margin-top 是相加的，所以这里只补索引条高度（再减掉重复的那一段 --sp-2） */
+  scroll-margin-top: calc(var(--ev-bar-h) - var(--sp-2));
+}
+.ev-sec::before {
+  content: "";
+  display: block;
+  height: 3px;
+  margin-bottom: var(--sp-2);
+  background:
+    linear-gradient(var(--solid), var(--solid)) left top / 56px 3px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) left top / 100% 1px no-repeat;
+}
+.ev-sec h2 {
+  margin: 0;
+  max-width: 40ch;
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+/* 标题是脚本聚焦的（tabindex=-1，只为读屏读到新位置），不是可操作元素；
+ * 键盘导航后 :focus-visible 会误画一圈框，所以任何聚焦态都不画 */
+.ev-sec h2:focus,
+.ev-sec h2:focus-visible {
+  outline: none;
+}
+.ev-caption {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+/* 与正文同字号，层级只靠颜色（ink → ink-2）；原来 15 / 13 两档字号像是排错了 */
+.ev-note {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+.ev-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+  margin: auto 0 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font: 400 var(--fs-xs) / 1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.ev-source > span:last-child {
+  min-width: 0;
+}
+.ev-sub-h {
+  margin: var(--sp-2) 0 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  line-height: var(--lh-tight);
+}
+
+/* 状态：缺文件 / 读取中 */
+.ev-empty {
+  margin: 0;
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.ev-loading {
+  padding: var(--sp-10) var(--sp-4);
+}
+
+/* 折叠的外部数据说明 */
+.ev-details {
+  max-width: 72ch;
+  border-block: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.ev-details .disc-head {
+  min-height: var(--hit);
+  color: var(--ink);
+  font-weight: 500;
+}
+.ev-details p {
+  margin: 0 0 var(--sp-3);
+  line-height: var(--lh-body);
+}
+
+/* 校准一节的控件行 */
+.ev-controls {
+  display: grid;
+  /* minmax(0,…)：select 里的长选项文字不许把整列撑宽（英文终点名更长） */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.ev-select .label {
+  flex: none;
+  white-space: nowrap;
+}
+.ev-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 520px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.ev-select select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--hit);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* 5.3 两个任务并排；用容器宽度而不是视口宽度，两列网格里的卡也能对 */
+.ev-pair {
+  display: grid;
+  gap: var(--sp-6);
+}
+.ev-sub {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  min-width: 0;
+}
+@container (min-width: 720px) {
+  .ev-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- 图例 */
+.ev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.ev-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ev-legend i {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  /* 模板的图例是方块（■ 2025 ■ 2026）；颜色走 currentColor：图案（斜纹、点阵、虚线）也能用同一个色 */
+  background: currentColor;
+}
+.ev-legend i[data-kind="line"] {
+  width: 18px;
+  height: 3px;
+}
+.ev-legend i[data-kind="band"] {
+  width: 18px;
+  height: 10px;
+  opacity: 0.4;
+}
+.ev-legend i[data-pattern="hatch"],
+.ev-legend i[data-pattern="dots"] {
+  box-shadow: inset 0 0 0 1.25px currentColor;
+}
+.ev-legend i[data-pattern="hatch"] {
+  background: repeating-linear-gradient(45deg, currentColor 0 2px, var(--surface) 2px 5px);
+}
+.ev-legend i[data-pattern="dots"] {
+  background: radial-gradient(circle, currentColor 1.1px, var(--surface) 1.3px) 0 0 / 5px 5px;
+}
+.ev-legend i[data-pattern="dash"] {
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);
+}
+
+/* ---------------------------------------------------------------- 图 */
+.ev-fig {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: none;
+  margin: 0;
+  min-width: 0;
+}
+/* 图是一张白色方卡（模板「Output Grew Every Quarter」的图框），底上是扫描线纹理；
+ * 万不得已才横滚（宽度夹到 280 时），只在图框里滚，不撑页面 */
+.ev-chart {
+  width: 100%;
+  padding: var(--sp-4);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), var(--edge);
+}
+/* .scan 默认 overflow: clip，这里显式放开横向 */
+.ev-chart.scan {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+.ev-chart svg {
+  display: block;
+  max-width: none;
+  overflow: hidden;
+  font-family: var(--font);
+}
+
+.ev-t {
+  fill: var(--ink-3);
+  font-size: var(--fs-xs);
+  /* 标签常被阈值线、网格线穿过；用底色描一圈边把线从字下面隔开（描边画在字底下） */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.ev-t-strong {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.ev-t-warn {
+  fill: var(--warn-ink);
+}
+.ev-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ev-axis {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.ev-ref {
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+.ev-zero {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+.ev-median {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: butt;
+}
+
+/* 悬浮 / 聚焦的那一组亮着，其余退后 */
+.ev-chart g {
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.ev-chart:has([data-on="true"]) [data-on="false"] {
+  opacity: 0.4;
+}
+
+/* 可交互元素：透明命中区（有的是 fill: transparent 的矩形/粗线）也要能接收指针，
+ * 键盘聚焦环画在元素内侧，免得被图框裁掉。 */
+.ev-hit {
+  cursor: crosshair;
+  pointer-events: all;
+  outline: none;
+}
+.ev-hit:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.ev-scrub {
+  fill: transparent;
+}
+
+/* 读数：图下方的反色小气泡（和预报里的 tooltip 同款）。不占高度——
+ * 原来给它预留 2~4 行，空闲时每张图下面都是一块空白；现在悬浮时浮在下方正文上面，
+ * 指针/焦点离开即消失。span 的文字一换就随内容变高，不会再把下面的段落顶动。 */
+.ev-readout {
+  position: relative;
+  height: 0;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.ev-readout span {
+  position: absolute;
+  inset: var(--sp-2) calc(var(--sp-3) * -1) auto;
+  z-index: 3;
+  padding: 6px var(--sp-3);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-2);
+  pointer-events: none;
+  opacity: 0;
+}
+.ev-readout[data-idle="false"] span {
+  background: var(--ink);
+  color: var(--bg);
+  opacity: 1;
+}
+/* 只在出现时过渡（比退场略慢，退场立即消失，避免读数一换空文字的反色框还在淡出） */
+@media (prefers-reduced-motion: no-preference) {
+  .ev-readout[data-idle="false"] span {
+    animation: ev-readout-in var(--dur-fast) var(--ease-out-expo);
+  }
+}
+@keyframes ev-readout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------------------------------------------------------------- 响应式 */
+@media (max-width: 767.98px) {
+  .ev-chart {
+    padding: var(--sp-3);
+  }
+  .ev-sec h2 {
+    font-size: var(--fs-xl);
+  }
+  .ev-head {
+    padding-top: var(--sp-4);
+  }
+}
+
+/* ≥1180：索引变成左侧竖栏，随页面吸顶；阅读进度是栏左的一根竖线。
+ * 竖栏 + 卡片列（封顶 1180）整体靠左，竖栏左缘就是顶栏 lockup 的左缘。 */
+@media (min-width: 1180px) {
+  .ev-layout {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1180px);
+    gap: var(--sp-6);
+    align-items: start;
+  }
+  .ev-rail {
+    top: calc(var(--topbar-sticky) + var(--sp-4));
+    margin: 0;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .ev-index {
+    flex-direction: column;
+    gap: 2px;
+    margin-left: var(--sp-3);
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+  .ev-chip {
+    box-shadow: none;
+  }
+  .ev-chip b {
+    min-width: 2.4em;
+  }
+  .ev-prog {
+    inset: 0 auto 0 0;
+    width: 2px;
+    height: auto;
+  }
+  .ev-prog::after {
+    transform-origin: 50% 0;
+    transform: scaleY(var(--p, 0));
+  }
+  .ev-sec {
+    scroll-margin-top: 0;
+  }
+}
+
+
+
+/* 种子图：标签 ↔ 圆点的引线 */
+.ev-lead {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 动效（进场一次；关掉动效后就是终态）
+ * 动画本体来自 hud.css 的 .viz-*、.scan-beam；这里只负责「第一次进入视口才开始」：
+ * data-pending 期间暂停，停在 from 状态（fill-mode both/backwards），进入视口后放行。 */
+.ev-fade {
+  /* 只淡入、不保持终态：元素自己的 opacity 属性（如校准里的 0.4）在结束后仍然有效 */
+}
+.ev-growx {
+  transform-box: fill-box;
+  transform-origin: var(--ox, 0%) 50%;
+}
+.ev-mono {
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  fill: var(--ink-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-fade {
+    animation: ev-fade 600ms var(--ease) 360ms backwards;
+  }
+  .ev-growx {
+    animation: ev-growx var(--dur-draw) var(--ease-out-expo) both;
+    animation-delay: min(calc(var(--i, 0) * var(--stagger)), 360ms);
+  }
+  .ev-sec[data-pending] :is(.viz-draw, .viz-grow, .viz-drop, .ev-fade, .ev-growx, .scan-beam) {
+    animation-play-state: paused;
+  }
+  .ev-sec[data-pending] .ev-hold {
+    opacity: 0;
+  }
+  .ev-ind {
+    transition:
+      transform var(--dur-slow) var(--ease-out-expo),
+      width var(--dur-slow) var(--ease-out-expo),
+      height var(--dur-slow) var(--ease-out-expo);
+  }
+  .ev-prog::after {
+    transition: transform var(--dur-base) var(--ease);
+  }
+}
+@keyframes ev-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ev-growx {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 关键数字（模板「Four Numbers That Matter」）
+ * 顶上一根细线 → 灰色小标签 → 大号 DIN 数字，单位草绿 → 细线上一段粗墨/草绿 → 一行小说明。
+ * 列数按容器宽度自动折：每列至少 168px，数字和单位不拆（nowrap），说明行高度不一时靠网格行等高对齐。 */
+.ev-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-kpi {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line-strong);
+}
+.ev-kpi-v {
+  color: var(--ink);
+  font: 300 clamp(30px, 3.2vw, 40px) / 1 var(--font-display);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ev-kpi-u {
+  margin-left: 0.12em;
+  color: var(--accent-ink);
+  font-size: 0.42em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+/* 细线（轨道）+ 粗段（填充）：第一项草绿，其余墨色 */
+.ev-kpi-bar {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: var(--line);
+}
+.ev-kpi-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--solid);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--f, 0));
+}
+.ev-kpi-bar[data-lead]::after {
+  background: var(--accent);
+}
+.ev-kpi-ctx {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-kpi-bar::after {
+    animation: ev-kpi-grow var(--dur-draw) var(--ease-out-expo) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  .ev-sec[data-pending] .ev-kpi-bar::after {
+    animation-play-state: paused;
+  }
+}
+@keyframes ev-kpi-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 比例尺脚注：模板里「说明比例」的那行小字，紧贴在数字条下面 */
+.ev-kpi-set {
+  display: grid;
+  gap: var(--sp-3);
+}
+.ev-kpi-note {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}

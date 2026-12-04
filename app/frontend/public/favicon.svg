@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .p{fill:#FAF8F4}.i{stroke:#1A1916}.w{fill:#A3540A}
-    @media (prefers-color-scheme:dark){.p{fill:#14130F}.i{stroke:#EDEAE3}.w{fill:#F2A93B}}
+    .p{fill:#E9E6E1}.m{stroke:#080A08}
+    @media (prefers-color-scheme:dark){.p{fill:#111719}.m{stroke:#ECEAE5}}
   </style>
-  <rect class="p" width="32" height="32" rx="7"/>
-  <polygon class="i" points="14,5 23,10.2 23,20.6 14,25.8 5,20.6 5,10.2" fill="none" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle class="w" cx="24.5" cy="24.5" r="5.5"/>
+  <rect class="p" width="32" height="32" rx="3"/>
+  <g class="m" fill="none" transform="translate(16 16) scale(0.74) translate(-21.9 -12)">
+    <path d="M26.85 7.05A7 7 0 1 1 26.85 16.95L16.95 7.05A7 7 0 1 0 16.95 16.95L24.73 9.17" stroke-width="3.6"/>
+    <path d="M9.7 12h4.6M12 9.7v4.6M29.5 12h4.6" stroke-width="2.1"/>
+  </g>
 </svg>

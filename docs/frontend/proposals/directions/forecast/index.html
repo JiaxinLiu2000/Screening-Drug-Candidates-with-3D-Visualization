@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星轨 · 分子筛选（天气预报方向）</title>
+<!-- 字体（正式构建应自托管）：Figtree（人文感无衬线，数字等宽 tnum）+ Noto Sans SC（中文） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/palettes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <a class="brand" href="#submit" aria-label="星轨，回到投入">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-24 12 12)"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+    <span class="brand-name">星轨</span>
+  </a>
+  <a class="chip prot-chip" id="protChip" href="#submit" aria-label="当前蛋白 EGFR，换蛋白">
+    <span class="prot-gene">EGFR</span>
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </a>
+  <span class="spacer"></span>
+  <a class="toplink" id="evLink" href="http://127.0.0.1:18732/" target="_blank" rel="noopener">证据</a>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<div class="layer" id="layer" hidden data-state="closed">
+  <div class="scrim" data-act="close"></div>
+  <section class="mcard" id="mcard" role="dialog" aria-modal="true" aria-labelledby="mTitle" data-snap="half"></section>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="../../shared/data.js"></script>
+<script src="../../shared/proto.js"></script>
+<script>document.getElementById("evLink").href = P.evidenceHref();</script>
+<script src="app.js"></script>
+</body>
+</html>

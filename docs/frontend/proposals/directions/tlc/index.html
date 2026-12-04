@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星轨 · 层析板</title>
+<!--
+  字体（生产构建应自托管）：
+  - Barlow Semi Condensed：正文与数字。窄、笔画均匀，源自路牌字，有等宽数字（tnum）；
+    层析板上的字是铅笔标注，窄体让 53 条泳道的标签挤得下。
+  - Noto Sans SC：中文回退，字重与 Barlow 对齐。
+  - Spline Sans Mono：只用在 SMILES 这种真正的代码上。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../shared/palettes.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="submit">
+<a class="skip" href="#main">跳到内容</a>
+
+<div class="shell">
+  <header class="top">
+    <a class="brand" href="#submit" aria-label="星轨 · 回到投入">
+      <svg class="mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><line x1="5" y1="20" x2="19" y2="20"/><line x1="5" y1="4" x2="19" y2="4"/><circle cx="8" cy="15" r="2.2"/><circle cx="12" cy="9" r="3"/><circle cx="16" cy="13" r="1.6"/></svg>
+      <span class="brand-t">星轨</span><span class="brand-s">分子筛选</span>
+    </a>
+    <button class="chip" id="proteinChip" type="button" aria-haspopup="dialog" aria-expanded="false"></button>
+    <button class="chip thr-chip" id="thrChip" type="button" hidden></button>
+    <span class="grow"></span>
+    <a class="chip plain" id="eviBtn" target="_blank" rel="noopener">证据</a>
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="菜单" aria-haspopup="dialog" aria-expanded="false"></button>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗"></button>
+  </header>
+
+  <div class="work" id="work">
+    <main class="main" id="main" tabindex="-1">
+
+      <!-- 空 / 跑中：一个动作 -->
+      <section class="hero" id="hero" aria-labelledby="heroH">
+        <div class="hero-l">
+          <h1 id="heroH">给一个蛋白，我们抽 50 个分子来排</h1>
+          <p class="lede">按结合强度和毒性排名，并标出哪些预测不能信。</p>
+          <div class="run-row">
+            <button class="btn primary big" id="runBtn" type="button"></button>
+            <button class="btn" id="cancelBtn" type="button" hidden>取消</button>
+          </div>
+          <p class="note" id="runNote">分子从模型没见过的留出集里抽；最后 3 个是故意加的对照。</p>
+          <details class="own" id="own">
+            <summary>自备分子</summary>
+            <label class="own-l" for="ownTa">每行一个 SMILES</label>
+            <textarea id="ownTa" rows="4" spellcheck="false" placeholder="CCO&#10;c1ccccc1O"></textarea>
+            <div class="own-r"><button class="btn" id="ownBtn" type="button">用这些来跑</button><span class="note" id="ownNote"></span></div>
+          </details>
+        </div>
+        <div class="hero-r">
+          <label class="search" for="protQ">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <input id="protQ" type="search" placeholder="蛋白：基因名 / 全名 / 登录号" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="chips" id="protChips" role="listbox" aria-label="蛋白，按实测条数排序"></div>
+        </div>
+      </section>
+
+      <!-- 有结果：裁决 + 门限 -->
+      <section class="verdict" id="verdict" aria-live="polite" hidden>
+        <div class="v-l">
+          <h1 class="v-h" id="vH"></h1>
+          <p class="v-s" id="vS"></p>
+        </div>
+        <div class="thr">
+          <label class="thr-l" for="thr">门限</label>
+          <div class="thr-track">
+            <input id="thr" type="range" min="0" max="0.9" step="0.01" aria-describedby="thrVal">
+            <span class="thr-def" aria-hidden="true"></span>
+          </div>
+          <output class="thr-v" id="thrVal" for="thr"></output>
+          <a class="link-btn" id="eviLink" target="_blank" rel="noopener">怎么测出来的 <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </section>
+
+      <!-- 层析板：同一块板，空时是空板，有结果时是排名 -->
+      <section class="plate-sec" id="plateSec" aria-label="层析板">
+        <div class="plate" id="plate" tabindex="0" aria-describedby="plateHint">
+          <svg class="axis" id="axisSvg" aria-hidden="true"></svg>
+          <div class="scroll" id="plateScroll">
+            <div class="plate-inner" id="plateInner">
+              <svg class="lanes" id="lanesSvg" role="img" aria-label="层析板：每条泳道一个分子"></svg>
+              <div class="snaps" id="snaps" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="readout" id="readout" role="status" hidden></div>
+          <div class="plate-empty" id="plateEmpty" hidden></div>
+        </div>
+        <ul class="legend" id="plateHint">
+          <li><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="6" class="lg-ok"/></svg>实心：两边可信</li>
+          <li><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 12v9" class="lg-tail"/><circle cx="11" cy="9" r="6" class="lg-bad"/></svg>虚线圈 + 拖尾：不可信，尾越长离训练集越远</li>
+          <li>高度：结合分数</li>
+          <li>点的大小与深浅：最高毒性风险</li>
+          <li>底部 <b>毒</b> <b>合</b>：哪一侧过了</li>
+        </ul>
+      </section>
+
+      <!-- 有结果：工具条 + 排名 -->
+      <section class="rank-sec" id="rankSec" aria-label="排名" hidden>
+        <div class="toolbar" id="toolbar">
+          <div class="seg" id="sortSeg" role="radiogroup" aria-label="排序">
+            <button type="button" role="radio" data-k="bind" aria-checked="true">结合</button>
+            <button type="button" role="radio" data-k="risk" aria-checked="false">风险</button>
+            <button type="button" role="radio" data-k="dist" aria-checked="false">距离</button>
+            <button type="button" role="radio" data-k="input" aria-checked="false">原顺序</button>
+          </div>
+          <label class="sw"><input type="checkbox" id="onlyTrusted"><span class="sw-b" aria-hidden="true"></span>只看可信</label>
+          <label class="sw"><input type="checkbox" id="reveal"><span class="sw-b" aria-hidden="true"></span>揭晓实测值</label>
+          <span class="grow"></span>
+          <button class="btn" id="exportBtn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>导出 CSV</button>
+        </div>
+        <div class="tablewrap" id="tableWrap">
+          <div class="table" id="table" role="table" aria-label="53 个分子的排名">
+            <div class="thead" role="row" id="thead"></div>
+            <div class="tbody" id="tbody" role="rowgroup"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="detail" id="detail" aria-label="分子详情" hidden>
+      <div class="detail-in" id="detailIn"></div>
+    </aside>
+  </div>
+</div>
+
+<div class="pop" id="pop" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../../shared/data.js"></script>
+<script src="../../shared/proto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

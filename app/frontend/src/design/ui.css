@@ -1,0 +1,1522 @@
+/* =====================================================================
+   共享组件  ·  ui.css
+   Rhine Lab 模板的组件词汇：方角、发丝线、黑色实心块、草绿填充。只用令牌；
+   悬停只换色/底且只在 (hover: hover) 里；按下 scale(0.96)；过渡写明属性、
+   ease-out、120–240 ms，不写 transition: all。React 侧见 ui/bits.tsx。
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- 按钮 */
+.btn {
+  --bx: var(--sp-5); /* 左右内边距；带图标时图标侧少 2px，视觉上和文字侧等距 */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--hit-lg);
+  padding: 0 var(--bx);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-base);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled, [aria-disabled="true"], .primary, .danger) {
+    background: var(--sunk);
+  }
+}
+.btn:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.96);
+}
+/* 主按钮的底色与悬停擦入在 hud.css；次按钮的发丝边也在那里 */
+.btn.ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+}
+
+@media (hover: hover) {
+  .btn.ghost:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+/* 危险：浅红底 + 红发丝边，字红。悬停加深一档，不换色相 */
+.btn.danger {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .btn.danger:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+}
+/* 小号：桌面也不低于 40px（精确指针的最小点按高度），触屏随 --hit 到 44 */
+.btn.sm {
+  --bx: var(--sp-4);
+  min-height: max(var(--hit), 40px);
+  font-size: var(--fs-md);
+}
+.btn.xl {
+  --bx: var(--sp-6);
+  min-height: var(--hit-xl);
+  font-size: var(--fs-xl);
+}
+.btn:has(> .txt > .ic:first-child) {
+  padding-inline-start: calc(var(--bx) - 2px);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+/* 进行中：按钮自己当进度条。--p 是 0–1，填充只用 transform */
+.btn[aria-busy="true"] {
+  cursor: progress;
+  overflow: hidden;
+}
+.btn .fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0.55;
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+/* 进行中悬停不擦绿：填充条本身就是进度 */
+.btn.primary[aria-busy="true"]::before {
+  display: none;
+}
+.btn .txt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.spin {
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 图标按钮：方块发丝边；.plain 去掉边（嵌在别的控件里时用） */
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--hit-lg);
+  height: var(--hit-lg);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.iconbtn.sm {
+  width: max(var(--hit), 40px);
+  height: max(var(--hit), 40px);
+}
+.iconbtn.plain {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .iconbtn:hover:not(:disabled) {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+.iconbtn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.iconbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.linkbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--hit);
+  padding: var(--sp-2) var(--sp-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--accent-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .linkbtn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* ---------------------------------------------------------------- 选择 chip
+   可选的方块：蛋白、筛选。选中 = 强调色浅底 + 强调色发丝边 + 深绿字。 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.chip small {
+  color: var(--ink-3);
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .chip:hover:not(:disabled) {
+    background: var(--sunk);
+  }
+}
+.chip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chip[aria-checked="true"],
+.chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent-ink);
+}
+@media (hover: hover) {
+  .chip[aria-checked="true"]:hover:not(:disabled),
+  .chip[aria-pressed="true"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+}
+.chip[aria-checked="true"] small,
+.chip[aria-pressed="true"] small {
+  color: var(--accent-ink);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+  }
+}
+
+/* 标签：方块，不是药丸 */
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 20px;
+}
+.lab {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.note {
+  color: var(--ink-3);
+  font-size: var(--fs-md);
+}
+
+/* ---------------------------------------------------------------- 分段控件
+   方块轨道 + 滑动指示块（hud.css 的 .seg::before）：指示块是白底卡片，底缘一条草绿。
+   选中项字重不变，免得切换时各段宽度跳动、指示块量错。 */
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: var(--sp-1);
+  background: var(--sunk);
+  border-radius: var(--r-row);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.seg button {
+  flex: 1;
+  min-height: max(var(--hit), 40px);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-xs); /* 轨道 3 < 内边距 4：没有同心可言，内块直接取最小方角 */
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.seg button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .seg button:hover:not([aria-pressed="true"]) {
+    background: var(--hov);
+    color: var(--ink);
+  }
+}
+.seg button:active {
+  transform: scale(0.96);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: var(--shadow-1), inset 0 -2px 0 var(--accent);
+}
+
+/* ---------------------------------------------------------------- 开关
+   方轨道 + 方滑块：关 = 凹底 + 发丝边 + 灰块；开 = 草绿底 + 黑块。位置也变，不只靠颜色。 */
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--hit-lg);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.switch .sw {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition:
+    background-color var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.switch .sw::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--ink-3);
+  transition:
+    background-color var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease-out-expo);
+}
+.switch:active:not(:disabled) .sw {
+  transform: scale(0.96);
+}
+.switch[aria-checked="true"] .sw {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 50%, transparent);
+}
+.switch[aria-checked="true"] .sw::after {
+  background: var(--solid);
+  transform: translateX(20px);
+}
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.switch .st {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.switch .st b {
+  font-weight: 500;
+  font-size: var(--fs-base);
+}
+.switch .st small {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+/* ---------------------------------------------------------------- 滑块（门限）
+   --p 是填充百分比，由 Slider 写。命中高度 44px。轨道 = 4px 灰线 + 草绿已选段；
+   滑块是一根黑色竖条（模板里「当前位置」的记号）。 */
+.range {
+  position: relative;
+  padding-top: 2px;
+}
+.range input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--hit-lg);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.range input[type="range"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.range input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--p, 0%),
+    var(--line-strong) var(--p, 0%)
+  );
+}
+.range input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 0;
+  background: var(--line-strong);
+}
+.range input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 0;
+  background: var(--accent);
+}
+.range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 24px;
+  margin-top: -10px; /* (轨道 4 − 滑块 24) / 2 */
+  border: 2px solid var(--surface-2);
+  border-radius: var(--r-xs);
+  background: var(--solid);
+  box-shadow: var(--shadow-1);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.range input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 24px;
+  border: 2px solid var(--surface-2);
+  border-radius: var(--r-xs);
+  background: var(--solid);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .range input[type="range"]:hover::-webkit-slider-thumb {
+    background: var(--accent-ink);
+  }
+}
+.range input[type="range"]:active::-webkit-slider-thumb {
+  background: var(--accent-ink);
+}
+.range input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+.range .scale {
+  position: relative;
+  height: 18px;
+  margin-top: -6px;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.range .scale span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.range .scale span:first-child {
+  transform: none;
+}
+.range .scale span:last-child {
+  transform: translateX(-100%);
+}
+
+/* ---------------------------------------------------------------- 输入
+   白底 + 结构发丝边（输入框属于「结构」，该用边）；悬停边变深，聚焦边变草绿 + 焦点环。 */
+.search {
+  position: relative;
+  display: block;
+}
+.search .ic {
+  position: absolute;
+  left: var(--sp-4);
+  top: 50%;
+  margin-top: -9px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.search input,
+.input {
+  width: 100%;
+  min-height: var(--hit-xl);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-row);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 var(--fs-lg) var(--font);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.search input {
+  padding-left: 44px;
+  padding-right: 44px; /* 给右侧清除按钮留位，长文字不钻到它下面 */
+}
+.search input:disabled,
+.input:disabled,
+.textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .search input:hover:not(:disabled, :focus-visible),
+  .input:hover:not(:disabled, :focus-visible),
+  .textarea:hover:not(:disabled, :focus-visible) {
+    border-color: var(--ink-3);
+  }
+}
+.search input:focus-visible,
+.input:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--focus);
+}
+.textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--sp-3) 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-row);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 400 var(--fs-md) / 1.5 var(--mono);
+  resize: vertical;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+/* 触屏上输入框字号 < 16px 会触发 iOS 聚焦放大页面 */
+@media (pointer: coarse) {
+  .textarea {
+    font-size: max(16px, var(--fs-md));
+  }
+}
+/* 搜索框右侧的清除按钮：40px 见方（iconbtn.sm），贴右边 */
+.search .clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  margin-top: -20px;
+}
+/* 去掉浏览器自带的搜索叉，用上面自己的 */
+.search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* ---------------------------------------------------------------- 卡片 / 面板
+   卡片：4px 方角、阴影代替描边（深色靠表面层级，不靠阴影）。
+   面板：内边距 8，里面放 3px 的行；卡片里不再嵌卡片。 */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-1), var(--edge);
+  padding: var(--sp-5);
+}
+.panel {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-2);
+  background: var(--surface);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-1), var(--edge);
+}
+
+/* ---------------------------------------------------------------- 信任小格 毒 / 合
+   实心 = 过了门限；虚线空心（--warn）= 没过；? = 没认出这个分子（--danger）。 */
+.tcs {
+  display: inline-flex;
+  gap: var(--sp-1);
+}
+.tc {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  /* 英文是 Tox / Bind，比单个汉字宽：最小 24 见方，文字多了横向撑开 */
+  min-width: 24px;
+  height: 24px;
+  padding-inline: var(--sp-1);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  cursor: default;
+}
+.tc.ok {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tc.bad {
+  border: 1.5px dashed var(--warn);
+  color: var(--warn-ink);
+  background: transparent;
+}
+.tc.err {
+  border: 1.5px dashed var(--danger);
+  color: var(--danger);
+  background: transparent;
+}
+
+/* ---------------------------------------------------------------- 预报条 KIBA
+   轨道 = 锚定的坐标轴（实测分布 p1–p99）；浅色段 = 四分位范围；圆点 = 预测分数；
+   细竖线 = 实测；斜纹 = 域外（无预报覆盖）。位置由 RangeBar 以百分比写入。 */
+.rbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  min-width: 0;
+  padding-inline: 7px;
+}
+.rbar-track {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 8px;
+  border-radius: 0;
+  background: var(--sunk);
+}
+.rbar-iqr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.rbar-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2.5px var(--rb, var(--surface)),
+    0 1px 3px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.rbar-dot.ghost {
+  background: var(--surface);
+  border: 2px dashed var(--warn);
+  box-shadow: 0 0 0 2px var(--rb, var(--surface));
+}
+.rbar-mk {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  margin: -8px 0 0 -1px;
+  border-radius: 0;
+  background: var(--ink);
+}
+.rbar.hatch .rbar-track {
+  height: 14px;
+  border-radius: 0;
+  background-color: var(--warn-soft);
+  background-image: var(--veil-hatch);
+}
+.rbar-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--sp-3);
+  border: 1px dashed var(--warn);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--warn-ink);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.rbar-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 7px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+/* 压在 --accent-soft 底（预测块）上时，点的描边要跟着底色 */
+.on-soft .rbar-dot {
+  --rb: var(--accent-soft);
+}
+
+/* 行内数值 */
+.val {
+  min-width: 52px;
+  text-align: right;
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+.val.warn {
+  color: var(--warn-ink);
+}
+.rv {
+  display: block;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rv.warn {
+  color: var(--warn-ink);
+}
+
+/* ---------------------------------------------------------------- 「域外」遮罩
+   一个按钮：合上时是虚线盒「域外」，点开露出分数，露出后仍带 warn 色。 */
+.veil {
+  appearance: none;
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease);
+}
+.veil:active {
+  transform: scale(0.96);
+}
+.val.veiled {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px dashed var(--warn);
+  border-radius: var(--r-sm);
+  color: var(--warn-ink);
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 20px;
+}
+/* 大号：单体弹层里整块遮住的数字 */
+.veil.big {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--sp-2);
+  border: 1px dashed var(--warn);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--warn-ink);
+  font-weight: 500;
+}
+.veil.big small {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+/* ---------------------------------------------------------------- 提示 toast
+   白面板 + 阴影 + 左侧 3px 状态条（模板的 ■ 状态标记）。图标色随状态；状态同时有
+   图标形状，不只靠颜色。进 200 ms（淡入 + 上移 + blur），出 150 ms 更轻。 */
+.toasts {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+  z-index: var(--z-toast);
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding-inline: max(var(--sp-4), env(safe-area-inset-left), env(safe-area-inset-right));
+  pointer-events: none;
+}
+.toast {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: min(100%, 560px);
+  padding: var(--sp-3) var(--sp-5) var(--sp-3) calc(var(--sp-5) - 1px);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--line-strong);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  animation: toast-in var(--dur-in) var(--ease-out) both;
+}
+.toast::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+}
+.toast[data-k="warn"]::before {
+  background: var(--warn);
+}
+.toast[data-k="error"]::before {
+  background: var(--danger);
+}
+.toast .ic {
+  color: var(--accent-ink);
+}
+.toast[data-k="ok"] .ic {
+  color: var(--ok-ink);
+}
+.toast[data-k="warn"] .ic {
+  color: var(--warn-ink);
+}
+.toast[data-k="error"] .ic {
+  color: var(--danger);
+}
+.toast .x {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -10px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.toast .x::after {
+  content: "";
+  position: absolute;
+  inset: -8px; /* 视觉 28，可点 44 */
+}
+.toast .x:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .toast .x:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+.toast[data-leaving] {
+  animation: toast-out var(--dur-out) var(--ease-in) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------------------------------------------------------------- 弹层 / 底部抽屉
+   ≥768：居中卡片，200ms 入 / 150ms 出。
+   <768：底部抽屉，--y 由 Sheet 写（半开 / 全开 / 100% = 收起），拖动把手在 .sheet-grab。 */
+.layer {
+  position: fixed;
+  inset: 0;
+  overscroll-behavior: contain;
+  z-index: var(--z-layer);
+  display: grid;
+  place-items: center;
+  padding: max(var(--sp-6), env(safe-area-inset-top)) max(var(--sp-6), env(safe-area-inset-right))
+    max(var(--sp-6), env(safe-area-inset-bottom)) max(var(--sp-6), env(safe-area-inset-left));
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity var(--dur-in) var(--ease);
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--sheet-w, 1000px), 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  background: var(--bg);
+  border-radius: var(--r-sheet);
+  box-shadow: var(--shadow-2), var(--edge);
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition:
+    opacity var(--dur-in) var(--ease),
+    transform var(--dur-in) var(--ease);
+}
+.layer[data-state="open"] .scrim {
+  opacity: 1;
+}
+.layer[data-state="open"] .sheet {
+  opacity: 1;
+  transform: none;
+}
+.layer[data-state="closing"] .scrim {
+  transition-duration: var(--dur-out);
+}
+.layer[data-state="closing"] .sheet {
+  transition-duration: var(--dur-out);
+  transition-timing-function: var(--ease-in);
+}
+.sheet-grab {
+  flex: none;
+  padding: var(--sp-2) var(--sp-5) var(--sp-3);
+  background: var(--surface);
+  touch-action: none;
+  user-select: none;
+}
+.sheet-handle {
+  display: none;
+  width: 40px;
+  height: 5px;
+  margin: var(--sp-1) auto var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  touch-action: pan-y;
+}
+@media (min-width: 880px) {
+  .sheet-grab {
+    padding-inline: var(--sp-6);
+  }
+  .sheet-body {
+    padding: var(--sp-5) var(--sp-6) 28px;
+  }
+}
+
+/* 对话框：小而居中，任何宽度都不变成抽屉 */
+.layer[data-kind="dialog"] .sheet {
+  --sheet-w: 440px;
+  background: var(--surface);
+  border-radius: var(--r-panel);
+}
+.dlg {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+}
+.dlg h2 {
+  font-size: var(--fs-2xl);
+}
+.dlg p {
+  color: var(--ink-2);
+}
+.dlg .acts {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+@media (max-width: 767px) {
+  .layer[data-kind="sheet"] {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .layer[data-kind="sheet"] .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 92dvh;
+    max-height: none;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    opacity: 1;
+    transform: translateY(var(--y, 100%));
+    transition: transform var(--dur-in) var(--ease);
+  }
+  .layer[data-kind="sheet"][data-state="open"] .sheet {
+    transform: translateY(var(--y, 100%));
+  }
+  .layer[data-kind="sheet"][data-state="closing"] .sheet {
+    transition-duration: var(--dur-out);
+  }
+  .layer[data-kind="sheet"] .sheet.dragging {
+    transition: none !important;
+  }
+  .layer[data-kind="sheet"] .sheet-handle {
+    display: block;
+  }
+  .layer[data-kind="sheet"] .sheet-grab {
+    padding-top: 2px;
+  }
+  /* 半开时卡片仍是满高、只是整体下移 --reach；在内容底部垫出同样的高度，
+     滚到底时最后一行正好停在屏幕底边，不会被藏在视口外面。 */
+  .layer[data-kind="sheet"] .sheet-body {
+    scrollbar-gutter: auto; /* 触屏是浮层滚动条；占位槽只会让左右边距不对称 */
+    padding-bottom: calc(var(--reach, 0px) + var(--sp-6) + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------------------------------------------------------------- 弹出菜单
+   白面板（surface-2）+ 阴影；项是 2px 方角（面板 4 < 内边距 8，无同心可言）。
+   进 160 ms（淡入 + 上移 + blur），出 100 ms。窄屏改成贴视口左右边距的 fixed 面板，
+   不然靠右的触发按钮会把 288px 的面板推出视口左缘。 */
+.menu {
+  position: relative;
+  display: inline-flex;
+}
+.menu-pop {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  z-index: var(--z-menu);
+  min-width: 280px;
+  max-width: min(320px, calc(100vw - 2 * var(--sp-4)));
+  padding: var(--sp-2);
+  border-radius: var(--r-lg);
+  max-height: calc(100dvh - var(--topbar-h) - var(--sp-4));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--line-strong);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top right;
+  filter: blur(4px);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease),
+    filter var(--dur-fast) var(--ease);
+}
+.menu-pop[data-align="end"] {
+  right: 0;
+}
+.menu-pop[data-align="start"] {
+  left: 0;
+  transform-origin: top left;
+}
+.menu-pop[data-state="open"] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.menu-pop[data-state="closing"] {
+  transition-duration: 100ms;
+  transition-timing-function: var(--ease-in);
+}
+/* 减少动效：只淡入，不位移、不模糊 */
+@media (prefers-reduced-motion: reduce) {
+  .menu-pop {
+    transform: none;
+    filter: none;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+}
+@media (max-width: 479px) {
+  .menu-pop {
+    position: fixed;
+    top: calc(var(--topbar-h) - var(--sp-1));
+    left: var(--sp-4);
+    right: var(--sp-4);
+    min-width: 0;
+    max-width: none;
+  }
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+/* 焦点 = 底色 + 焦点环，和悬停（只有底色）区分得开 */
+.menu-item:focus-visible {
+  background: var(--sunk);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .menu-item:hover {
+    background: var(--sunk);
+  }
+}
+.menu-item:active {
+  background: var(--line);
+}
+.menu-item .ic {
+  color: var(--ink-3);
+}
+.menu-item[data-tone="danger"] {
+  color: var(--danger);
+}
+.menu-item[data-tone="danger"] .ic {
+  color: inherit;
+}
+@media (hover: hover) {
+  .menu-item[data-tone="danger"]:hover {
+    background: var(--danger-soft);
+  }
+}
+/* 当前页：草绿浅底 + 左缘 2px 草绿条（模板的「当前」记号），不只靠颜色 */
+.menu-item[aria-current="page"] {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--accent-ink);
+}
+.menu-item[aria-current="page"] .ic {
+  color: inherit;
+}
+.menu-sep {
+  height: 1px;
+  margin: 6px var(--sp-2);
+  background: var(--line);
+}
+/* 说明行：可以折行（中文健康文案很长）；圆点跟第一行对齐 */
+.menu-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------- 提示窗 tooltip / Hint
+   黑色实心块（模板的 HUD 读数条）。淡入 + 朝外侧 4px 滑入（只在 no-preference 里位移）。 */
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+.tip[data-dismissed][data-side] .tip-pop {
+  opacity: 0;
+}
+.tip-pop {
+  position: absolute;
+  z-index: var(--z-menu);
+  width: max-content;
+  max-width: min(260px, calc(100vw - 2 * var(--sp-4)));
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-xs);
+  background: var(--solid);
+  color: var(--on-solid);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.tip[data-side="bottom"] .tip-pop {
+  top: calc(100% + 6px);
+}
+.tip[data-side="top"] .tip-pop {
+  bottom: calc(100% + 6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tip[data-side="bottom"] .tip-pop {
+    transform: translateY(-4px);
+  }
+  .tip[data-side="top"] .tip-pop {
+    transform: translateY(4px);
+  }
+  .tip:focus-within .tip-pop,
+  .tip[data-pinned] .tip-pop {
+    transform: none;
+  }
+}
+.tip[data-align="center"] .tip-pop {
+  left: 50%;
+  translate: calc(-50% + var(--tip-dx, 0px)) 0;
+}
+.tip[data-align="start"] .tip-pop {
+  left: 0;
+  translate: var(--tip-dx, 0px) 0;
+}
+.tip[data-align="end"] .tip-pop {
+  right: 0;
+  translate: var(--tip-dx, 0px) 0;
+}
+.tip:focus-within .tip-pop,
+.tip[data-pinned] .tip-pop {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .tip:hover .tip-pop {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tip:hover .tip-pop {
+    transform: none;
+  }
+}
+/* 问号：说明折叠成一个小圆（圆点是少数该保持圆的东西） */
+.hint-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.hint-btn:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .hint-btn:hover {
+    background: var(--line-strong);
+    color: var(--ink);
+  }
+}
+/* ---------------------------------------------------------------- 命中区
+   视觉尺寸不变，用 ::after 把可点区域外扩（mifb：Minimum Hit Area）。
+   精确指针外扩到约 32px，触屏到 44px。 */
+.hint-btn,
+.veil,
+.linkbtn,
+.evlink,
+.hdot {
+  position: relative;
+}
+.hint-btn::after,
+.veil::after,
+.linkbtn::after,
+.evlink::after,
+.hdot::after {
+  content: "";
+  position: absolute;
+}
+.hint-btn::after {
+  inset: calc(-1 * var(--sp-2));
+}
+.hdot::after {
+  inset: calc(-1 * var(--sp-1));
+}
+.veil::after {
+  inset: calc(-1 * var(--sp-1)) 0;
+}
+.linkbtn::after {
+  inset: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1));
+}
+.evlink::after {
+  inset: -5px 0;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .hint-btn::after {
+    inset: calc(-1 * var(--sp-3));
+  }
+  /* 左右只外扩到相邻元素的间隙，上下补到 44 */
+  .hdot::after {
+    inset: -10px -2px;
+  }
+  .veil::after {
+    inset: calc(-1 * var(--sp-3)) 0;
+  }
+  .linkbtn::after,
+  .evlink::after {
+    inset: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-1));
+  }
+  .seg button {
+    min-width: var(--hit);
+  }
+}
+
+/* ---------------------------------------------------------------- 骨架 */
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.sk-stack {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* ---------------------------------------------------------------- 进度条
+   模板的写法：一根发丝线 + 压在上面的粗段（草绿）。value 缺失时粗段来回扫。 */
+.progress {
+  position: relative;
+  height: 6px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 1px no-repeat;
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  transition: transform var(--dur-slow) var(--ease);
+}
+.progress[data-indeterminate="true"] i {
+  width: 40%;
+  transform: none;
+  animation: sweep 1.2s var(--ease) infinite;
+}
+/* 减少动效：不来回扫，整条淡色静止，仍能看出「在进行中」 */
+@media (prefers-reduced-motion: reduce) {
+  .progress[data-indeterminate="true"] i {
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* ---------------------------------------------------------------- 空状态
+   斜纹圆 = 「这里没有预报」。永远带下一步动作。 */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: 40px var(--sp-5);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), var(--edge);
+  text-align: center;
+}
+.empty .hd {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1.5px dashed var(--warn);
+  border-radius: 50%;
+  background-color: var(--warn-soft);
+  background-image: var(--veil-hatch);
+  color: var(--warn-ink);
+}
+.empty[data-k="error"] .hd {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+  background-image: none;
+  color: var(--danger);
+}
+.empty .hd .ic {
+  width: 26px;
+  height: 26px;
+}
+.empty h2 {
+  font-size: var(--fs-2xl);
+}
+.empty p {
+  max-width: 46ch;
+  color: var(--ink-2);
+}
+.empty .acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+/* ---------------------------------------------------------------- 杂项 */
+/* 入场：只在第一次结果出现时用；--i 是序号 */
+.enter {
+  animation: rise var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 22ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 后端画的 2D 结构图是黑线白底 SVG；深色配色下整体反相，底色透明 */
+.mol-svg svg rect {
+  fill: transparent !important;
+}
+[data-scheme="dark"] .mol-svg svg {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .iconbtn:active,
+  .chip:active,
+  .seg button:active,
+  .hint-btn:active,
+  .toast .x:active,
+  .switch:active .sw,
+  .veil:active {
+    transform: none !important;
+  }
+  .sk {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 行内链接 / 代码行 */
+/* 指向证据页某一节的行内链接 */
+.evlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .evlink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* 一行代码 + 复制按钮：命令、SMILES。放不下时横向滚，不截断 */
+.codeline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) 14px;
+  border-radius: var(--r-ctl);
+  background: var(--sunk);
+}
+.codeline code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  color: var(--ink-2);
+  font: 400 var(--fs-sm) / 1.4 var(--mono);
+  white-space: nowrap;
+}

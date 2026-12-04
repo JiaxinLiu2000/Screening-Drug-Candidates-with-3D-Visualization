@@ -1,47 +1,55 @@
 /**
  * 配色偏好的测试。
  *
- * 这里只测纯函数（`flipPalette` / `isDarkPalette`）。`loadPrefs` 要 DOM 的
- * localStorage，node:test 里没有，而给它造一个假的只会测到那个假的。
+ * 这里只测纯函数（`flipPalette` / `isDarkPalette` / `migratePalette`）。
+ * `loadPrefs` 要 DOM 的 localStorage，node:test 里没有，而给它造一个假的只会测到
+ * 那个假的。
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { PREFS_DEFAULT, flipPalette, isDarkPalette, type Prefs } from "./storage.ts";
+import { PREFS_DEFAULT, flipPalette, isDarkPalette, migrateLang, migratePalette } from "./storage.ts";
 
-const prefs = (patch: Partial<Prefs>): Prefs => ({ ...PREFS_DEFAULT, ...patch });
+test("默认配色是 chalk", () => {
+  assert.equal(PREFS_DEFAULT.palette, "chalk");
+});
 
 test("深浅由配色决定", () => {
-  assert.equal(isDarkPalette("journal"), false);
-  assert.equal(isDarkPalette("vellum"), false);
-  assert.equal(isDarkPalette("observatory"), true);
-  assert.equal(isDarkPalette("darkroom"), true);
+  assert.equal(isDarkPalette("chalk"), false);
+  assert.equal(isDarkPalette("nightshift"), true);
 });
 
-test("切一下进深色，再切一下回到原来那套", () => {
-  // 这是这个按钮唯一的职责。以前它改的是一个叫 theme 的偏好，而那个偏好被
-  // 配色层整个盖住，所以图标会换、页面不动 —— 回归就从这里挡住。
-  const start = prefs({ palette: "letterpress", paletteBack: "vellum" });
-  const dark = { ...start, ...flipPalette(start) };
-  assert.equal(isDarkPalette(dark.palette), true, "第一下要进深色");
-
-  const back = { ...dark, ...flipPalette(dark) };
-  assert.equal(
-    back.palette,
-    "letterpress",
-    "回来要回到切走前那一套，而不是粗暴地落到默认的 journal",
-  );
+test("切一下进深色，再切一下回到浅色", () => {
+  // 这是这个按钮唯一的职责。只有两套配色，所以切换就是在两套之间换。
+  const dark = flipPalette("chalk");
+  assert.equal(dark, "nightshift");
+  assert.equal(flipPalette(dark), "chalk");
 });
 
-test("paletteBack 和要去的那一侧不符时，退回该侧默认值", () => {
-  // 用户中途在设置里直接挑了另一套浅色，于是 paletteBack 还停在浅色上。
-  const p = prefs({ palette: "blueprint", paletteBack: "vellum" });
-  assert.equal(flipPalette(p).palette, "observatory");
+test("旧版配色 id 按深浅迁移", () => {
+  // 老用户 localStorage 里存的是六套之一：浅色归 chalk，深色归 nightshift
+  for (const id of ["vellum", "journal", "blueprint", "letterpress"]) {
+    assert.equal(migratePalette(id), "chalk", id);
+  }
+  for (const id of ["darkroom", "observatory"]) {
+    assert.equal(migratePalette(id), "nightshift", id);
+  }
+  // 新 id 原样保留
+  assert.equal(migratePalette("chalk"), "chalk");
+  assert.equal(migratePalette("nightshift"), "nightshift");
 });
 
-test("不认识的 paletteBack 不会被写回 <html>", () => {
-  // paletteBack 来自 localStorage，用户可写。它若原样流回 palette，就等于
-  // 把任意字符串交给 CSS 选择器。
-  const p = prefs({ palette: "observatory", paletteBack: "__proto__" });
-  assert.equal(flipPalette(p).palette, "journal");
+test("不认识的配色 id 回默认，不会被写回 <html>", () => {
+  // 值来自 localStorage，用户可写。它若原样流进 data-palette，就等于把任意
+  // 字符串交给 CSS 选择器；原型链上的名字（toString）也不能被当成合法 id。
+  for (const bad of ["__proto__", "toString", "constructor", "<img onerror=x>", "", 3, null, undefined]) {
+    assert.equal(migratePalette(bad), "chalk", String(bad));
+  }
+});
+
+test("默认英文；旧偏好（没有 lang）与坏值都落到英文，只有 zh 保留", () => {
+  assert.equal(PREFS_DEFAULT.lang, "en");
+  assert.equal(migrateLang(undefined), "en");
+  assert.equal(migrateLang("zh"), "zh");
+  for (const bad of ["zh-CN", "ZH", "", 1, null, "__proto__"]) assert.equal(migrateLang(bad), "en", String(bad));
 });

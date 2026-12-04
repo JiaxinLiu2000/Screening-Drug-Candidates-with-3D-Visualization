@@ -1,0 +1,277 @@
+/* =====================================================================
+   基础  ·  base.css
+   重置、排版、滚动条、焦点、选中、减少动效。浏览器自带的那几处（滚动条、选区、
+   光标、焦点环、数字）也要从配色里取色，否则就是默认值。
+   ===================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* 页面滚动条常驻占位：弹层锁滚动、内容变长变短时，版心不左右跳 */
+  scrollbar-gutter: stable;
+  /* 吸顶的顶栏会盖住被聚焦/被锚点跳到的元素：滚动时让出它的高度 */
+  scroll-padding-top: calc(var(--topbar-h) + var(--sp-4));
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* 模板底图：纸面上一层极细的横向扫描线 */
+  background: var(--scanlines), var(--bg);
+  color: var(--ink);
+  font: 400 var(--fs-base) / var(--lh-body) var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* 数字一律等宽对齐：表里、条上、门限滑块上的数字都不该随字形宽度跳 */
+  font-variant-numeric: tabular-nums;
+}
+/* 页脚贴底：内容短的页（连不上、空历史）页脚也落在视口底部 */
+#root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 弹层打开时锁住页面滚动 */
+body[data-lock] {
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-title);
+  text-wrap: balance;
+}
+/* 模板的小标签：标题上方那行草绿、全大写、字距撑开的字（「ARCHIVE INDEX」）。
+   只放能说明下面是什么的信息（所在页、条数、状态），不做纯装饰。 */
+.eyebrow {
+  display: block;
+  color: var(--accent-ink);
+  font: 600 var(--fs-2xs) / 1.3 var(--font-display);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+/* 模板的字段名：灰色小号大写（「DEPARTMENT」「PRESENTER」） */
+.label {
+  color: var(--ink-3);
+  font: 600 var(--fs-2xs) / 1.3 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* 模板的状态方块「■ ACTIVE」：颜色由使用处给 */
+.sq {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+/* 图片 1px 内描边：浅色纯黑 10%、深色纯白 10%，不随色相走 */
+img {
+  outline: 1px solid var(--img-outline);
+  outline-offset: -1px;
+}
+code,
+kbd,
+samp {
+  font-family: var(--mono);
+}
+code {
+  font-size: 0.92em;
+}
+kbd {
+  font: 500 var(--fs-xs) / 1 var(--font);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--sunk);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+[hidden] {
+  display: none !important;
+}
+
+/* 只给读屏看 */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 图标：18px 方块，颜色继承 */
+.ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- 滚动条
+   模板的 HUD 语汇：细、方、轨道透明；滑块取自墨色，悬停加深，拖动时变草绿。
+   页面和每一个内部滚动区都用同一套（两套配色下对 --bg / --surface / --sunk 都可辨）。
+   Chromium 118+ 一旦见到标准的 scrollbar-color/width 就会忽略 ::-webkit-scrollbar，
+   悬停态也就没了；所以标准属性只给没有 WebKit 伪元素的 Firefox，其余走伪元素。 */
+:root {
+  --sb-thumb: color-mix(in srgb, var(--ink) 26%, transparent);
+  --sb-thumb-hover: color-mix(in srgb, var(--ink) 48%, transparent);
+  --sb-thumb-active: var(--accent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-thumb) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+/* 3px 透明边夹出 4px 宽的方条；悬停时边收到 2px，条变粗，命中区始终是整条 10px */
+::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  min-width: 40px;
+  background: var(--sb-thumb);
+  border: 3px solid transparent;
+  border-radius: 0;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sb-thumb-hover);
+  border-width: 2px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--sb-thumb-active);
+  border-width: 2px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* 内部滚动区的统一写法：滚动到头不连带页面，占位槽防抖动 */
+.scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+/* 横向滚动区（表格、长条）：不占竖向槽，横向滚到头不带动页面后退手势 */
+.scroller-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* 精细指针下关掉整页的橡皮筋回弹；触屏保留下拉刷新等系统手势 */
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 选区、光标、焦点 */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* 给 <main> 做程序化聚焦用，不画环 */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* 双击缩放延迟：交互控件上关掉，点按立即响应 */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+label,
+[role="button"],
+[role="switch"],
+[role="menuitem"] {
+  touch-action: manipulation;
+}
+
+/* 触屏与窄屏：命中区不小于 44px */
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    --hit: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------- 减少动效
+   策略（按 Chrome 的 motion 指南）：默认静态，空间运动只在 no-preference 里加；
+   颜色/底色过渡保留。动画关掉后元素必须停在终态（基础样式就是终态，所以
+   `animation: none` 就够了），不能停在 opacity: 0。不做全局 0.001ms 一刀切：
+   那会把转圈冻在半途。忙标记另有静态形态（.cells 前三格亮、.spin 静止弧线）。
+   JS 驱动的动效（useFlip / useTween / Decode / CountUp）自己查同一个媒体查询。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -840,8 +840,15 @@ def dock(smiles: str, pdb_id: str, cancel=None) -> dict:
     job with progress for that reason, never a blocking request, and `cancel`
     (a `threading.Event`) really stops the Vina process rather than only
     stopping the caller from waiting.
+
+    The demo set is docked ahead of time into every prepared pocket
+    (`src/58_prebuild_demo_vina.py`), so a molecule that was prebuilt with
+    *this* Vina version, exhaustiveness and seed is answered from
+    `results/demo_vina_poses/` in milliseconds. A miss runs Vina as before.
     """
     from rdkit import Chem
+
+    from app.backend import vina_cache
 
     from tox21lib import docking as dk
 
@@ -852,15 +859,24 @@ def dock(smiles: str, pdb_id: str, cancel=None) -> dict:
         raise ServiceError(
             f"no prepared pocket for {pdb_id!r}. The 3D view only offers "
             "structures that exist under receptors/.")
-    if not dk.VINA_EXE.exists():
-        raise ServiceError(
-            f"AutoDock Vina is not installed at {dk.VINA_EXE}. "
-            "Run python src/29_self_docking.py once to fetch and verify it.")
-
     mol = Chem.MolFromSmiles(smiles)
     if mol is None or mol.GetNumAtoms() == 0:
         raise ServiceError("RDKit could not parse that SMILES, so there is "
                            "nothing to dock.")
+
+    # The InChIKey, not the SMILES string, so a differently written form of
+    # the same compound still hits.
+    cached = vina_cache.lookup(Chem.MolToInchiKey(mol), pdb_id,
+                               vina_version=dk.VINA_VERSION,
+                               exhaustiveness=dk.EXHAUSTIVENESS,
+                               seed=DOCK_VINA_SEED)
+    if cached is not None:
+        return cached
+
+    if not dk.VINA_EXE.exists():
+        raise ServiceError(
+            f"AutoDock Vina is not installed at {dk.VINA_EXE}. "
+            "Run python src/29_self_docking.py once to fetch and verify it.")
 
     pocket = json.loads(pocket_path.read_text(encoding="utf-8"))
     size = [pocket["box_max"][i] - pocket["box_min"][i] for i in range(3)]
@@ -909,6 +925,7 @@ def dock(smiles: str, pdb_id: str, cancel=None) -> dict:
             "vina_version": dk.VINA_VERSION,
             "exhaustiveness": dk.EXHAUSTIVENESS,
             "seed": DOCK_VINA_SEED,
+            "source": "job",
         }
     finally:
         shutil.rmtree(work, ignore_errors=True)

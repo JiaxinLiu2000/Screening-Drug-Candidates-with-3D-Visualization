@@ -10,7 +10,8 @@
     "moduleResolution": "nodenext",
     "types": [
       "node",
-      "jsdom"
+      "jsdom",
+      "vite/client"
     ],
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,

@@ -15,6 +15,8 @@
  *    分子永远点不动。
  */
 
+import { SHELL } from "../i18n/shell";
+import { currentLang } from "./storage";
 import { useEffect } from "react";
 import {
   ApiError,
@@ -150,7 +152,7 @@ async function run(entry: Entry, smiles: string, pdbId: string) {
     });
     if (entry.abort.signal.aborted) return;
     if (done.status === "error" || !done.result) {
-      fail(done.error ?? "对接失败。");
+      fail(done.error ?? SHELL[currentLang()].dockFailed);
       return;
     }
     entry.status = "done";
@@ -160,7 +162,7 @@ async function run(entry: Entry, smiles: string, pdbId: string) {
   } catch (err) {
     if (entry.abort.signal.aborted) return;
     if (err instanceof ApiError && err.kind === "aborted") return;
-    fail(err instanceof ApiError ? err.advice : "对接没跑起来。");
+    fail(err instanceof ApiError ? err.advice : SHELL[currentLang()].dockNotStarted);
   }
 }
 

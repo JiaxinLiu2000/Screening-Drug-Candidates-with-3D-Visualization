@@ -24,6 +24,12 @@ import {
 } from "./api";
 import { EMPTY_CATALOGUE, loadCatalogue, type Catalogue } from "./catalogue";
 
+import { SHELL } from "../i18n/shell";
+import { currentLang } from "./storage";
+
+/** 启动日志里每步的状态说明，按出错/完成那一刻的语言写。 */
+const detail = () => SHELL[currentLang()].stepDetail;
+
 export type StepState = "wait" | "run" | "done" | "fail";
 
 export interface BootStep {
@@ -56,10 +62,11 @@ export interface Boot {
 }
 
 const STEPS: { id: string; label: string }[] = [
-  { id: "health", label: "连上打分服务" },
-  { id: "models", label: "确认模型载好了" },
-  { id: "targets", label: "取蛋白清单" },
-  { id: "names", label: "取蛋白名字" },
+  // label 只是占位；显示的名字由 i18n/shell.ts 的 steps[id] 按语言给
+  { id: "health", label: "health" },
+  { id: "models", label: "models" },
+  { id: "targets", label: "targets" },
+  { id: "names", label: "names" },
 ];
 
 /**
@@ -125,7 +132,7 @@ export function useBoot(): Boot {
         for (;;) {
           health = await getHealth({ signal, timeoutMs: COLD_TIMEOUT_MS });
           if (health.state !== "loading" || Date.now() > deadline) break;
-          mark("health", "run", "模型加载中");
+          mark("health", "run", detail().loadingModels);
           await new Promise((r) => setTimeout(r, 700));
           if (signal?.aborted) return;
         }
@@ -136,7 +143,7 @@ export function useBoot(): Boot {
         }
       } catch (err) {
         if (err instanceof ApiError && err.kind === "aborted") return;
-        mark("health", "fail", err instanceof ApiError ? err.advice : "连不上");
+        mark("health", "fail", err instanceof ApiError ? err.advice : detail().unreachable);
       }
 
       if (health?.ok) {
@@ -145,24 +152,24 @@ export function useBoot(): Boot {
           const models = await getModels({ signal });
           const loaded = models.models.filter((m) => m.loaded).length;
           if (loaded === 0) {
-            mark("models", "fail", "一个模型都没载入");
+            mark("models", "fail", detail().noModelLoaded);
           } else {
-            mark("models", "done", `${loaded} 个在内存里`);
+            mark("models", "done", detail().inMemory(loaded));
           }
           if (!cancelled) setData((d) => ({ ...d, models }));
         } catch (err) {
           if (err instanceof ApiError && err.kind === "aborted") return;
-          mark("models", "fail", err instanceof ApiError ? err.advice : "读不到");
+          mark("models", "fail", err instanceof ApiError ? err.advice : detail().unreadable);
         }
 
         mark("targets", "run");
         try {
           const targets = await getTargets({ signal });
-          mark("targets", "done", `${targets.targets.length} 个`);
+          mark("targets", "done", detail().count(targets.targets.length));
           if (!cancelled) setData((d) => ({ ...d, targets: targets.targets }));
         } catch (err) {
           if (err instanceof ApiError && err.kind === "aborted") return;
-          mark("targets", "fail", err instanceof ApiError ? err.advice : "读不到");
+          mark("targets", "fail", err instanceof ApiError ? err.advice : detail().unreadable);
         }
 
         // 名字取不到不拦着进应用：界面会退回显示登录号，并说明白名字没载入。
@@ -170,11 +177,11 @@ export function useBoot(): Boot {
         mark("names", "run");
         try {
           const catalogue = await loadCatalogue(signal);
-          mark("names", "done", `${catalogue.total} 个有名字`);
+          mark("names", "done", detail().namesLoaded(catalogue.total));
           if (!cancelled) setData((d) => ({ ...d, catalogue }));
         } catch {
           if (cancelled) return;
-          mark("names", "fail", "只能显示登录号");
+          mark("names", "fail", detail().accessionsOnly);
         }
       }
 

@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="zh-CN" data-palette="journal">
+<html lang="en" data-palette="chalk" data-scheme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>星轨 · 分子筛选</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Orbit · Rhine Lab molecule screening</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="color-scheme" content="light dark" />
+    <!-- 浏览器顶栏颜色。这里是 chalk 的 --bg；boot-palette.js 与 store 会随配色改它。 -->
+    <meta name="theme-color" content="#e9e6e1" />
     <meta
       name="description"
-      content="给一批分子打结合分数和毒性风险，并标出哪些数字不该信。"
+      content="Score a batch of molecules for target binding and toxicity risk, and mark which numbers should not be trusted."
     />
 
     <!-- 策略逐条的理由见 SECURITY.md §3。生产部署必须由服务器下发同一份
@@ -20,15 +22,8 @@
     <!-- 外链不把来源地址泄露出去。这个界面没有外链，但策略应该先于链接存在。 -->
     <meta name="referrer" content="no-referrer" />
 
-    <!-- 和 CSS 并行下载，省一个往返。crossorigin 必须有：字体一律按 CORS
-         模式请求，少了它会下载两次。 -->
-    <link
-      rel="preload"
-      href="/fonts/outfit-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
+    <!-- 不预载字体：标题字先用系统的 Bahnschrift（Windows），没有才取自托管的
+         Barlow。预载会让 Windows 用户白下一份用不上的字体。 -->
 
     <!-- 必须同步、必须在样式之前：它负责在第一帧之前把保存的配色写上去。
          独立文件而不是内联，因为 CSP 不允许内联脚本。 -->
@@ -38,10 +33,10 @@
     <div id="root"></div>
     <noscript>
       <div style="padding: 2rem; font: 16px/1.6 system-ui">
-        <h1 style="margin: 0 0 0.5rem">这个界面需要 JavaScript</h1>
+        <h1 style="margin: 0 0 0.5rem">This interface needs JavaScript</h1>
         <p style="margin: 0; max-width: 40em">
-          它要在浏览器里画三维结构和交互图表。打开 JavaScript 后刷新即可。
-          不想开的话，后端的 <code>/api/screen</code> 可以直接用命令行调。
+          It draws 3D structures and interactive charts in the browser. Enable JavaScript and reload.
+          If you prefer not to, the backend's <code>/api/screen</code> can be called directly from the command line.
         </p>
       </div>
     </noscript>

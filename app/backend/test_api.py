@@ -636,6 +636,253 @@ class PredictedPose(unittest.TestCase):
         self.assertEqual(response.json()["error"]["code"], "pose_asset_none")
 
 
+class PrebuiltPose(unittest.TestCase):
+    """The demo's prebuilt EGFR poses, served from a cache built in a temp dir.
+
+    The real cache takes hours to produce and is absent on a fresh clone, so
+    every test here builds its own and none requires the prebuild to have run.
+    """
+
+    SMILES = "CCOc1ccccc1"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from rdkit import Chem
+
+        cls.client = client()
+        cls.key = Chem.MolToInchiKey(Chem.MolFromSmiles(cls.SMILES))
+        cls.sdf = b"fixture\n  not a real pose\n$$$$\n"
+
+    def setUp(self) -> None:
+        import tempfile
+        from unittest import mock
+
+        from app.backend import pose_cache
+
+        self.pose_cache = pose_cache
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        patch = mock.patch.object(pose_cache, "DIR", self.dir)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.addCleanup(self._tmp.cleanup)
+        self._reset()
+        self.addCleanup(self._reset)
+
+    def _reset(self) -> None:
+        self.pose_cache._STAMP, self.pose_cache._PARSED = None, {}
+
+    def _build(self, sha256: str | None = None) -> None:
+        import hashlib
+
+        (self.dir / f"{self.key}.sdf").write_bytes(self.sdf)
+        manifest = {
+            "generated_by": "src/57_prebuild_demo_poses.py", "image": "fixture",
+            "backend": "docker-cuda", "target": "P00533", "receptor_pdb": "3POZ",
+            "poses": {self.key: {
+                "slug": "fixture", "name": "Fixture", "smiles": self.SMILES,
+                "method": "DiffDock-L (10 poses)", "rank": 1, "confidence": -0.5,
+                "posebusters_valid": True, "posebusters_checks_passed": 18,
+                "posebusters_checks_total": 19,
+                "search": "blind whole-protein; no pocket supplied",
+                "sdf": f"{self.key}.sdf",
+                "sha256": sha256 or hashlib.sha256(self.sdf).hexdigest(),
+                "seconds": 1.0, "generated_at": "2026-01-01T00:00:00+00:00"}}}
+        (self.dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def _get(self, smiles: str, target_id: str):
+        response = self.client.get("/api/predicted-pose",
+                                   params={"smiles": smiles, "target_id": target_id})
+        self.assertEqual(response.status_code, 200)
+        return response.json()["pose"]
+
+    def test_a_cached_pair_is_served_as_prebuilt_without_an_rmsd(self) -> None:
+        """`prebuilt` is not `archive`: there is no crystal, so no RMSD.
+
+        A number here would be invented, and the pose must be offered only
+        for the protein it was docked into.
+        """
+        self._build()
+        pose = self._get(self.SMILES, "P00533")
+        self.assertEqual(pose["source"], "prebuilt")
+        self.assertIsNone(pose["rmsd_angstrom"])
+        self.assertEqual(pose["pdb_id"], "3POZ")
+        self.assertEqual(pose["ligand"], f"/api/predicted-pose/cached/{self.key}/ligand")
+        self.assertEqual(pose["receptor"], "/api/predicted-pose/3POZ/receptor")
+        self.assertEqual(pose["posebusters_checks_total"], 19)
+        self.assertIsNone(self._get(self.SMILES, "P24941"))
+        served = self.client.get(pose["ligand"])
+        self.assertEqual(served.status_code, 200)
+        self.assertEqual(served.content, self.sdf)
+
+    def test_a_tampered_sdf_is_refused_not_served(self) -> None:
+        """The confidence and PoseBusters counts describe one set of coordinates."""
+        self._build()
+        (self.dir / f"{self.key}.sdf").write_bytes(self.sdf + b"tampered")
+        response = self.client.get(f"/api/predicted-pose/cached/{self.key}/ligand")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "pose_asset_modified")
+
+    def test_an_unknown_key_is_a_404_in_the_error_envelope(self) -> None:
+        self._build()
+        response = self.client.get("/api/predicted-pose/cached/AAAAAAAAAAAAAA-BBBBBBBBBB-C/ligand")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "pose_asset_none")
+
+    def test_the_cached_listing_is_exactly_the_cached_keys(self) -> None:
+        """The launch screen says "instant pose" for precisely these molecules."""
+        self._build()
+        listing = self.client.get("/api/predicted-pose/cached").json()
+        self.assertEqual(listing["inchikeys"], [self.key])
+        self.assertEqual(listing["receptor_pdb"], "3POZ")
+        self.assertEqual(listing["target"], "P00533")
+        self.assertEqual(listing["backend"], "docker-cuda")
+
+    def test_an_empty_cache_changes_nothing_else(self) -> None:
+        """A fresh clone has no cache: no error, no pose, archive still works."""
+        self.assertFalse(any(self.dir.iterdir()))
+        self.assertIsNone(self._get(self.SMILES, "P00533"))
+        listing = self.client.get("/api/predicted-pose/cached")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.json()["inchikeys"], [])
+        archived = self._get(PredictedPose.LIGAND, "P00533")
+        self.assertEqual(archived["source"], "archive")
+        self.assertIsNotNone(archived["rmsd_angstrom"])
+
+    def test_a_malformed_manifest_is_refused_loudly(self) -> None:
+        (self.dir / "manifest.json").write_text('{"poses": {"x": 1}}', encoding="utf-8")
+        response = self.client.get("/api/predicted-pose/cached")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "pose_cache_malformed")
+
+    def test_a_manifest_finished_while_serving_is_picked_up(self) -> None:
+        """No restart after the prebuild completes."""
+        self.assertEqual(self.client.get("/api/predicted-pose/cached").json()["inchikeys"], [])
+        self._build()
+        self.assertEqual(self.client.get("/api/predicted-pose/cached").json()["inchikeys"],
+                         [self.key])
+
+    def test_the_button_hands_back_the_prebuilt_pose_instead_of_docking(self) -> None:
+        """The panel and the button answer the same question about one molecule.
+
+        `POST /api/pose-jobs` used to start a ten-minute container even while
+        the panel beside it was already showing a prebuilt pose for that exact
+        molecule. A cached molecule now comes back as a finished job, which
+        also means it works on a host with no docker at all.
+        """
+        self._build()
+        response = self.client.post("/api/pose-jobs",
+                                    json={"smiles": self.SMILES, "target_id": "P00533"})
+        self.assertEqual(response.status_code, 202)
+        job_id = response.json()["job_id"]
+        self.assertEqual(response.json()["status"], "done")
+
+        job = self.client.get(f"/api/pose-jobs/{job_id}").json()
+        self.assertEqual(job["status"], "done")
+        self.assertEqual(job["pose"]["source"], "prebuilt")
+        self.assertIsNone(job["pose"]["rmsd_angstrom"])
+        self.assertEqual(self.client.get(job["pose"]["ligand"]).content, self.sdf)
+
+
+class PrebuiltVinaPose(unittest.TestCase):
+    """The demo's prebuilt pocket poses, served instead of a 47 s Vina run.
+
+    `service.dock` is called directly: going through `/api/dock` would start a
+    thread, and the point of every test here is that *no* docking happens. The
+    Vina binary is pointed at a path that does not exist, so any test that
+    reaches the live path fails with a message naming it.
+    """
+
+    SMILES = "CCOc1ccccc1"
+    PDB = "1M17"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from rdkit import Chem
+
+        from app.backend import service
+
+        cls.service = service
+        cls.key = Chem.MolToInchiKey(Chem.MolFromSmiles(cls.SMILES))
+        cls.molblock = "fixture\n  not a real pose\nM  END\n"
+
+    def setUp(self) -> None:
+        import tempfile
+        from unittest import mock
+
+        from tox21lib import docking as dk
+
+        from app.backend import vina_cache
+
+        self.vina_cache = vina_cache
+        self.dk = dk
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        for patch in (mock.patch.object(vina_cache, "DIR", self.dir),
+                      mock.patch.object(dk, "VINA_EXE", self.dir / "no-vina.exe")):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(self._tmp.cleanup)
+        self._reset()
+        self.addCleanup(self._reset)
+
+    def _reset(self) -> None:
+        self.vina_cache._STAMP, self.vina_cache._PARSED = None, {}
+
+    def _build(self, **overrides) -> None:
+        import hashlib
+
+        name = f"{self.key}_{self.PDB}"
+        # Bytes, not text: `write_text` would turn "\n" into "\r\n" on Windows
+        # and the manifest hash would no longer describe the file.
+        (self.dir / f"{name}.mol").write_bytes(self.molblock.encode("utf-8"))
+        manifest = {
+            "generated_by": "src/58_prebuild_demo_vina.py",
+            "vina_version": self.dk.VINA_VERSION,
+            "exhaustiveness": self.dk.EXHAUSTIVENESS,
+            "seed": self.service.DOCK_VINA_SEED,
+            "poses": {name: {
+                "slug": "fixture", "name": "Fixture", "smiles": self.SMILES,
+                "pdb_id": self.PDB, "vina_score": -7.5, "n_poses": 9,
+                "all_scores": [-7.5, -7.1], "molblock": f"{name}.mol",
+                "sha256": hashlib.sha256(self.molblock.encode()).hexdigest(),
+                "seconds": 46.0, "generated_at": "2026-01-01T00:00:00+00:00"}}}
+        manifest.update(overrides)
+        (self.dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def test_a_cached_pair_is_served_without_running_vina(self) -> None:
+        self._build()
+        result = self.service.dock(self.SMILES, self.PDB)
+        self.assertEqual(result["source"], "prebuilt")
+        self.assertEqual(result["molblock"], self.molblock)
+        self.assertEqual(result["vina_score"], -7.5)
+        self.assertEqual(result["pdb_id"], self.PDB)
+        self.assertEqual(result["seed"], self.service.DOCK_VINA_SEED)
+
+    def test_a_cache_built_with_other_settings_is_not_served(self) -> None:
+        """The quoted 52.8% / 78.5% success rates belong to one configuration."""
+        self._build(exhaustiveness=self.dk.EXHAUSTIVENESS + 24)
+        with self.assertRaises(self.service.ServiceError) as caught:
+            self.service.dock(self.SMILES, self.PDB)
+        self.assertIn("no-vina.exe", str(caught.exception))
+
+    def test_a_tampered_molblock_is_not_served_under_its_score(self) -> None:
+        self._build()
+        (self.dir / f"{self.key}_{self.PDB}.mol").write_text("edited\nM  END\n",
+                                                             encoding="utf-8")
+        with self.assertRaises(self.service.ServiceError) as caught:
+            self.service.dock(self.SMILES, self.PDB)
+        self.assertIn("no-vina.exe", str(caught.exception))
+
+    def test_a_pose_for_another_pocket_is_not_reused(self) -> None:
+        """1M17 and 4HJO are different boxes; one pose is not both answers."""
+        self._build()
+        with self.assertRaises(self.service.ServiceError) as caught:
+            self.service.dock(self.SMILES, "4HJO")
+        self.assertIn("no-vina.exe", str(caught.exception))
+
+
+
 class MoleculeThreshold(unittest.TestCase):
     """GET /api/molecule -- the detail page judges at the caller's threshold."""
 
@@ -730,6 +977,60 @@ class PoseJobs(unittest.TestCase):
         response = self.client.get("/api/pose-jobs/" + "0" * 32)
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "job_lost")
+
+
+class PoseIdentity(unittest.TestCase):
+    """What counts as "the molecule that was submitted" for a returned pose.
+
+    This is the gate between a picture of the user's compound and a picture of
+    something else wearing its label, and it is the only part of the docking
+    path that runs without the container.
+    """
+
+    #: Submitted without a stereocentre, as the demo set has it.
+    IBUPROFEN = "CC(C)Cc1ccc(C(C)C(=O)O)cc1"
+    #: Pyrotinib, whose acrylamide E is explicit, and its Z isomer.
+    PYROTINIB = ("CCOc1cc2ncc(C#N)c(Nc3ccc(OCc4ccccn4)c(Cl)c3)c2cc1"
+                 "NC(=O)/C=C/[C@H]1CCCN1C")
+    PYROTINIB_Z = ("CCOc1cc2ncc(C#N)c(Nc3ccc(OCc4ccccn4)c(Cl)c3)c2cc1"
+                   "NC(=O)/C=C\\[C@H]1CCCN1C")
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from rdkit import Chem
+
+        from app.backend import pose_jobs
+
+        cls.Chem = Chem
+        # A plain function stored on the class would bind as a method.
+        cls.refusal = staticmethod(pose_jobs._identity_refusal)
+
+    def mol(self, smiles: str):
+        return self.Chem.MolFromSmiles(smiles)
+
+    def test_an_enantiomer_of_an_unspecified_submission_is_the_molecule(self) -> None:
+        """A SMILES with no stereocentre denotes both enantiomers.
+
+        DiffDock builds a 3D conformer, which necessarily has one of them.
+        Refusing it would reject every racemic drug in the demo set.
+        """
+        pose = self.mol("CC(C)Cc1ccc([C@@H](C)C(=O)O)cc1")
+        self.assertIsNone(self.refusal(self.IBUPROFEN, pose))
+
+    def test_a_stereoisomer_of_a_specified_submission_is_refused(self) -> None:
+        """The label says (E); a (Z) pose under it would be a different drug."""
+        pose = self.mol(self.PYROTINIB_Z)
+        self.assertNotEqual(self.Chem.MolToInchiKey(pose),
+                            self.Chem.MolToInchiKey(self.mol(self.PYROTINIB)))
+        message = self.refusal(self.PYROTINIB, pose)
+        self.assertIn("different stereoisomer", message or "")
+
+    def test_another_compound_is_refused_whatever_its_stereochemistry(self) -> None:
+        self.assertIn("different skeleton",
+                      self.refusal(self.IBUPROFEN, self.mol("CC(=O)Oc1ccccc1C(=O)O")) or "")
+
+    def test_the_submitted_molecule_passes(self) -> None:
+        self.assertIsNone(self.refusal(self.PYROTINIB, self.mol(self.PYROTINIB)))
 
 
 if __name__ == "__main__":

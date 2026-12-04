@@ -1,66 +1,100 @@
 /**
- * 批次历史。
+ * 跑过的：存在这个标签页里的批次。
  *
  * 只存在**这个标签页**里（sessionStorage），关掉就没了。这是故意的：SMILES
  * 是用户正在研究的化学结构，留在磁盘上等于替他决定"这台机器可以共享你的
  * 研究方向"。页面把这件事直接写出来，不藏在隐私政策里。
  *
- * 历史只有摘要，不留完整结果：一批 500 个分子的完整结果是几 MB，而回看一批
- * 只需要知道"什么时候、对着谁、多少个能信"。要重新看细节就重跑 —— 打一次分
- * 几秒钟，存几 MB 到浏览器里不值得。
+ * 每一行是一个按钮：点一下就把那一批重新放回工作台（store.openBatch），
+ * 然后回到 `#/` 看结果 —— 完整结果在 sessionStorage 里，不用重跑。
  */
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { useStore } from "../lib/store";
-import { Icon } from "../ui/Icon";
-import { Empty, Hint } from "../ui/bits";
+import { useNavigate } from "../lib/route";
+import { useBootData } from "../lib/bootData";
 import { storageAvailable } from "../lib/storage";
-import type { Catalogue } from "../lib/catalogue";
+import { Icon } from "../ui/Icon";
+import { Button, Confirm, Empty, Hint, cx } from "../ui/bits";
+import { Decode } from "../ui/hud";
+import { useLang, useT, type Lang } from "../lib/i18n";
+import { docs, LOCALE } from "../i18n/docs";
 
-function when(ms: number): string {
-  const diff = Date.now() - ms;
-  if (diff < 60_000) return "刚刚";
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  const d = new Date(ms);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** 相对时间：区域跟界面语言走；绝对时间放在 title 里，这里只回答「多久以前」。 */
+function ago(ms: number, lang: Lang, justNow: string): string {
+  const sec = Math.round((ms - Date.now()) / 1000);
+  const abs = Math.abs(sec);
+  if (abs < 60) return justNow;
+  const rtf = new Intl.RelativeTimeFormat(LOCALE[lang], { numeric: "auto" });
+  if (abs < 3600) return rtf.format(Math.round(sec / 60), "minute");
+  if (abs < 86_400) return rtf.format(Math.round(sec / 3600), "hour");
+  return rtf.format(Math.round(sec / 86_400), "day");
 }
 
-export function HistoryPage({
-  catalogue,
-  onGoSubmit,
-}: {
-  /** 名字在渲染时解析，不信记录里存的那个 —— 存进去的值是写入那一刻的代码
-      决定的，而代码会变。目录是名字的唯一出处。 */
-  catalogue: Catalogue;
-  onGoSubmit: () => void;
-}) {
-  const { history, forgetHistory, toast } = useStore();
+function absolute(ms: number, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: "medium", timeStyle: "medium", hourCycle: "h23" }).format(ms);
+}
+
+/** SMILES 可以很长；列表里只要够认出是哪一批。 */
+function clip(s: string, max = 22): string {
+  return s.length > max ? `${s.slice(0, max)}…` : s;
+}
+
+export function HistoryPage() {
+  const t = useT(docs).history;
+  const lang = useLang();
+  const { history, batch, openBatch, forgetBatches, toast } = useStore();
+  const { catalogue } = useBootData();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [morph, setMorph] = useState<string | null>(null);
+  // 页面开着时每分钟重算一次相对时间，否则「刚刚」会一直刚刚
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => tick((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (!storageAvailable.session) {
     return (
-      <div className="page">
-        <Empty
-          icon="warn"
-          kind="warn"
-          title="这个浏览器不让我记东西"
-          body="无痕模式或者企业策略关掉了本地存储。打分照常能用，只是跑过的批次不会留下记录。"
-        />
+      <div className="doc">
+        <header className="doc-head">
+          <div>
+            <span className="eyebrow">{t.eyebrow}</span>
+            <h1 className="doc-title">
+              <Decode text={t.title} />
+            </h1>
+          </div>
+        </header>
+        <Empty icon="warn" title={t.noStorageTitle} body={t.noStorageBody} />
       </div>
     );
   }
 
   if (history.length === 0) {
     return (
-      <div className="page">
+      <div className="doc">
+        <header className="doc-head">
+          <div>
+            <span className="eyebrow">{t.eyebrow}</span>
+            <h1 className="doc-title">
+              <Decode text={t.title} />
+            </h1>
+          </div>
+        </header>
         <Empty
           icon="history"
-          title="还没跑过"
-          body="跑过的批次会列在这里，只留在这个标签页里，关掉就没了。"
+          title={t.emptyTitle}
+          body={t.emptyBody}
           action={
-            <button type="button" className="btn primary" onClick={onGoSubmit}>
-              <Icon name="submit" />
-              去跑一批
-            </button>
+            <Button
+              variant="primary"
+              icon="submit"
+              onClick={() => navigate({ name: "workspace" })}
+            >
+              {t.emptyAction}
+            </Button>
           }
         />
       </div>
@@ -68,74 +102,117 @@ export function HistoryPage({
   }
 
   return (
-    <div className="page history-page">
-      <header>
-        <h1>跑过的批次</h1>
-        <span className="sub">
-          {history.length} 条，只在这个标签页里
-          <Hint label="说明：这些记录存在哪" text="关掉标签页就全没了。这是故意的：你投入的结构不该留在这台机器的磁盘上。" />
-        </span>
-        <div className="sp">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => {
-              forgetHistory();
-              toast("ok", "记录已清掉。");
-            }}
-            title="清掉记录"
-          >
-            <Icon name="trash" />
-            <span className="lbl">清掉</span>
-          </button>
+    <div className="doc">
+      <header className="doc-head">
+        <div>
+          <span className="eyebrow">{t.eyebrow}</span>
+          <h1 className="doc-title">
+            <Decode text={t.title} />
+          </h1>
+          <p className="doc-sub">
+            {t.count(history.length)}
+            <Hint label={t.hintLabel} text={t.hintText} />
+          </p>
         </div>
+        <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirming(true)}>
+          {t.clear}
+        </Button>
       </header>
 
-      <div className="panel scroll">
-        <table className="data">
-          <thead>
-            <tr>
-              <th>什么时候</th>
-              <th>对着谁</th>
-              <th className="n">投入</th>
-              <th className="n">可信</th>
-              <th className="n">用时</th>
-              <th>头几个</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((h, i) => (
-              // 和排名列表同一套逐行滑入；延迟封顶在第 12 行，再往下看不见。
-              <tr
-                key={h.id}
-                style={{ "--row-delay": `${Math.min(i, 12) * 26}ms` } as CSSProperties}
-              >
-                <td>{when(h.at)}</td>
-                <td title={h.targetId ?? undefined}>
-                  {h.targetId
-                    ? (catalogue.byAccession[h.targetId]?.gene ??
-                      h.targetGene ??
-                      h.targetId)
-                    : "只算毒性"}
-                </td>
-                <td className="n">{h.nInput}</td>
-                <td className="n">{h.nInDomain}</td>
-                <td className="n">{h.seconds === null ? "—" : `${h.seconds}s`}</td>
-                <td
-                  style={{
-                    maxWidth: "32ch",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
+      <div className="card doc-card hist">
+        <div className="hist-cols" aria-hidden="true">
+          <span>{t.cols.when}</span>
+          <span>{t.cols.target}</span>
+          <span className="n">{t.cols.trusted}</span>
+          <span className="n">{t.cols.threshold}</span>
+          <span className="n">{t.cols.time}</span>
+          <span>{t.cols.first}</span>
+        </div>
+        <ul className="hist-list">
+          {history.map((h, idx) => {
+            const current = batch?.id === h.id;
+            const gene = h.targetId
+              ? (catalogue.byAccession[h.targetId]?.gene ?? h.targetGene ?? h.targetId)
+              : t.toxOnly;
+            return (
+              <li key={h.id} style={{ "--i": idx } as CSSProperties}>
+                <button
+                  type="button"
+                  className={cx("hrow", current && "current")}
+                  aria-current={current ? "true" : undefined}
+                  onClick={() => {
+                    // 先让这一行的蛋白名拿到 vt-protein（顶栏那个此时已让出），
+                    // 再换批次、换页：View Transition 抓旧画面时它就在这里。
+                    if (h.targetId) flushSync(() => setMorph(h.id));
+                    if (!openBatch(h.id)) {
+                      setMorph(null);
+                      toast("error", t.gone);
+                      return;
+                    }
+                    navigate({ name: "workspace" });
                   }}
-                  title={h.preview.join("\n")}
                 >
-                  {h.preview.join("  ")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <span className="h-when" title={absolute(h.at, lang)}>
+                    {ago(h.at, lang, t.justNow)}
+                    {current ? (
+                      <span className="h-cur">
+                        <i className="sq" aria-hidden="true" />
+                        {t.current}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className="h-gene"
+                    title={h.targetId ?? undefined}
+                    style={morph === h.id ? { viewTransitionName: "vt-protein" } : undefined}
+                  >
+                    {gene}
+                  </span>
+                  <span
+                    className="h-n n"
+                    title={h.hasAffinity ? undefined : t.toxOnlyTip}
+                  >
+                    <span className="h-lab">{h.hasAffinity ? t.labTrustedBoth : t.labTrustedTox}</span>
+                    <span><b>{h.nBoth}</b> / {h.nInput}</span>
+                    <span className="h-trust" aria-hidden="true" style={{ "--p": h.nInput > 0 ? h.nBoth / h.nInput : 0 } as CSSProperties}>
+                      <i />
+                    </span>
+                  </span>
+                  <span className="h-thr n">
+                    <span className="h-lab">{t.labThreshold}</span>
+                    <span>{h.threshold.toFixed(2)}</span>
+                  </span>
+                  <span className="h-sec n">
+                    <span className="h-lab">{t.labTime}</span>
+                    <span>{h.seconds === null ? "—" : `${h.seconds} s`}</span>
+                  </span>
+                  <span className="h-smi" title={h.preview.join("\n")}>
+                    {h.preview.map((s, i) => (
+                      <code key={i}>{clip(s)}</code>
+                    ))}
+                  </span>
+                  <Icon name="chevron-right" className="h-go" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
+
+      <Confirm
+        open={confirming}
+        danger
+        title={t.confirmTitle}
+        body={t.confirmBody}
+        confirmLabel={t.confirmYes}
+        cancelLabel={t.confirmNo}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          forgetBatches();
+          setConfirming(false);
+          toast("ok", t.cleared);
+        }}
+      />
     </div>
   );
 }

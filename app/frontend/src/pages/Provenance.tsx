@@ -1,5 +1,5 @@
 /**
- * 这些数从哪儿来。
+ * 数从哪来。
  *
  * 一个会给出数字的界面，必须能回答"凭什么"。这一页列出真正在跑的模型、它们
  * 在哪一折上测的、测出多少 —— 全部从 `/api/models` 取，不是写死在前端的。
@@ -12,11 +12,17 @@
  *     随机划分根本问不出这个问题 —— 2030 个分子全在训练折里。
  */
 
-import type { ModelEntry, ModelsResponse } from "../lib/api";
+import type { ModelEntry } from "../lib/api";
 import { apiBase } from "../lib/api";
-import { Icon } from "../ui/Icon";
-import { Empty, Hint } from "../ui/bits";
+import { useBootData } from "../lib/bootData";
 import { SCALE } from "../lib/scale";
+import { Icon } from "../ui/Icon";
+import { CopyButton, Empty, Hint } from "../ui/bits";
+import { Chart, Figure, lin, ticks, useReadout } from "../ui/evChart";
+import { Crosshair, Decode, Disclosure, Scan } from "../ui/hud";
+import { useT } from "../lib/i18n";
+import { docs } from "../i18n/docs";
+import { EvidenceLink } from "../ui/EvidenceLink";
 
 /**
  * 这个模型的分数是在哪一折上量的。
@@ -45,22 +51,141 @@ function metric(value: unknown): string {
     : "—";
 }
 
-const TASK_LABEL: Record<string, string> = {
-  affinity: "结合",
-  toxicity: "毒性",
-  multitask: "多任务",
-};
+/**
+ * 模型表现图：每个有 Pearson r 的模型一根横柱（0–1 轴），CI（一致性指数，
+ * 是一个点值不是区间，所以画成柱上的刻记而不是误差须线）画在同一根轴上。
+ * 数全部来自 /api/models；在用的模型用 accent，其余是中性色。
+ * 没有 Pearson r 的模型不画（不猜），图下一行说明有几个没有。
+ */
+const ROW_H = 64;
+const AXIS_H = 30;
 
-export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
+function PerfChart({ models }: { models: ModelEntry[] }) {
+  const d = useT(docs).prov;
+  const ro = useReadout();
+  const rows = models.flatMap((m) => {
+    const r = m.metrics.pearson_r;
+    if (typeof r !== "number" || !Number.isFinite(r)) return [];
+    const ci = m.metrics.ci;
+    return [{ m, r, ci: typeof ci === "number" && Number.isFinite(ci) ? ci : null }];
+  });
+  const skipped = models.length - rows.length;
+  if (rows.length === 0) {
+    return <p className="prose">{d.perfNone}</p>;
+  }
+  const label = d.perfLabel(
+    rows
+      .map((x) => d.perfLabelPart(x.m.name, x.r.toFixed(4), x.m.loaded))
+      .join(d.perfLabelJoin),
+  );
+  return (
+    <div className="pv-fig">
+      <p className="pv-cap">
+        {d.perfCaption}
+        <Hint label={d.cHintLabel} text={d.cHintText} align="end" />
+      </p>
+      <div className="pv-plot grid-bg scan" data-scan="once">
+        <Scan />
+        <Crosshair readout={(fx) => <span className="mono">{fx.toFixed(2)}</span>}>
+          <Chart label={label} height={rows.length * ROW_H + AXIS_H}>
+            {(w) => {
+              const x = lin(0, 1, 0, w);
+              const axisY = rows.length * ROW_H;
+              return (
+                <>
+                  {ticks(0, 1, 0.2).map((t) => (
+                    <g key={t}>
+                      <line className="pv-grid" x1={x(t)} x2={x(t)} y1={0} y2={axisY} />
+                      <text
+                        className="pv-tick"
+                        x={x(t)}
+                        y={axisY + 18}
+                        textAnchor={t === 0 ? "start" : t >= 0.99 ? "end" : "middle"}
+                      >
+                        {t.toFixed(1)}
+                      </text>
+                    </g>
+                  ))}
+                  {rows.map(({ m, r, ci }, i) => {
+                    const y = i * ROW_H;
+                    const text = d.perfReadout(
+                      m.name,
+                      r.toFixed(4),
+                      ci === null ? null : ci.toFixed(4),
+                      m.loaded,
+                    );
+                    const on = ro.active === null ? undefined : ro.active === m.name;
+                    return (
+                      <g key={m.name} data-on={on === undefined ? undefined : String(on)}>
+                        <text className="pv-name" x={0} y={y + 18}>
+                          {m.name}
+                          {m.loaded && w >= 460 ? ` · ${d.perfServing}` : ""}
+                        </text>
+                        <rect className="pv-track" x={0} y={y + 28} width={w} height={14} />
+                        <rect
+                          className="pv-bar viz-grow"
+                          data-served={m.loaded ? "" : undefined}
+                          style={{ "--i": i } as React.CSSProperties}
+                          x={0}
+                          y={y + 28}
+                          width={Math.max(2, x(r))}
+                          height={14}
+                          rx={0}
+                        />
+                        {ci !== null ? (
+                          <polygon
+                            className="pv-ci viz-drop"
+                            style={{ "--i": i + 2, "--dx": "0px", "--dy": "-10px" } as React.CSSProperties}
+                            points={`${x(ci)},${y + 27} ${x(ci) + 7},${y + 35} ${x(ci)},${y + 43} ${x(ci) - 7},${y + 35}`}
+                          />
+                        ) : null}
+                        <text className="pv-val mono" x={w - 8} y={w < 460 ? y + 58 : y + 18} textAnchor="end">
+                          {d.perfShort(r.toFixed(2), ci === null ? null : ci.toFixed(2), m.loaded && w < 460)}
+                        </text>
+                        <rect
+                          {...ro.bind(text, m.name)}
+                          className="ev-hit"
+                          x={0}
+                          y={y}
+                          width={w}
+                          height={ROW_H}
+                          fill="transparent"
+                        />
+                      </g>
+                    );
+                  })}
+                </>
+              );
+            }}
+          </Chart>
+        </Crosshair>
+      </div>
+      <Figure readout={ro.text} ro={ro}>
+        {null}
+      </Figure>
+      {skipped > 0 ? <p className="note">{d.perfSkipped(skipped)}</p> : null}
+    </div>
+  );
+}
+
+export function ProvenancePage() {
+  const { models } = useBootData();
+  const d = useT(docs);
+  const t = d.prov;
+  const h = d.help;
+
   if (!models) {
     return (
-      <div className="page">
-        <Empty
-          icon="warn"
-          kind="warn"
-          title="读不到模型清单"
-          body={`打分服务（${apiBase}）没有回应 /api/models。服务起来之后刷新。`}
-        />
+      <div className="doc">
+        <header className="doc-head">
+          <div>
+            <span className="eyebrow">{t.eyebrow}</span>
+            <h1 className="doc-title">
+              <Decode text={t.title} />
+            </h1>
+          </div>
+        </header>
+        <Empty icon="warn" kind="error" title={t.errorTitle} body={t.errorBody(apiBase)} />
       </div>
     );
   }
@@ -68,148 +193,168 @@ export function ProvenancePage({ models }: { models: ModelsResponse | null }) {
   const serving = models.models.filter((m) => m.loaded);
 
   return (
-    <div className="page prov-page scroll">
-      <header>
-        <h1>这些数从哪儿来</h1>
-        <span className="sub">
-          {serving.length} 个模型在内存里 · 全部从服务现读，不是写死的
-        </span>
+    <div className="doc">
+      <header className="doc-head">
+        <div>
+          <span className="eyebrow">{t.eyebrow}</span>
+          <h1 className="doc-title">
+            <Decode text={t.title} />
+          </h1>
+          <p className="doc-sub">{t.sub(serving.length)}</p>
+        </div>
       </header>
 
-      <section className="panel">
-        <h2>
-          环图那把尺子
-          <Hint label="说明：环图那把尺子" text="轴的参照和报告的准确率必须同源，否则两者描述的不是同一批数据。" />
+      <section className="card doc-card" aria-labelledby="p-perf">
+        <h2 id="p-perf">{t.perfTitle}</h2>
+        <PerfChart models={models.models} />
+      </section>
+
+      <section className="card doc-card" aria-labelledby="p-models">
+        <h2 id="p-models">{t.modelsTitle}</h2>
+        <div className="tbl scroller" tabIndex={0} role="region" aria-label={t.tableLabel}>
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">{t.cols.name}</th>
+                <th scope="col">{t.cols.task}</th>
+                <th scope="col">{t.cols.fold}</th>
+                <th scope="col" className="n">{t.cols.r}</th>
+                <th scope="col" className="n">{t.cols.c}</th>
+                <th scope="col" className="n">{t.cols.rmse}</th>
+                <th scope="col">{t.cols.status}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {models.models.map((m) => (
+                <tr key={m.name} data-off={!m.loaded}>
+                  <th scope="row">
+                    <code>{m.name}</code>
+                    <span className="desc">{m.description}</span>
+                  </th>
+                  <td data-label={t.cols.task}>{(t.task as Record<string, string>)[m.task] ?? m.task}</td>
+                  <td data-label={t.cols.fold}>{foldOf(m)}</td>
+                  <td className="n" data-label={t.cols.r}>{metric(m.metrics.pearson_r)}</td>
+                  <td className="n" data-label={t.cols.c}>{metric(m.metrics.ci)}</td>
+                  <td className="n" data-label={t.cols.rmse}>{metric(m.metrics.rmse)}</td>
+                  <td data-label={t.cols.status}>
+                    {m.loaded ? (
+                      <span className="doc-st ok">
+                        <i className="sq" aria-hidden="true" />
+                        {t.serving}
+                      </span>
+                    ) : (
+                      <span className="doc-st">
+                        <i className="sq" aria-hidden="true" />
+                        {t.notLoaded}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Disclosure summary={t.discSummary} className="doc-disc">
+          <p>
+            <code>affinity_frozen_mlp</code>
+            {t.discP1}
+          </p>
+          <p>
+            <code>affinity_extra_trees_cold</code>
+            {t.discP2}
+          </p>
+          <p>
+            <EvidenceLink to="splits">{t.evidence}</EvidenceLink>
+          </p>
+        </Disclosure>
+      </section>
+
+      <section className="card doc-card" aria-labelledby="p-scale">
+        <h2 id="p-scale">
+          {t.scaleTitle}
+          <Hint label={t.scaleHintLabel} text={t.scaleHintText} align="end" />
         </h2>
         <dl className="facts">
           <div>
-            <dt>这一折的中位</dt>
-            <dd>{SCALE.median.toFixed(4)}</dd>
+            <dt>{t.fMedian}</dt>
+            <dd>{SCALE.median.toFixed(1)}</dd>
           </div>
           <div>
-            <dt>四分位</dt>
+            <dt>{t.fQuartiles}</dt>
             <dd>
-              {SCALE.q1.toFixed(4)}–{SCALE.q3.toFixed(4)}
+              {SCALE.q1.toFixed(1)}–{SCALE.q3.toFixed(1)}
             </dd>
           </div>
           <div>
-            <dt>±{SCALE.band} 内占</dt>
+            <dt>{t.fWithin(SCALE.band)}</dt>
             <dd>{SCALE.withinBand}</dd>
           </div>
           <div>
-            <dt>轴的范围</dt>
+            <dt>{t.fRange}</dt>
             <dd>
-              {SCALE.lo.toFixed(1)}–{SCALE.hi.toFixed(1)}
+              {SCALE.p1.toFixed(1)}–{SCALE.p99.toFixed(1)}
             </dd>
           </div>
         </dl>
-        <p className="t-caption" style={{ margin: 0 }}>
-          取自 kiba_cold_drug_seed0 的 test 折（12,126 对）——
-          也就是在服务的那个模型训练与评测所在的那一折。p1 10.1000 / p99 14.4002，
-          所以这个范围覆盖约 98%；超出的点夹到边缘并标一个 ! ，不画到框外。
-        </p>
+        <p className="prose">{t.scaleNote}</p>
       </section>
 
-      <section className="panel">
-        <h2>在跑的模型</h2>
-        <table className="data">
-          <thead>
-            <tr>
-              <th>名字</th>
-              <th>管什么</th>
-              <th>在哪儿测的</th>
-              <th className="n">Pearson r</th>
-              <th className="n">CI</th>
-              <th className="n">RMSE</th>
-              <th>状态</th>
-            </tr>
-          </thead>
-          <tbody>
-            {models.models.map((m) => (
-              <tr key={m.name} data-out={!m.loaded}>
-                <td title={m.description}>{m.name}</td>
-                <td>{TASK_LABEL[m.task] ?? m.task}</td>
-                <td>{foldOf(m)}</td>
-                <td className="n">{metric(m.metrics.pearson_r)}</td>
-                <td className="n">{metric(m.metrics.ci)}</td>
-                <td className="n">{metric(m.metrics.rmse)}</td>
-                <td>
-                  {m.loaded ? (
-                    <span style={{ color: "var(--sem-ok)" }}>
-                      <Icon name="check" /> 在用
-                    </span>
-                  ) : (
-                    <span style={{ color: "var(--fg-muted)" }}>没载入</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <details>
-          <summary>为什么有两个结合模型，只用一个</summary>
-          <p className="t-caption">
-            <code>affinity_frozen_mlp</code> 回答的是基准的问题：一个已知分子和
-            一个已知蛋白之间，没测过的那一对是多少。它的 0.8510 对那个问题是对的。
-            但这个界面问的是另一件事 —— 给一个模型从没见过的分子打分。
-            在随机划分上这个问题根本问不出来，因为 2030 个分子全都出现在训练折里。
-            <code>affinity_extra_trees_cold</code> 训练在 cold-drug 划分上，
-            测试分子真的不在训练集里，所以它才是界面在用的那个。两个数都报，
-            因为它们回答的不是同一个问题。
-          </p>
-        </details>
-      </section>
-
-      <section className="panel">
-        <h2>
-          校准
-          <Hint label="说明：校准" text="没校准的分数只能比大小，不能当概率读。" />
+      <section className="card doc-card" aria-labelledby="p-cal">
+        <h2 id="p-cal">
+          {t.calTitle}
+          <Hint label={t.calHintLabel} text={t.calHintText} align="start" />
         </h2>
-        <p className="t-caption" style={{ margin: 0 }}>
+        <p className="prose">
           {models.calibration.source === "shipped"
-            ? "来源：随仓库提交的验证折曲线（已按 toxicity_gin 的 sha256 校验）。"
+            ? t.calShipped
             : models.calibration.source === "fitted"
-              ? "来源：本机用原始 Tox21 标签现场拟合。"
-              : "来源：没有 —— 仓库里没有提交的曲线，本机也没有原始 Tox21 标签可拟合，分数未校准。"}
+              ? t.calFitted
+              : t.calAbsent}
         </p>
         {models.calibration.available ? (
-          <dl className="facts">
-            <div>
-              <dt>方法</dt>
-              <dd style={{ fontSize: "var(--fs-sm)" }}>
-                {models.calibration.method}
-              </dd>
-            </div>
-            <div>
-              <dt>校准了几个终点</dt>
-              <dd>{models.calibration.n_endpoints_calibrated} / 12</dd>
-            </div>
-          </dl>
+          <>
+            <dl className="facts">
+              <div>
+                <dt>{t.calMethod}</dt>
+                <dd className="sm">{models.calibration.method}</dd>
+              </div>
+              <div>
+                <dt>{t.calEndpoints}</dt>
+                <dd>{models.calibration.n_endpoints_calibrated} / 12</dd>
+              </div>
+            </dl>
+            <p>
+              <EvidenceLink to="calibration">{t.evidence}</EvidenceLink>
+            </p>
+          </>
         ) : (
-          <Empty
-            icon="warn"
-            kind="warn"
-            title="现在没有校准"
-            body={models.calibration.note || "毒性分数是未校准的，只能比大小。"}
-          />
+          <p className="callout warn">
+            <Icon name="warn" />
+            <span>
+              <b>{t.calNoneTitle}</b>
+              {models.calibration.note || t.calNoneBody}
+            </span>
+          </p>
         )}
       </section>
 
-      <section className="panel">
-        <h2>怎么核对</h2>
-        <p className="t-caption" style={{ margin: 0 }}>
-          每个模型文件的 sha256 都记在 <code>models/registry.json</code> 里，
-          服务端加载时会逐个核对，对不上就报错而不是继续跑。上面这张表里的
-          分数就是从那份注册表读出来的。
+      <section className="card doc-card" aria-labelledby="p-sha">
+        <h2 id="p-sha">{t.shaTitle}</h2>
+        <p className="prose">
+          <code>models/registry.json</code>
+          {t.shaBody}
         </p>
         <ul className="sha-list">
           {serving.map((m) => (
             <li key={m.name}>
-              <span>{m.file}</span>
-              <code title={m.sha256}>{m.sha256.slice(0, 16)}…</code>
-              <span className="t-caption">
-                {(m.bytes / 1e6).toFixed(1)} MB
+              <span className="sha-name">
+                {m.file}
+                <span className="note">{(m.bytes / 1e6).toFixed(1)} MB</span>
               </span>
+              <div className="sha-row">
+                <code className="sha" translate="no">{m.sha256}</code>
+                <CopyButton text={m.sha256} what="sha256" label={`${h.copyHash} · ${m.file}`} />
+              </div>
             </li>
           ))}
         </ul>

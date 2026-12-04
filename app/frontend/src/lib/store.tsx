@@ -1,11 +1,15 @@
 /**
  * 应用状态。
  *
- * 一个 context，不是 Redux/Zustand：这个应用的状态是"当前批次、选中哪一行、
- * 偏好、提示窗"四件事，上一个库换来的是一层间接和一个依赖。
+ * 一个 context，不是 Redux/Zustand：这个应用的状态是"批次、选中哪一行、门限、
+ * 偏好、提示窗"几件事，上一个库换来的是一层间接和一个依赖。
  *
- * 批次结果只放内存 + sessionStorage 的摘要，不整份落盘：一批 500 个分子的
- * 完整结果是几 MB，而 SMILES 是用户正在研究的结构，不该留在磁盘上。
+ * 批次：完整结果在内存里，同时存 sessionStorage（最多 8 批，见 storage.ts），
+ * 刷新页面恢复最后一批，「跑过的」里一点就能重开。关掉标签页全部消失，是故意的。
+ *
+ * 门限是实时的：拖滑块，所有计数和记号（lib/trust.ts）立刻按新门限重判。
+ * 一批的"请求门限"是它自己的 `result.domain_threshold`，用来在门限没动时沿用
+ * 后端的判断。
  */
 
 import {
@@ -18,18 +22,24 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ScreenResult } from "./api";
-import { defaultFocus } from "./trust";
 import {
+  BATCH_MAX,
   clearAll,
-  clearHistory,
-  loadHistory,
+  clearBatches,
+  flipPalette,
+  isDarkPalette,
+  loadBatches,
   loadPrefs,
-  pushHistory,
+  loadThreshold,
   savePrefs,
-  type HistoryEntry,
+  saveBatches,
+  saveThreshold,
+  type Batch,
   type Prefs,
 } from "./storage";
+import { defaultFocus, tallyTrust } from "./trust";
+
+export type { Batch };
 
 export type ToastKind = "ok" | "warn" | "error" | "info";
 
@@ -39,98 +49,175 @@ export interface Toast {
   text: string;
   /** 毫秒后自动消失；0 表示要用户自己关。 */
   ttl: number;
+  /** 正在退场（150 ms 动画），渲染时加 data-leaving。 */
+  leaving?: boolean;
 }
 
-/** 一次提交的产物，连同它当时的问题一起 —— 结果和它的靶点不能分家。 */
-export interface Batch {
+/** 「跑过的」的一行，由存下来的批次推出来，不另存一份。 */
+export interface HistoryEntry {
   id: string;
+  /** 毫秒时间戳 */
   at: number;
   targetId: string | null;
   targetGene: string | null;
-  seconds: number | null;
-  result: ScreenResult;
+  nInput: number;
+  nScored: number;
   /**
-   * 这一批是抽出来的时候，每个分子对这个靶点的实测值，按 SMILES 索引。
-   * 手贴的批次没有这个字段。
-   *
-   * 放在这里而不是掺进 `result`：`result` 是 `/api/screen` 的原样返回，
-   * 往里塞一个它没给过的字段，以后就分不清哪些数来自模型、哪些来自答案。
+   * 毒性和结合**两边都**过了门限的行数，按这一批提交时的门限算。
+   * 和结果页标题是同一个定义（lib/trust.ts 的 `both`），所以两处数字对得上。
    */
-  truth?: { split: string; seed: number; bySmiles: Record<string, number> };
+  nBoth: number;
+  /** 这一批算没算结合。没算时 nBoth 只看毒性。 */
+  hasAffinity: boolean;
+  /** 这一批提交时的门限。 */
+  threshold: number;
+  seconds: number | null;
+  /** 只留前几个，够认出是哪一批就行 */
+  preview: string[];
 }
 
 /**
  * 投入页上还没提交的选择。
  *
- * 放在 store 里而不是页面的 useState 里，因为换页会把页面卸载：去结果页看一
- * 眼再回来，选过的蛋白不该变回默认值。
- *
- * 只活在内存里，不落盘：这是正在做的选择，不是偏好。
- *
- * 这里曾经还存着输入框的文本和抽到的那一批（`text` / `drawn`）。手动输入的
- * 入口去掉之后，抽样和打分变成同一个动作里的两步，那批分子从抽到用都在一个
- * 函数里传递，不再需要经过全局状态 —— 答案也因此只可能跟着产生它的那次抽样
- * 走，不会出现"框里换了分子、旁边还贴着上一批答案"的中间态。
+ * 放在 store 里而不是页面的 useState 里，因为换页会把页面卸载：去别处看一眼再回
+ * 来，选过的蛋白不该变回默认值。只活在内存里，不落盘：这是正在做的选择，不是偏好。
  */
 export interface Draft {
-  /** 用户点过的靶点；null 表示还没点，由页面决定默认值。 */
+  /** 用户点过的靶点登录号；null 表示还没点，由页面决定默认值。 */
   picked: string | null;
-  /** 判为"不可信"的相似度门限。旋钮在「怎么读」页。 */
-  threshold: number;
 }
 
-export const DRAFT_EMPTY: Draft = {
-  picked: null,
-  threshold: 0.4,
-};
+export const DRAFT_EMPTY: Draft = { picked: null };
+
+/** 后端默认的"相似度够不够近"门限。 */
+export const DEFAULT_THRESHOLD = 0.4;
 
 interface Store {
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs>) => void;
+  /** 深浅切换。 */
+  togglePalette: () => void;
+  /** 英文 ↔ 中文。 */
+  toggleLang: () => void;
+
+  /** 判"不可信"的相似度门限，界面上实时可拖。 */
+  threshold: number;
+  setThreshold: (t: number) => void;
 
   /** 投入页上还没提交的输入。换页不丢。 */
   draft: Draft;
   setDraft: (patch: Partial<Draft>) => void;
 
+  /** 当前批次；null = 空工作台（新开始，或还没跑过）。 */
   batch: Batch | null;
+  /** 存下一批新结果并设为当前批次。 */
   setBatch: (batch: Batch) => void;
+  /** 重开一批跑过的；id 不存在返回 false。 */
+  openBatch: (id: string) => boolean;
+  /** 回到空工作台。已存的批次还在「跑过的」里。 */
   clearBatch: () => void;
 
-  /** 选中的输入序号（ScreenRow.input_index）。单体页读它。 */
+  /** 选中的输入序号（ScreenRow.input_index）。单体弹层读它。 */
   focus: number | null;
   setFocus: (index: number | null) => void;
 
+  /** 工作台当前可见列表的输入序号顺序（排序、筛选之后）。单体弹层按它上一个/下一个。 */
+  listOrder: number[];
+  setListOrder: (order: number[]) => void;
+  /** 揭晓实测值。工作台与单体弹层共用，所以 `R` 在两处都管用。 */
+  reveal: boolean;
+  setReveal: (on: boolean) => void;
+
+  /** 跑过的，新的在前，由批次推出。 */
   history: HistoryEntry[];
-  forgetHistory: () => void;
+  /** 删掉所有存下来的批次（含当前这一批）。 */
+  forgetBatches: () => void;
+  /** 清掉这个站存在浏览器里的所有东西并复位。 */
   forgetEverything: () => void;
 
   toasts: Toast[];
-  toast: (kind: ToastKind, text: string, ttl?: number) => void;
+  toast: (kind: ToastKind, text: string, ttl?: number) => number;
   dismiss: (id: number) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
 
+const TOAST_EXIT_MS = 150;
+
+function historyOf(batch: Batch): HistoryEntry {
+  const req = batch.result.domain_threshold;
+  const tally = tallyTrust(batch.result.rows, req, req);
+  return {
+    id: batch.id,
+    at: batch.at,
+    targetId: batch.targetId,
+    targetGene: batch.targetGene,
+    nInput: batch.result.n_input,
+    nScored: batch.result.n_scored,
+    nBoth: tally.both,
+    hasAffinity: tally.hasAffinity,
+    threshold: req,
+    seconds: batch.seconds,
+    preview: batch.result.rows.slice(0, 3).map((r) => r.smiles),
+  };
+}
+
+/** 初始状态：恢复最后一批（刷新页面不丢）。 */
+function restore() {
+  const batches = loadBatches();
+  const threshold = loadThreshold() ?? DEFAULT_THRESHOLD;
+  const current = batches[0] ?? null;
+  return {
+    batches,
+    currentId: current?.id ?? null,
+    threshold,
+    focus: current
+      ? defaultFocus(current.result.rows, threshold, current.result.domain_threshold)
+      : null,
+  };
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const [init] = useState(restore);
+  const [batches, setBatches] = useState<Batch[]>(init.batches);
+  const [currentId, setCurrentId] = useState<string | null>(init.currentId);
+  const [threshold, setThresholdState] = useState(init.threshold);
   const [draft, setDraftState] = useState<Draft>(DRAFT_EMPTY);
-  const [batch, setBatchState] = useState<Batch | null>(null);
-  const [focus, setFocus] = useState<number | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  const [focus, setFocus] = useState<number | null>(init.focus);
+  const [listOrder, setListOrder] = useState<number[]>([]);
+  const [reveal, setReveal] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextToastId = useRef(1);
-  // `ReturnType<typeof setTimeout>`：@types/node 在 devDependencies 里，所以
-  // setTimeout 可能解析成 Node 的 Timeout 而不是浏览器的 number。写死任一个
-  // 都会在另一种解析下报错。
-  const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+  // 用 window.setTimeout：@types/node 在 devDependencies 里，裸 setTimeout 可能
+  // 解析成 Node 的 Timeout；window 上的版本固定返回浏览器的 number。
+  const timers = useRef<Map<number, number>>(new Map());
 
-  // 配色写到 <html> 上，CSS 自己接管。写 DOM 属性而不是切 class，是为了和
-  // 令牌库的 [data-palette] 选择器对齐。深浅也由配色决定：令牌库里
-  // [data-theme] 和 [data-palette] 权重相同，而 palettes.css 后加载，所以
-  // 再写一个 data-theme 只会得到一个永远被覆盖、看着却像在生效的属性。
+  const batch = useMemo(
+    () => batches.find((b) => b.id === currentId) ?? null,
+    [batches, currentId],
+  );
+  const history = useMemo(() => batches.map(historyOf), [batches]);
+
+  // 配色写到 <html> 上，CSS 自己接管。`data-scheme` 给 CSS 里"深色下要反相 2D
+  // 结构图"这类不能靠变量表达的差异用。浏览器顶栏颜色（theme-color）从算出来的
+  // --bg 读，不在 TS 里再抄一份十六进制。
   useEffect(() => {
-    document.documentElement.dataset.palette = prefs.palette;
+    const root = document.documentElement;
+    root.dataset.palette = prefs.palette;
+    root.dataset.scheme = isDarkPalette(prefs.palette) ? "dark" : "light";
+    const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+    if (bg) {
+      document
+        .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        ?.setAttribute("content", bg);
+    }
   }, [prefs.palette]);
+
+  // <html lang> 跟着语言走：读屏选发音、CSS 的 :lang() 选字体都靠它
+  useEffect(() => {
+    document.documentElement.lang = prefs.lang === "zh" ? "zh-CN" : "en";
+  }, [prefs.lang]);
 
   useEffect(() => {
     // 卸载时清掉所有待触发的定时器，否则热更新会堆出一串幽灵提示。
@@ -149,28 +236,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const toggleLang = useCallback(() => {
+    setPrefsState((prev) => {
+      const next: Prefs = { ...prev, lang: prev.lang === "en" ? "zh" : "en" };
+      savePrefs(next);
+      return next;
+    });
+  }, []);
+
+  const togglePalette = useCallback(() => {
+    setPrefsState((prev) => {
+      const next = { ...prev, palette: flipPalette(prev.palette) };
+      savePrefs(next);
+      return next;
+    });
+  }, []);
+
+  const setThreshold = useCallback((t: number) => {
+    // 取整到两位：滑块步长 0.05，累加会出 0.39999999999999997 这种数，
+    // 它会在"是否等于请求门限"的比较里和 0.4 对不上。
+    const next = Math.min(1, Math.max(0, Math.round(t * 100) / 100));
+    setThresholdState(next);
+    saveThreshold(next);
+  }, []);
+
   const setDraft = useCallback((patch: Partial<Draft>) => {
     setDraftState((prev) => ({ ...prev, ...patch }));
   }, []);
 
   const dismiss = useCallback((id: number) => {
-    const timer = timers.current.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      timers.current.delete(id);
-    }
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    clearTimeout(timers.current.get(id));
+    // 先标记退场、等动画走完再摘掉；重复调用只会重置这个定时器。
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    timers.current.set(
+      id,
+      window.setTimeout(() => {
+        timers.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, TOAST_EXIT_MS),
+    );
   }, []);
 
   const toast = useCallback(
-    (kind: ToastKind, text: string, ttl = kind === "error" ? 0 : 6000) => {
+    (kind: ToastKind, text: string, ttl = kind === "error" ? 0 : 3600) => {
       const id = nextToastId.current++;
       // 最多四条。再多就不是提示而是一面墙，读者会整片忽略。
       setToasts((prev) => [...prev.slice(-3), { id, kind, text, ttl }]);
       if (ttl > 0) {
         timers.current.set(
           id,
-          setTimeout(() => dismiss(id), ttl),
+          window.setTimeout(() => dismiss(id), ttl),
         );
       }
       return id;
@@ -178,38 +293,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [dismiss],
   );
 
-  const setBatch = useCallback((next: Batch) => {
-    setBatchState(next);
-    // 默认焦点 = 这一页推荐的那一个，不是输入顺序的第一个。见 defaultFocus。
-    setFocus(defaultFocus(next.result.rows));
-    setHistory(
-      pushHistory({
-        id: next.id,
-        at: next.at,
-        targetId: next.targetId,
-        targetGene: next.targetGene,
-        nInput: next.result.n_input,
-        nScored: next.result.n_scored,
-        nInDomain: next.result.n_in_domain,
-        seconds: next.seconds,
-        preview: next.result.rows.slice(0, 3).map((r) => r.smiles),
-      }),
-    );
-  }, []);
+  const setBatch = useCallback(
+    (next: Batch) => {
+      setBatches((prev) => {
+        const list = [next, ...prev.filter((b) => b.id !== next.id)].slice(0, BATCH_MAX);
+        saveBatches(list);
+        return list;
+      });
+      setCurrentId(next.id);
+      // 默认焦点 = 这一页推荐的那一个，不是输入顺序的第一个。见 defaultFocus。
+      setFocus(defaultFocus(next.result.rows, threshold, next.result.domain_threshold));
+    },
+    [threshold],
+  );
+
+  const openBatch = useCallback(
+    (id: string) => {
+      const found = batches.find((b) => b.id === id);
+      if (!found) return false;
+      setCurrentId(id);
+      setFocus(defaultFocus(found.result.rows, threshold, found.result.domain_threshold));
+      return true;
+    },
+    [batches, threshold],
+  );
 
   const clearBatch = useCallback(() => {
-    setBatchState(null);
+    setCurrentId(null);
     setFocus(null);
   }, []);
 
-  const forgetHistory = useCallback(() => {
-    clearHistory();
-    setHistory([]);
+  const forgetBatches = useCallback(() => {
+    clearBatches();
+    setBatches([]);
+    setCurrentId(null);
+    setFocus(null);
   }, []);
 
   const forgetEverything = useCallback(() => {
     clearAll();
-    setHistory([]);
+    setBatches([]);
+    setCurrentId(null);
+    setFocus(null);
+    setThresholdState(DEFAULT_THRESHOLD);
+    setDraftState(DRAFT_EMPTY);
     setPrefsState(loadPrefs());
   }, []);
 
@@ -217,15 +344,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       prefs,
       setPrefs,
+      togglePalette,
+      toggleLang,
+      threshold,
+      setThreshold,
       draft,
       setDraft,
       batch,
       setBatch,
+      openBatch,
       clearBatch,
       focus,
       setFocus,
+      listOrder,
+      setListOrder,
+      reveal,
+      setReveal,
       history,
-      forgetHistory,
+      forgetBatches,
       forgetEverything,
       toasts,
       toast,
@@ -234,14 +370,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [
       prefs,
       setPrefs,
+      togglePalette,
+      toggleLang,
+      threshold,
+      setThreshold,
       draft,
       setDraft,
       batch,
       setBatch,
+      openBatch,
       clearBatch,
       focus,
+      listOrder,
+      reveal,
       history,
-      forgetHistory,
+      forgetBatches,
       forgetEverything,
       toasts,
       toast,

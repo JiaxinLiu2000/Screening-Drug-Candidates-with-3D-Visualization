@@ -1,492 +1,545 @@
 /**
- * 外壳：顶栏、页面切换、底栏状态、提示窗。
+ * 外壳：顶栏、路由切换、启动屏、连不上、提示窗、全局快捷键。
  *
- * 不用 react-router：这个应用是五个页面加一个线性流程，一个联合类型的 state
- * 就够了，而路由库换来的是 10 KB 和一层间接。代价是没有可分享的链接 ——
- * 这个界面的结果本来就只在内存里，链接分享出去也打不开。
+ * 页面是 hash 路由（lib/route.ts）下的 lazy 分片，每页一个；换页不做过渡动画，
+ * 只在分片还没到的那一刻显示骨架（与页面同形，见 ui/skeletons.tsx）。
  *
- * 页面是 `lazy()` 的。首屏只需要投入页；结果页带着环图，单体页带着 3Dmol
- * （约 500 KB），把它们塞进首屏包等于让每个用户为还没点开的页面付钱。
+ * 全局键：`/` 聚焦蛋白搜索框，`?` 去「怎么读」；在输入框里、有弹层时、带修饰键时
+ * 不抢。
  */
 
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useState,
-  type ComponentType,
-} from "react";
-import { flushSync } from "react-dom";
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
+import { BootDataContext } from "./lib/bootData";
+import { apiBase, healthProblem } from "./lib/api";
+import { href, navigate, setRoutePreload, useRoute, type Route } from "./lib/route";
 import { useStore } from "./lib/store";
-import { flipPalette, isDarkPalette, type Prefs } from "./lib/storage";
 import { COLD_HINT_MS, useBoot, type Boot } from "./lib/useBoot";
-import { Icon, type IconName } from "./ui/Icon";
+import { Button, CopyButton, Confirm, IconButton, Menu, Progress, Tip, Toasts, focusSearch } from "./ui/bits";
+import { Decode } from "./ui/hud";
+import { useT } from "./lib/i18n";
+import { SHELL } from "./i18n/shell";
+import { COMMON } from "./i18n/common";
+import { rowId } from "./pages/workspace/model";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
-import { Empty, Progress } from "./ui/bits";
-import {
-  MoleculeSkeleton,
-  PlainSkeleton,
-  ResultsSkeleton,
-  SubmitSkeleton,
-} from "./ui/skeletons";
-import { SCALE_NOTE } from "./lib/scale";
-import { apiBase } from "./lib/api";
+import { Icon } from "./ui/Icon";
+import { RhineMark, ScanRing, TickRuler, Watermark, Wordmark } from "./ui/Brand";
+import { DocSkeleton, WorkspaceSkeleton } from "./ui/skeletons";
 
+/* ---------------------------------------------------------------- 页面分片
+   每页一块，首屏只付工作台的钱；3Dmol 跟着单体弹层走，不进首屏。 */
 /**
- * 每页一个分片，外加一个"先取下来"的函数。
- *
- * 两层问题，缺一层都不够：
- *
- * 1. `lazy()` 要到第一次渲染那一刻才去取分片。视图过渡必须在换页的同一帧里量
- *    到新画面，分片没到，Suspense 交出的是骨架屏 —— 于是环形变成了骨架。
- * 2. **光把模块取下来还不够。** `React.lazy` 的工厂返回的是一个 promise，哪怕
- *    模块已在浏览器缓存里，promise 也要等一个微任务才 resolve，而 `flushSync`
- *    是同步的，于是它照样先渲染一帧骨架。实测确认过这一点：只预取模块时，
- *    MutationObserver 仍然能在首次导航中观察到 `.sk` 出现。
- *
- * 所以取到的模块存进 `CHUNKS`，工厂在命中缓存时返回一个**同步回调**的
- * thenable。`lazy` 的初始化器在工厂返回后立刻检查状态，看到已 resolved 就不挂
- * 起。万一将来 React 改了这个顺序，最坏的结果也只是退回今天的样子 —— 过渡那一
- * 帧闪一下骨架，不会出错。
+ * 分片取到后存进 CHUNKS；lazy 的工厂命中缓存时同步交付。View Transition 要在回调
+ * 返回时就拍到「新」画面，而 React.lazy 的工厂哪怕返回已 resolve 的 promise 也要等一个
+ * 微任务，flushSync 会先渲染一帧骨架。同步 thenable 让 lazy 看到已 resolved、不挂起。
  */
-const PAGES = {
-  submit: () => import("./pages/Submit").then((m) => ({ default: m.SubmitPage })),
-  results: () => import("./pages/Results").then((m) => ({ default: m.ResultsPage })),
-  molecule: () =>
-    import("./pages/Molecule").then((m) => ({ default: m.MoleculePage })),
-  history: () => import("./pages/History").then((m) => ({ default: m.HistoryPage })),
-  models: () =>
-    import("./pages/Provenance").then((m) => ({ default: m.ProvenancePage })),
-  help: () => import("./pages/Help").then((m) => ({ default: m.HelpPage })),
-} as const;
-
-// `lazy()` 要的就是 ComponentType<any>：六个页面的 props 各不相同，收窄成具体
-// 类型反而对不上它的签名。
-// oxlint-disable-next-line typescript/no-explicit-any
-type PageModule = { default: ComponentType<any> };
+type PageModule = { default: ComponentType };
 const CHUNKS = new Map<string, PageModule>();
 
-/** 取一次分片并记下来。取过的立刻 resolve。 */
-function loadPage(id: keyof typeof PAGES): Promise<PageModule> {
-  const cached = CHUNKS.get(id);
-  if (cached) return Promise.resolve(cached);
-  return (PAGES[id]() as Promise<PageModule>).then((m) => {
-    CHUNKS.set(id, m);
-    return m;
-  });
-}
-
-/** 给 `lazy()` 的工厂：命中缓存时同步交付，不让它挂起。 */
-function chunkFactory(id: keyof typeof PAGES) {
-  return () => {
-    const cached = CHUNKS.get(id);
-    if (cached) {
-      return {
-        then: (resolve: (m: PageModule) => void) => {
-          resolve(cached);
-        },
-      } as unknown as Promise<PageModule>;
-    }
-    return loadPage(id);
+function chunk(id: string, load: () => Promise<PageModule>) {
+  const fetchIt = (): Promise<PageModule> =>
+    CHUNKS.has(id)
+      ? Promise.resolve(CHUNKS.get(id) as PageModule)
+      : load().then((m) => {
+          CHUNKS.set(id, m);
+          return m;
+        });
+  const factory = (): Promise<PageModule> => {
+    const hit = CHUNKS.get(id);
+    if (!hit) return fetchIt();
+    return { then: (resolve: (m: PageModule) => void) => resolve(hit) } as unknown as Promise<PageModule>;
   };
+  return { fetchIt, Page: lazy(factory) };
 }
 
-const SubmitPage = lazy(chunkFactory("submit"));
-const ResultsPage = lazy(chunkFactory("results"));
-const MoleculePage = lazy(chunkFactory("molecule"));
-const HistoryPage = lazy(chunkFactory("history"));
-const ProvenancePage = lazy(chunkFactory("models"));
-const HelpPage = lazy(chunkFactory("help"));
+const workspace = chunk("workspace", () => import("./pages/Workspace").then((m) => ({ default: m.WorkspacePage })));
+const history = chunk("history", () => import("./pages/History").then((m) => ({ default: m.HistoryPage })));
+const provenance = chunk("provenance", () => import("./pages/Provenance").then((m) => ({ default: m.ProvenancePage })));
+const help = chunk("help", () => import("./pages/Help").then((m) => ({ default: m.HelpPage })));
+const evidence = chunk("evidence", () => import("./pages/Evidence").then((m) => ({ default: m.EvidencePage })));
 
-type PageId = "submit" | "results" | "molecule" | "history" | "models" | "help";
+const WorkspacePage = workspace.Page;
+const HistoryPage = history.Page;
+const ProvenancePage = provenance.Page;
+const HelpPage = help.Page;
+const EvidencePage = evidence.Page;
 
-const NAV: { id: PageId; label: string; icon: IconName }[] = [
-  { id: "submit", label: "投入", icon: "submit" },
-  { id: "results", label: "结果", icon: "results" },
-  { id: "molecule", label: "单体", icon: "molecule" },
-];
-
-const EXTRA: { id: PageId; label: string; icon: IconName }[] = [
-  { id: "history", label: "跑过的", icon: "history" },
-  { id: "models", label: "数从哪来", icon: "models" },
-  { id: "help", label: "怎么读", icon: "help" },
-];
-
-/** 页面在导航里的顺序，用来决定过渡方向。 */
-const ORDER: PageId[] = ["submit", "results", "molecule", "history", "models", "help"];
-
-/**
- * 浏览器能不能做视图过渡。
- *
- * 投入页和结果页画的是**同一个环**，只是一个空、一个落满点。靠淡入淡出换页，
- * 读者看到的是"一张图消失、另一张图出现"；而它们本来就是一个东西。视图过渡
- * 给两边同名的元素（见 `view-transition-name: orbit-ring`）做真正的形变：环留
- * 在原地，中心圆长出来，点飞出去。
- *
- * 取不到就退回原来的整屏滑动，不做任何补偿 —— 这是锦上添花，不是功能。
- */
-const canViewTransition =
-  typeof document !== "undefined" &&
-  typeof document.startViewTransition === "function";
+/** 换页前把目标页的分片取下来（route.ts 的 View Transition 等它）。 */
+function preloadRoute(route: Route): Promise<unknown> {
+  switch (route.name) {
+    case "workspace":
+    case "molecule":
+      return workspace.fetchIt();
+    case "history":
+      return history.fetchIt();
+    case "provenance":
+      return provenance.fetchIt();
+    case "help":
+      return help.fetchIt();
+    case "evidence":
+      return evidence.fetchIt();
+  }
+}
+setRoutePreload(preloadRoute);
 
 export default function App() {
   const boot = useBoot();
-  const { prefs, setPrefs, batch, focus, toasts, dismiss } = useStore();
-  const [page, setPage] = useState<PageId>("submit");
-  const [back, setBack] = useState(false);
+  const [seen] = useState<StampMap>(() => new Map());
 
-  const go = useCallback(
-    (next: PageId) => {
-      if (next === page) return;
-      const swap = () => {
-        setBack(ORDER.indexOf(next) < ORDER.indexOf(page));
-        setPage(next);
-      };
-      if (!canViewTransition) {
-        swap();
-        return;
-      }
-      // 先把目标页的分片取下来再开始过渡，否则 Suspense 会在过渡的那一帧交出
-      // 骨架屏，环就形变成了骨架。取过一次之后这个 promise 立刻 resolve。
-      void loadPage(next).then(() => {
-        // `flushSync` 让 React 在这个回调里同步把新页面渲染出来 —— 视图过渡要
-        // 在回调返回时就能量到"后"的那一帧。异步 setState 会让它量到旧画面，
-        // 于是整个过渡退化成什么都不动。
-        document.startViewTransition(() => {
-          flushSync(swap);
-        });
-      });
-    },
-    [page],
-  );
-
-  // 键盘快捷键：1/2/3 跳三步，? 到帮助。投影时不用找鼠标。
+  // 启动屏有的是空闲时间：趁等后端把模型读进内存，把工作台的分片先取下来，
+  // 通过之后第一次渲染不闪骨架。
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      // 在输入框里打字时不抢键。
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "1") go("submit");
-      else if (e.key === "2") go("results");
-      else if (e.key === "3") go("molecule");
-      else if (e.key === "?") go("help");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [go]);
+    void workspace.fetchIt();
+  }, []);
 
-  if (!boot.ready) return <BootScreen boot={boot} />;
+  if (!boot.ready) return <BootScreen boot={boot} seen={seen} />;
 
   // 服务没起来就不画应用：一个画得出来却什么都算不了的界面，比一句清楚的
   // "连不上，这样做" 更让人困惑。
-  if (!boot.data.health?.ok) {
-    return (
-      <div className="shell">
-        <TopBar
-          page={page}
-          go={go}
-          prefs={prefs}
-          setPrefs={setPrefs}
-          hasBatch={false}
-          hasFocus={false}
-        />
-        <main className="main" id="main">
-          <div className="page">
-            <Empty
-              icon="error"
-              kind="error"
-              title="连不上打分服务"
-              body={`${apiBase} 没有回应。先把后端跑起来：python run.py，或者 python -m uvicorn app.backend.main:app --port 18731`}
-              action={
-                <button type="button" className="btn primary" onClick={boot.retry}>
-                  <Icon name="refresh" />
-                  再试一次
-                </button>
-              }
-            />
-          </div>
-        </main>
-        <StatusBar boot={boot} page={page} />
-      </div>
-    );
-  }
-
-  const skeleton =
-    page === "submit" ? (
-      <SubmitSkeleton />
-    ) : page === "results" ? (
-      <ResultsSkeleton />
-    ) : page === "molecule" ? (
-      <MoleculeSkeleton />
-    ) : (
-      <PlainSkeleton />
-    );
+  if (!boot.data.health?.ok) return <DownScreen boot={boot} seen={seen} />;
 
   return (
-    <div className="shell">
-      <a className="skip" href="#main">
-        跳到主内容
-      </a>
-      <TopBar
-        page={page}
-        go={go}
-        prefs={prefs}
-        setPrefs={setPrefs}
-        hasBatch={batch !== null}
-        hasFocus={focus !== null}
-      />
+    <BootDataContext.Provider value={boot.data}>
+      <Shell boot={boot} />
+    </BootDataContext.Provider>
+  );
+}
 
-      <main className="main" id="main">
-        {/* `data-vt` 关掉整屏滑动：视图过渡已经在做跨页的动作，两套动画叠在
-            一起会让环先滑一段再形变回来。不支持视图过渡的浏览器保留滑动。 */}
-        <div
-          className="view"
-          data-back={back}
-          data-vt={canViewTransition}
+/* ---------------------------------------------------------------- 主壳 */
+
+function Shell({ boot }: { boot: Boot }) {
+  const route = useRoute();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  const m = useT(SHELL);
+  // 工作台和它的单体弹层是同一页：弹层开关不是换页，不回顶、不抢焦点、不重挂载
+  const page = route.name === "molecule" ? "workspace" : route.name;
+
+  // 换页：回到顶部、把焦点交给 <main>（菜单里的链接点完会被卸载，不交的话焦点掉到
+  // body，读屏用户就迷路了）。证据页内换节也不算换页（page 不变）。
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [page]);
+
+  // 单体弹层的标题带分子编号：历史记录和标签页里才分得清看的是哪一个
+  const titleIndex = route.name === "molecule" ? route.index : null;
+  useEffect(() => {
+    document.title =
+      titleIndex === null
+        ? route.name === "molecule"
+          ? m.titles.workspace
+          : m.titles[route.name]
+        : m.titles.molecule(rowId(titleIndex));
+  }, [route.name, titleIndex, m]);
+
+  useGlobalKeys();
+
+  const skeleton = page === "workspace" ? <WorkspaceSkeleton /> : <DocSkeleton />;
+
+  return (
+    <>
+      <a className="skip" href="#main" onClick={(e) => {
+        // href 是 hash 路由，不能让它改地址：直接聚焦主区域
+        e.preventDefault();
+        main.current?.focus();
+      }}>
+        {m.skip}
+      </a>
+      <TopBar boot={boot} />
+      <main className="shell-main" id="main" tabIndex={-1} ref={main}>
+        <ErrorBoundary
           key={page}
+          where={m.pageNames[route.name]}
+          onReset={() => navigate({ name: "workspace" })}
         >
-          <ErrorBoundary where={labelOf(page)} onReset={() => go("submit")}>
-            <Suspense fallback={skeleton}>
-              {page === "submit" ? (
-                <SubmitPage
-                  targets={boot.data.targets}
-                  catalogue={boot.data.catalogue}
-                  onDone={() => go("results")}
-                />
-              ) : page === "results" ? (
-                <ResultsPage onOpenMolecule={() => go("molecule")} />
-              ) : page === "molecule" ? (
-                <MoleculePage onBack={() => go("results")} />
-              ) : page === "history" ? (
-                <HistoryPage
-                  catalogue={boot.data.catalogue}
-                  onGoSubmit={() => go("submit")}
-                />
-              ) : page === "models" ? (
-                <ProvenancePage models={boot.data.models} />
-              ) : (
-                <HelpPage />
-              )}
-            </Suspense>
-          </ErrorBoundary>
-        </div>
+          <Suspense fallback={skeleton}>
+            <Routes route={route} />
+          </Suspense>
+        </ErrorBoundary>
       </main>
-
-      <StatusBar boot={boot} page={page} />
-
-      <div className="toasts" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div className="toast" data-k={t.kind} key={t.id}>
-            <Icon
-              name={
-                t.kind === "ok"
-                  ? "check"
-                  : t.kind === "warn"
-                    ? "warn"
-                    : t.kind === "error"
-                      ? "error"
-                      : "info"
-              }
-            />
-            <span>{t.text}</span>
-            <button
-              type="button"
-              className="x"
-              onClick={() => dismiss(t.id)}
-              aria-label="关掉这条提示"
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
+      <ShellFoot boot={boot} page={page} />
+      <Toasts />
+    </>
   );
 }
 
-function labelOf(page: PageId): string {
-  return (
-    [...NAV, ...EXTRA].find((n) => n.id === page)?.label ?? "这一页"
-  );
+/** 路由到页面。workspace 与 molecule 是同一页：弹层叠在工作台上，背后的列表不卸载。 */
+function Routes({ route }: { route: Route }) {
+  switch (route.name) {
+    case "workspace":
+    case "molecule":
+      // 工作台自己根据 store 决定显示 空 / 跑中 / 有结果，并在 molecule 路由上叠弹层
+      return <WorkspacePage />;
+    case "history":
+      return <HistoryPage />;
+    case "provenance":
+      return <ProvenancePage />;
+    case "help":
+      return <HelpPage />;
+    case "evidence":
+      return <EvidencePage />;
+  }
 }
 
-/* ---------------------------------------------------------------- 顶栏 */
+/* ---------------------------------------------------------------- 页脚
+   模板每页底部那一行：左边服务状态（真实的 health），中间刻度尺标出这是第几页，
+   右边「POWERED BY RHINE LAB」。 */
 
-function TopBar({
-  page,
-  go,
-  prefs,
-  setPrefs,
-  hasBatch,
-  hasFocus,
-}: {
-  page: PageId;
-  go: (p: PageId) => void;
-  prefs: Prefs;
-  setPrefs: (patch: Partial<Prefs>) => void;
-  hasBatch: boolean;
-  hasFocus: boolean;
-}) {
-  const dark = isDarkPalette(prefs.palette);
-  return (
-    <header className="topbar">
-      <a className="brand" href="#main">
-        <Icon name="orbit" />
-        <b>星轨</b>
-        <span>分子筛选</span>
-      </a>
+const FOOT_PAGES = ["workspace", "history", "provenance", "help", "evidence"] as const;
 
-      <nav className="steps" aria-label="主要步骤">
-        {NAV.map((n) => {
-          // 这一步还没有数据可看就标灰：点了只会看到空状态，先说清楚。
-          const locked =
-            (n.id === "results" && !hasBatch) ||
-            (n.id === "molecule" && (!hasBatch || !hasFocus));
-          return (
-            <a
-              key={n.id}
-              href="#main"
-              aria-current={page === n.id ? "page" : undefined}
-              data-locked={locked}
-              title={locked ? "先跑一批分子" : undefined}
-              onClick={(e) => {
-                e.preventDefault();
-                go(n.id);
-              }}
-            >
-              <Icon name={n.icon} />
-              <span>{n.label}</span>
-            </a>
-          );
-        })}
-      </nav>
-
-      <div className="right">
-        {EXTRA.map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            className="icon-btn"
-            aria-pressed={page === n.id}
-            onClick={() => go(n.id)}
-            title={n.label}
-          >
-            <Icon name={n.icon} />
-            <span className="lbl">{n.label}</span>
-          </button>
-        ))}
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => setPrefs(flipPalette(prefs))}
-          title={dark ? "切到浅色" : "切到深色"}
-          aria-label={dark ? "切到浅色" : "切到深色"}
-          aria-pressed={dark}
-        >
-          <Icon name={dark ? "sun" : "moon"} />
-        </button>
-      </div>
-    </header>
-  );
-}
-
-/* ---------------------------------------------------------------- 底栏 */
-
-function StatusBar({
-  boot,
-  page,
-}: {
-  boot: Boot;
-  page: PageId;
-}) {
+function ShellFoot({ boot, page }: { boot: Boot; page: Route["name"] }) {
+  const m = useT(SHELL);
   const health = boot.data.health;
-  const state = health?.ok ? (boot.failed ? "warn" : "ok") : "down";
+  const state = health?.ok ? (boot.failed ? "degraded" : "ok") : "down";
+  const at = Math.max(0, FOOT_PAGES.indexOf(page as (typeof FOOT_PAGES)[number]));
   return (
-    <footer className="statusbar">
-      <span className="key" title={health?.ok ? "打分服务在跑" : "连不上打分服务"}>
-        <i className="dot" data-s={state} />
-        {health?.ok ? "服务在跑" : "连不上服务"}
-      </span>
-      {health?.ok ? (
-        <>
-          <span className="key">
-            {String(health.models_loaded ?? health.models ?? "—")} 个模型
+    <footer className="shell-foot">
+      <div className="shell-foot-in">
+        <span className="foot-state" data-s={state}>
+          <i aria-hidden="true" />
+          {state === "ok" ? m.footOnline : state === "degraded" ? m.footDegraded : m.healthDown}
+        </span>
+        <span className="foot-ruler">
+          <span className="foot-page">
+            {String(at + 1).padStart(2, "0")}
+            <span aria-hidden="true"> / </span>
+            <span className="vh">{m.footOf}</span>
+            {String(FOOT_PAGES.length).padStart(2, "0")}
           </span>
-          <span className="key">{String(health.targets ?? "—")} 个蛋白</span>
-        </>
-      ) : null}
-      <span className="sp">
-        {page === "results" ? SCALE_NOTE : "按 1 / 2 / 3 换页，? 看说明"}
-      </span>
+          <TickRuler total={FOOT_PAGES.length - 1} at={at} />
+        </span>
+        <span className="foot-brand">
+          {m.footPowered} <b translate="no">Rhine Lab</b>
+          <i aria-hidden="true" />
+        </span>
+      </div>
     </footer>
   );
 }
 
-/* ------------------------------------------------------------ 首屏加载 */
+/* ---------------------------------------------------------------- 全局键 */
+
+function useGlobalKeys() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      // 有弹层时别动（#root 是 inert 的，键盘落在弹层里）
+      if (document.body.dataset.lock !== undefined) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable]")) return;
+
+      if (e.key === "/") {
+        const input = document.querySelector<HTMLInputElement>("[data-key-search]");
+        if (input) {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        }
+      } else if (e.key === "?") {
+        e.preventDefault();
+        navigate({ name: "help" });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+/* ---------------------------------------------------------------- 顶栏 */
+
+function TopBar({ boot }: { boot: Boot }) {
+  const route = useRoute();
+  const { batch, draft, prefs, togglePalette, clearBatch, forgetEverything, toast } = useStore();
+  const [confirming, setConfirming] = useState(false);
+  const dark = prefs.palette === "nightshift";
+  const m = useT(SHELL);
+  const c = useT(COMMON);
+  const bar = useRef<HTMLElement>(null);
+  const narrow = useNarrow();
+
+  // 滚动后顶栏出现发丝线与不透明底色
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > 8) bar.current?.setAttribute("data-scrolled", "");
+      else bar.current?.removeAttribute("data-scrolled");
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const gene =
+    batch?.targetGene ??
+    batch?.targetId ??
+    (draft.picked ? (boot.data.catalogue.byAccession[draft.picked]?.gene ?? draft.picked) : null);
+
+  const health = boot.data.health;
+  const state = health?.ok ? (boot.failed ? "degraded" : "ok") : "down";
+  const healthText =
+    state === "ok"
+      ? m.healthOk(String(health?.models_loaded ?? health?.models ?? "—"), String(health?.targets ?? "—"))
+      : state === "degraded"
+        ? m.healthDegraded
+        : m.healthDown;
+
+  const is = (name: Route["name"]) => (route.name === name ? "page" : undefined);
+
+  return (
+    <header className="topbar" ref={bar}>
+     <div className="topbar-in">
+      <a className="brand" href={href({ name: "workspace" })} aria-label={m.brandHome}>
+        <Wordmark sub={c.brandFull} />
+      </a>
+
+      {gene ? (
+        <button
+          type="button"
+          className="tb-chip"
+          // 历史页的行内蛋白 chip 带这个名字做形变，两处同名会让 VT 作废
+          style={route.name === "history" ? undefined : { viewTransitionName: "vt-protein" }}
+          aria-label={m.targetChip(gene)}
+          onClick={() => {
+            // 回到空工作台并聚焦搜索框。已跑的批次还在「跑过的」里。
+            clearBatch();
+            navigate({ name: "workspace" });
+            focusSearch();
+          }}
+        >
+          <span>{gene}</span>
+          <Icon name="chevron-down" />
+        </button>
+      ) : null}
+
+      <span className="spacer" />
+
+      <a className="toplink toplink-ev" href={href({ name: "evidence", id: null })} aria-current={is("evidence")}>
+        {m.evidenceLink}
+      </a>
+
+      <Tip text={healthText} align="end">
+        <button type="button" className="hdot" data-s={state} aria-label={healthText}>
+          <i />
+        </button>
+      </Tip>
+
+      <IconButton icon={dark ? "sun" : "moon"} label={m.themeToggle} aria-pressed={dark} onClick={togglePalette} />
+
+      <Menu
+        label={m.menuLabel}
+        trigger={<Icon name="more" />}
+        items={[
+          // 窄屏顶栏放不下「证据」链接，收进菜单；宽屏不重复
+          ...(narrow
+            ? [{ label: m.evidenceLink, icon: "evidence" as const, href: href({ name: "evidence", id: null }), current: route.name === "evidence" }]
+            : []),
+          { label: c.history, icon: "history", href: href({ name: "history" }), current: route.name === "history" },
+          { label: c.provenance, icon: "models", href: href({ name: "provenance" }), current: route.name === "provenance" },
+          { label: c.guide, icon: "help", href: href({ name: "help" }), current: route.name === "help" },
+          { kind: "sep" },
+          { label: m.menuClear, icon: "trash", tone: "danger", onSelect: () => setConfirming(true) },
+          { kind: "sep" },
+          {
+            kind: "note",
+            content: (
+              <>
+                <span className="hdot" data-s={state} aria-hidden="true">
+                  <i />
+                </span>
+                {healthText}
+              </>
+            ),
+          },
+        ]}
+      />
+
+      <Confirm
+        open={confirming}
+        danger
+        title={m.clearTitle}
+        body={m.clearBody}
+        confirmLabel={m.clearConfirm}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          forgetEverything();
+          navigate({ name: "workspace" });
+          toast("ok", m.cleared, 2600);
+        }}
+      />
+
+      <LangToggle />
+     </div>
+    </header>
+  );
+}
+
+/** <480px：顶栏收起「证据」链接。和 shell.css 的断点一致。 */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 479px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 479px)");
+    const sync = () => setNarrow(mq.matches);
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return narrow;
+}
+
+/** 语言按钮：英文界面写「中文」，中文界面写「EN」。同一个 DOM 节点，切换后焦点不丢。 */
+function LangToggle() {
+  const { toggleLang } = useStore();
+  const m = useT(SHELL);
+  return (
+    <button
+      type="button"
+      className="lang-toggle"
+      data-lang-toggle=""
+      aria-label={m.langToggleLabel}
+      title={m.langToggleLabel}
+      onClick={toggleLang}
+    >
+      {m.langToggleText}
+    </button>
+  );
+}
+
+/* ---------------------------------------------------------------- 启动序列 */
+
+/** mm:ss.t 形式的时间戳。 */
+const stamp = (ms: number) => {
+  const t = Math.floor(ms / 100) / 10;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+};
 
 /**
- * 启动屏。
- *
- * 进度是**已完成的步数**，不是编出来的百分比 —— 一个假的进度条在卡住的时候
- * 还在动，那比没有更坏。每一步都有名字，所以出错能看出是哪一步。
+ * 「系统初始化」日志：真实的四个启动步骤逐行打印，时间戳是该步第一次变成
+ * 进行中/完成/失败时距启动的毫秒数（不是编的）。进度是**已完成的步数**，
+ * 不是编出来的百分比 —— 一个假的进度条在卡住的时候还在动，那比没有更坏。
  */
-function BootScreen({ boot }: { boot: Boot }) {
-  const R = 38;
-  const C = 2 * Math.PI * R;
+/** 每步第一次进入某状态时的启动毫秒数。App 持有，启动屏和连不上两处共用。 */
+type StampMap = Map<string, number>;
+
+function BootLog({ boot, seen }: { boot: Boot; seen: StampMap }) {
+  const m = useT(SHELL);
+  for (const st of boot.steps) {
+    const key = `${st.id}:${st.state}`;
+    if (st.state !== "wait" && !seen.has(key)) seen.set(key, boot.elapsed);
+  }
+  return (
+    <ol className="boot-log">
+      {boot.steps
+        .filter((st) => st.state !== "wait" || boot.steps.some((o) => o.state === "run" || o.state === "done" || o.state === "fail"))
+        .map((st) => {
+          const at = seen.get(`${st.id}:${st.state}`) ?? seen.get(`${st.id}:run`) ?? 0;
+          return (
+            <li key={st.id + st.state} data-s={st.state}>
+              <span className="ts">{stamp(at)}</span>
+              <span>
+                {m.steps[st.id as keyof typeof m.steps] ?? st.label}
+                {st.detail ? (
+                  <small>
+                    <span className="sep"> · </span>
+                    {st.detail}
+                  </small>
+                ) : null}
+              </span>
+              <span className="st">{m.stepStatus[st.state]}</span>
+            </li>
+          );
+        })}
+    </ol>
+  );
+}
+
+/**
+ * 启动屏：模板第一页的样子 —— 底部草绿渐变、巨型空心标、居中的无限标逐笔描出、
+ * 字距撑开的「RHINE · LAB」、两侧细线夹住的进度条。日志是真实的四步。
+ */
+function BootScreen({ boot, seen }: { boot: Boot; seen: StampMap }) {
+  const m = useT(SHELL);
   const seconds = Math.floor(boot.elapsed / 1000);
   // 等过几秒才解释，否则热启动的用户会看到一句他用不上的话一闪而过。
   const slow = boot.elapsed > COLD_HINT_MS;
   return (
     <div className="boot">
-      <svg className="ring" viewBox="0 0 84 84" role="img" aria-label="正在启动">
-        <circle className="track" cx="42" cy="42" r={R} />
-        <circle
-          className="fill"
-          cx="42"
-          cy="42"
-          r={R}
-          strokeDasharray={C}
-          strokeDashoffset={C * (1 - boot.progress)}
-        />
-      </svg>
-      <div className="lbl">
-        {slow ? `正在载入模型，已经 ${seconds} 秒` : "正在连上打分服务…"}
-      </div>
-      <div className="steps-list">
-        {boot.steps.map((s) => (
-          <div key={s.id} data-s={s.state}>
-            <i>
-              {s.state === "done"
-                ? "✓"
-                : s.state === "fail"
-                  ? "!"
-                  : s.state === "run"
-                    ? "·"
-                    : "○"}
-            </i>
-            {s.label}
-            {s.detail ? ` — ${s.detail}` : ""}
-          </div>
-        ))}
-      </div>
-      <div style={{ width: 240 }}>
-        <Progress value={boot.progress} label="启动进度" />
-      </div>
-      {slow ? (
-        <p className="boot-why">
-          第一次打开要把 236 MB 的模型读进内存，大约半分钟。
-          之后每次打分都是几秒。
+      <Watermark />
+      <ScanRing className="boot-ring" />
+      <div className="boot-card" role="status" aria-live="polite">
+        <div className="boot-lockup" aria-hidden="true">
+          <RhineMark draw />
+          <span className="boot-word" translate="no">
+            Rhine · Lab
+          </span>
+        </div>
+        <h1>{slow ? m.bootLoading(seconds) : m.bootConnecting}</h1>
+        <div className="boot-progress">
+          <Progress value={boot.progress} label={m.bootProgress} />
+        </div>
+        <BootLog boot={boot} seen={seen} />
+        {/* 一直占位，等慢了才显示：出现时卡片不会重新居中而跳一下 */}
+        <p className="boot-why" style={{ visibility: slow ? "visible" : "hidden" }} aria-hidden={!slow}>
+          {m.bootWhy}
         </p>
-      ) : null}
+      </div>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- 连不上 */
+
+const START_COMMAND = "python run.py";
+
+function DownScreen({ boot, seen }: { boot: Boot; seen: StampMap }) {
+  const m = useT(SHELL);
+  const c = useT(COMMON);
+  const { prefs, togglePalette } = useStore();
+  const dark = prefs.palette === "nightshift";
+  const health = boot.data.health;
+  // 下线的判断以 health 为准：日志里「连上打分服务」那一行要和标题说同一件事，
+  // 不能标题说连不上、日志却是 OK
+  const steps = boot.steps.map((s) =>
+    s.id === "health" && !health?.ok
+      ? { ...s, state: "fail" as const, detail: health ? healthProblem(health) : s.detail }
+      : s,
+  );
+  return (
+    <>
+      <header className="topbar">
+        <div className="topbar-in">
+          <a className="brand" href={href({ name: "workspace" })} aria-label={m.brandPlain}>
+            <Wordmark sub={c.brandFull} />
+          </a>
+          <span className="spacer" />
+          <IconButton icon={dark ? "sun" : "moon"} label={m.themeToggle} aria-pressed={dark} onClick={togglePalette} />
+          <LangToggle />
+        </div>
+      </header>
+      <main className="shell-main" id="main">
+        <section className="down card" aria-labelledby="down-title">
+          <Watermark />
+          <h1 id="down-title">
+            <Decode text={m.downTitle} />
+          </h1>
+          <p>
+            {health && health.state !== "unreachable" ? m.downNotReady : m.downNoReply(apiBase)}
+          </p>
+          <div className="codeline">
+            <code>{START_COMMAND}</code>
+            <CopyButton text={START_COMMAND} what={m.commandWhat} label={m.copyCommand} />
+          </div>
+          <BootLog boot={{ ...boot, steps }} seen={seen} />
+          <div className="acts">
+            <Button variant="primary" icon="refresh" onClick={boot.retry}>
+              {c.retry}
+            </Button>
+          </div>
+        </section>
+      </main>
+      <Toasts />
+    </>
   );
 }

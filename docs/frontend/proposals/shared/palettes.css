@@ -1,0 +1,268 @@
+/*
+ * 配色契约。所有方向只用这里的变量上色，零十六进制；
+ * 换 <html data-palette="…"> 就换整套颜色，方向和配色是两个独立的选择。
+ *
+ * 语义色是保留色（PRODUCT.md「Accessibility & Inclusion」），不得作装饰：
+ *   --warn   不可信 / 域外        --danger 后端错误、解析失败        --ok 域内、操作成功
+ *
+ * 变量表（每套配色都必须全部给出）：
+ *   --bg            页面底
+ *   --surface       抬起的面（卡、栏、表）
+ *   --surface-2     再抬一级（悬浮卡、菜单、选中行）
+ *   --sunk          凹下去的面（输入框、轨道、代码）
+ *   --ink           主文字            --ink-2 次要文字        --ink-3 弱文字 / 轴标签
+ *   --line          发丝线（6–10%）   --line-strong 结构线
+ *   --accent        唯一强调色（主按钮、选中、要紧的那一个数）
+ *   --accent-ink    强调色作文字时用的深一档（对 --surface ≥ 4.5:1）
+ *   --on-accent     压在 --accent 上的文字
+ *   --accent-soft   强调色的浅底（选中行、焦点区）
+ *   --warn --warn-ink --warn-soft      不可信：线/图形、文字、底
+ *   --danger --danger-soft             错误
+ *   --ok --ok-soft                     域内、成功
+ *   --chart-1 … --chart-4              图里需要区分的系列（1 领衔，其余安静）
+ *   --focus         键盘焦点环
+ *   --scrim         抽屉/弹层后面的遮罩
+ *   --shadow-1 --shadow-2              两级阴影（深色配色里应几乎看不见）
+ *   --v3-bg         3D 视图底色（3Dmol 只认颜色字面量，proto.js 读它）
+ *
+ * 七套配色：浅色 silica ward label sky chalk；深色 uv254 nightshift。默认（:root）= silica。
+ * 对比度规则见画廊「配色」页，由 JS 按解析后的值实时计算。
+ */
+/* silica — TLC 板在日光下：冷的硅胶白、铅笔灰、靛蓝点样墨 */
+:root,
+[data-palette="silica"] {
+  color-scheme: light;
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fc;
+  --sunk: #e8ecf2;
+  --ink: #171a22;
+  --ink-2: #454b58;
+  --ink-3: #636977;
+  --line: rgb(23 26 34 / 0.09);
+  --line-strong: rgb(23 26 34 / 0.22);
+  --accent: #3c44b4;
+  --accent-ink: #3139a0;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(60 68 180 / 0.08);
+  --warn: #b7791f;
+  --warn-ink: #764c0a;
+  --warn-soft: rgb(183 121 31 / 0.13);
+  --danger: #c23a2e;
+  --danger-soft: rgb(194 58 46 / 0.1);
+  --ok: #2f7d4f;
+  --ok-soft: rgb(47 125 79 / 0.1);
+  --chart-1: #3c44b4;
+  --chart-2: #6c7382;
+  --chart-3: #a4a9b4;
+  --chart-4: #cdd1d9;
+  --focus: #3c44b4;
+  --scrim: rgb(23 26 34 / 0.34);
+  --shadow-1: 0 1px 2px rgb(23 26 34 / 0.06), 0 1px 1px rgb(23 26 34 / 0.04);
+  --shadow-2: 0 8px 24px rgb(23 26 34 / 0.1), 0 2px 6px rgb(23 26 34 / 0.06);
+  --v3-bg: #ffffff;
+}
+
+/* ward — 医院化验报告单：纸白、石板蓝表头带 */
+[data-palette="ward"] {
+  color-scheme: light;
+  --bg: #f4f5f6;
+  --surface: #ffffff;
+  --surface-2: #f9fafb;
+  --sunk: #eaecee;
+  --ink: #16191c;
+  --ink-2: #40474e;
+  --ink-3: #626a73;
+  --line: rgb(22 25 28 / 0.09);
+  --line-strong: rgb(22 25 28 / 0.22);
+  --accent: #3b5b82;
+  --accent-ink: #2f4c70;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(59 91 130 / 0.09);
+  --warn: #b3741a;
+  --warn-ink: #704806;
+  --warn-soft: rgb(179 116 26 / 0.13);
+  --danger: #bf3a30;
+  --danger-soft: rgb(191 58 48 / 0.1);
+  --ok: #2e7a4a;
+  --ok-soft: rgb(46 122 74 / 0.1);
+  --chart-1: #3b5b82;
+  --chart-2: #68707a;
+  --chart-3: #a0a7ae;
+  --chart-4: #cbd0d5;
+  --focus: #3b5b82;
+  --scrim: rgb(22 25 28 / 0.34);
+  --shadow-1: 0 1px 2px rgb(22 25 28 / 0.06), 0 1px 1px rgb(22 25 28 / 0.04);
+  --shadow-2: 0 8px 24px rgb(22 25 28 / 0.1), 0 2px 6px rgb(22 25 28 / 0.06);
+  --v3-bg: #ffffff;
+}
+
+/* label — 营养成分表：纯白、纯黑发丝线，一个与语义无关的梅红点缀 */
+[data-palette="label"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f6f6;
+  --sunk: #eeeeee;
+  --ink: #0a0a0a;
+  --ink-2: #3d3d3d;
+  --ink-3: #666666;
+  --line: rgb(0 0 0 / 0.12);
+  --line-strong: rgb(0 0 0 / 0.55);
+  --accent: #a3246f;
+  --accent-ink: #8f1d60;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(163 36 111 / 0.07);
+  --warn: #b06d10;
+  --warn-ink: #6a4205;
+  --warn-soft: rgb(176 109 16 / 0.12);
+  --danger: #c53a2c;
+  --danger-soft: rgb(197 58 44 / 0.1);
+  --ok: #2b7a47;
+  --ok-soft: rgb(43 122 71 / 0.1);
+  --chart-1: #a3246f;
+  --chart-2: #666666;
+  --chart-3: #a3a3a3;
+  --chart-4: #d2d2d2;
+  --focus: #a3246f;
+  --scrim: rgb(0 0 0 / 0.36);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.07), 0 1px 1px rgb(0 0 0 / 0.05);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.07);
+  --v3-bg: #ffffff;
+}
+
+/* sky — 天气预报应用：淡天空底、钴蓝 */
+[data-palette="sky"] {
+  color-scheme: light;
+  --bg: #e9f0f8;
+  --surface: #fbfdff;
+  --surface-2: #f3f8fd;
+  --sunk: #dde7f2;
+  --ink: #122033;
+  --ink-2: #3f4e63;
+  --ink-3: #58677b;
+  --line: rgb(18 32 51 / 0.09);
+  --line-strong: rgb(18 32 51 / 0.22);
+  --accent: #1c55cf;
+  --accent-ink: #1647b3;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(28 85 207 / 0.09);
+  --warn: #b5730f;
+  --warn-ink: #704505;
+  --warn-soft: rgb(181 115 15 / 0.13);
+  --danger: #c03a30;
+  --danger-soft: rgb(192 58 48 / 0.1);
+  --ok: #23794a;
+  --ok-soft: rgb(35 121 74 / 0.1);
+  --chart-1: #1c55cf;
+  --chart-2: #66758a;
+  --chart-3: #9fadbf;
+  --chart-4: #c8d3e0;
+  --focus: #1c55cf;
+  --scrim: rgb(18 32 51 / 0.34);
+  --shadow-1: 0 1px 2px rgb(18 32 51 / 0.07), 0 1px 1px rgb(18 32 51 / 0.05);
+  --shadow-2: 0 8px 24px rgb(18 32 51 / 0.11), 0 2px 6px rgb(18 32 51 / 0.07);
+  --v3-bg: #fbfdff;
+}
+
+/* chalk — 教室挂图：石板灰、墨绿（不是米黄） */
+[data-palette="chalk"] {
+  color-scheme: light;
+  --bg: #eceeee;
+  --surface: #f9fafa;
+  --surface-2: #f3f4f4;
+  --sunk: #e1e4e4;
+  --ink: #181c1b;
+  --ink-2: #444b49;
+  --ink-3: #5e6664;
+  --line: rgb(24 28 27 / 0.09);
+  --line-strong: rgb(24 28 27 / 0.22);
+  --accent: #1d5f52;
+  --accent-ink: #174d43;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(29 95 82 / 0.09);
+  --warn: #b5700f;
+  --warn-ink: #6e4305;
+  --warn-soft: rgb(181 112 15 / 0.13);
+  --danger: #bf3a2e;
+  --danger-soft: rgb(191 58 46 / 0.1);
+  --ok: #55801c;
+  --ok-soft: rgb(85 128 28 / 0.12);
+  --chart-1: #1d5f52;
+  --chart-2: #69716f;
+  --chart-3: #a1a8a6;
+  --chart-4: #ccd1d0;
+  --focus: #1d5f52;
+  --scrim: rgb(24 28 27 / 0.34);
+  --shadow-1: 0 1px 2px rgb(24 28 27 / 0.06), 0 1px 1px rgb(24 28 27 / 0.04);
+  --shadow-2: 0 8px 24px rgb(24 28 27 / 0.1), 0 2px 6px rgb(24 28 27 / 0.06);
+  --v3-bg: #f9fafa;
+}
+
+/* uv254 — 254 nm 紫外灯：紫黑底、荧光黄绿 */
+[data-palette="uv254"] {
+  color-scheme: dark;
+  --bg: #0e0c15;
+  --surface: #16141f;
+  --surface-2: #1e1c29;
+  --sunk: #09080e;
+  --ink: #ecebf2;
+  --ink-2: #b4b2c2;
+  --ink-3: #8a889b;
+  --line: rgb(236 235 242 / 0.1);
+  --line-strong: rgb(236 235 242 / 0.22);
+  --accent: #b4f23c;
+  --accent-ink: #c4f65f;
+  --on-accent: #0b1203;
+  --accent-soft: rgb(180 242 60 / 0.1);
+  --warn: #e2a63a;
+  --warn-ink: #f2c15e;
+  --warn-soft: rgb(226 166 58 / 0.15);
+  --danger: #ff7468;
+  --danger-soft: rgb(255 116 104 / 0.14);
+  --ok: #3fcb85;
+  --ok-soft: rgb(63 203 133 / 0.14);
+  --chart-1: #b4f23c;
+  --chart-2: #8a889b;
+  --chart-3: #5f5d70;
+  --chart-4: #434154;
+  --focus: #b4f23c;
+  --scrim: rgb(4 3 8 / 0.62);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 1px rgb(0 0 0 / 0.20);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.31);
+  --v3-bg: #09080e;
+}
+
+/* nightshift — 夜班：石墨中性灰、青色 */
+[data-palette="nightshift"] {
+  color-scheme: dark;
+  --bg: #121315;
+  --surface: #1a1b1e;
+  --surface-2: #222326;
+  --sunk: #0c0d0e;
+  --ink: #ecedee;
+  --ink-2: #b0b3b8;
+  --ink-3: #878b92;
+  --line: rgb(236 237 238 / 0.1);
+  --line-strong: rgb(236 237 238 / 0.22);
+  --accent: #3cc4de;
+  --accent-ink: #5fd3e8;
+  --on-accent: #04171c;
+  --accent-soft: rgb(60 196 222 / 0.1);
+  --warn: #e0a13a;
+  --warn-ink: #f0bd5c;
+  --warn-soft: rgb(224 161 58 / 0.15);
+  --danger: #ff7166;
+  --danger-soft: rgb(255 113 102 / 0.14);
+  --ok: #58c07c;
+  --ok-soft: rgb(88 192 124 / 0.14);
+  --chart-1: #3cc4de;
+  --chart-2: #878b92;
+  --chart-3: #5c6067;
+  --chart-4: #43464b;
+  --focus: #3cc4de;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 1px rgb(0 0 0 / 0.20);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.31);
+  --v3-bg: #0c0d0e;
+}

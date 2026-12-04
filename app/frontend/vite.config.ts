@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 // 带 .ts 扩展名：tsconfig.node.json 用 nodenext 解析，它要求相对导入写出
 // 扩展名，而 Vite 是把这个配置打包后执行的，所以写 .js 会指向不存在的文件。
 import { catalogue } from "./catalogue-plugin.ts";
+import { examples } from "./examples-plugin.ts";
+import { evidence } from "./evidence-plugin.ts";
 
 /**
  * 构建配置。
@@ -34,7 +36,7 @@ const CSP = [
 ].join("; ");
 
 export default defineConfig({
-  plugins: [react(), catalogue()],
+  plugins: [react(), catalogue(), examples(), evidence()],
   server: {
     port: 18732,
     strictPort: true,

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="silica">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星轨 · 界面方向</title>
+<!-- 字体：IBM Plex Sans + IBM Plex Mono（正式版自托管）；中文回落系统黑体 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/palettes.css">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到内容</a>
+<header class="top">
+  <div class="top-row">
+    <h1 class="brand"><span class="brand-mark" aria-hidden="true"></span>星轨 · 界面方向</h1>
+    <div class="tabs" role="tablist" aria-label="视图">
+      <button role="tab" id="tab-overview" data-tab="overview" aria-controls="main">概览</button>
+      <button role="tab" id="tab-view" data-tab="view" aria-controls="main">查看</button>
+      <button role="tab" id="tab-palettes" data-tab="palettes" aria-controls="main">配色</button>
+    </div>
+    <button class="btn btn-quiet copy" id="copy" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>
+      <span>复制链接</span>
+    </button>
+  </div>
+  <div class="pal-row">
+    <span class="lbl" id="pal-lbl">配色</span>
+    <div class="chips" id="palette-chips" role="radiogroup" aria-labelledby="pal-lbl"></div>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="shared/data.js"></script>
+<script src="shared/proto.js"></script>
+<script src="gallery.js"></script>
+</body>

@@ -1,12 +1,13 @@
 # 星轨 orbit — the screening interface
 
 A React 19 + Vite 8 single-page interface over the FastAPI scoring service in
-[`app/backend`](../backend). You give it a batch of molecules and a protein; it
-returns a binding score and a toxicity risk for each, draws them as a ring
-around the protein, and marks which of those numbers the models are entitled to
-make. The design direction was chosen from six side-by-side mock-ups in
-[`docs/frontend/mockup`](../../docs/frontend/mockup) before any of this was
-written.
+[`app/backend`](../backend). You pick a protein; it draws 50 held-out molecules
+plus 3 deliberate out-of-domain controls, returns a binding score and a toxicity
+risk for each, ranks them, and marks — per side — which of those numbers the
+models are entitled to make. The look is the 「天气预报」 direction (light
+`chalk`, dark `nightshift`), chosen on 2026-12-03 from six prototypes in
+[`docs/frontend/proposals`](../../docs/frontend/proposals); the flow is
+[`docs/frontend/UX_FLOW.md`](../../docs/frontend/UX_FLOW.md) v3.
 
 Security posture — trust boundaries, the one XSS sink, the CSP, and what is
 deliberately not done — is in [`SECURITY.md`](SECURITY.md).
@@ -42,20 +43,23 @@ touch. The startup screen says so once it has been waiting more than four
 seconds, because a page that waits 30 seconds in silence is indistinguishable
 from a page that has crashed.
 
-## The six pages
+## Routes
 
-| id | label | the question it answers |
+Hash routes (`src/lib/route.ts`, no router library), so the back button and
+evidence links work:
+
+| hash | what | the question it answers |
 | --- | --- | --- |
-| `submit` | 投入 | Which protein, and which molecules? |
-| `results` | 结果 | Is this batch any good, and which one is best? |
-| `molecule` | 单体 | What is this molecule, and why would it stick? |
-| `history` | 跑过的 | What did I run earlier in this tab? |
-| `models` | 数从哪来 | Which models produced these numbers, and how well do they do? |
-| `help` | 怎么读 | What does this word mean, and what is stored on my machine? |
+| `#/` | 工作台 — empty → running → results, one screen | Which molecules come out on top, and which can't be trusted? |
+| `#/m/<input_index>` | the same screen with the molecule sheet open (dialog ≥ 768 px, bottom sheet below) | Why this score, and what does it look like? |
+| `#/evidence[/<id>]` | 证据 — nine measurements, one section per `id` | Where do the threshold and the warnings come from? |
+| `#/history` | 跑过的 — every batch of this tab, reopenable | What did I run earlier? |
+| `#/provenance` | 数从哪来 — served models, axis, calibration, sha256 | Which models produced these numbers? |
+| `#/help` | 怎么读 — glossary, shortcuts, local storage | What does this word mean? |
 
-`1` / `2` / `3` jump to the first three; `?` opens help. The handler ignores
-keys while focus is in a text field (`src/App.tsx`), so typing `1?3` into the
-molecule box types `1?3`.
+Keys: `/` focuses the protein search, `?` opens help; in the sheet `↑/↓` or
+`J/K` step through the list in its current order, `R` toggles 揭晓实测值, `Esc`
+closes. Keys are ignored while focus is in a text field.
 
 ## Startup
 
@@ -99,55 +103,53 @@ server-side, written up as **G3** in
 [`docs/frontend/BACKEND_GAPS.md`](../../docs/frontend/BACKEND_GAPS.md) — a
 backend change, so it is the project owner's call.
 
+### Where the 50 example molecules come from
+
+Same arrangement, one file further along: `data/processed/demo_examples.json`
+(built by `src/56_demo_examples.py`) is served by `examples-plugin.ts` as
+`/demo-examples.json`, validated field by field in `src/lib/examples.ts`, and
+rendered by `src/pages/workspace/Examples.tsx` inside the launch card. It is
+loaded by that panel, not by `useBoot`: nothing on the screen depends on it, so
+a failure costs the examples and nothing else.
+
+The 「位姿已就绪」 mark comes from `/api/predicted-pose/cached`, never from the
+file's own `dockable` flag. The flag says which molecules *may* be docked ahead
+of a demo; only the API knows which ones actually were. A mark that outran the
+disk would promise an instant pocket view and then spend eight minutes docking
+in front of an audience.
+
 ## Layout rules
 
-**The page never scrolls.** `body` is `overflow: hidden` and the shell is a
-`100dvh` grid of top bar / main / status bar. Only elements that opt in with
-`.scroll` scroll — the ranking, the long reference pages. Changing page swaps
-the whole view with a transition rather than appending content below.
+**The page scrolls; the answer does not move.** The v2 rule "the page never
+scrolls" is gone: a batch is 53 rows and the reader should be able to scroll
+through them like a forecast list. From 1180 px the workspace is two columns —
+the 「今日」 verdict card and the controls stay sticky on the left, the ranked
+list scrolls on the right — so the verdict and the threshold are always next to
+the rows they judge. Below that the controls collapse behind one toggle row.
 
-**The submit view is a backdrop, not a form.** An empty `Ring` fills the area,
-the headline and the single button sit over its centre, and the proteins are a
-wrapping row of chips underneath. Two rules follow from that and are easy to
-undo by accident: the ring must keep `pointer-events: none` or it swallows
-every click meant for the button, and the chips must be their own grid row
-rather than absolutely positioned over the ring, where they collided with its
-binding ticks.
+**The molecule is a layer, not a page.** `#/m/<i>` keeps the workspace mounted
+underneath (`App.tsx` routes both hashes to `WorkspacePage`), so closing the
+sheet returns to the same scroll position, sort and filters. Stepping follows
+`store.listOrder`, the order the reader is actually looking at.
 
-This view used to be a two-column form with a protein list, a SMILES textarea
-and a threshold slider, which is why the paragraphs below talk about panels
-that eat the remaining height. The textarea is gone (`UX_FLOW.md` §4: manual
-SMILES entry was removed on 2026-11-28) and the threshold knob moved to the
-help page, so the only panel left with that problem is the ranking.
+**Docking never blocks the ranking.** The run is sample → score → results.
+Vina docking (~47 s) starts only from the 口袋 view of one molecule, with
+progress and cancel; a prewarm starts it only after the sheet has stayed open on
+an EGFR row for 1.5 s.
 
-**`.panel.grow` and `.fill`.** Panels are `align-content: start` so a short
-panel is not stretched down a whole column. But some panels contain one child
-that must eat the remaining height — the ranking list. That is declared per
-panel, not defaulted.
-
-They use flex, not `grid-template-rows`. A row template has to know how many
-children there are, and these panels have a child count that varies with state:
-the empty state and the footnote are both conditional. Getting the count wrong
-drops the last child into an implicit row on top of the previous one — which is
-exactly how a search box once ended up covering the first protein row. Flex
-only needs to know which child grows (`src/design/orbit.css`).
-
-**Circles have to stay circular.** `.orb` sizes to the shorter axis with
-`min(100cqw, 100cqh)` inside an `.orb-slot` container. The obvious
-`height: 100%` + `aspect-ratio: 1` + `max-width: 100%` silently produces an
-ellipse as soon as the cell is taller than it is wide, which is what happened
-when the 2D depiction took a column of its own.
+**Row thumbnails are fetched, not `<img>`-linked.** CSP `img-src` does not allow
+the API origin, so `src/lib/thumbs.ts` fetches `/api/molecule/svg`, runs it
+through the same sanitiser as the detail view and inlines it — lazily, at most 3
+in flight, cached by SMILES, and only when the list is ≥ 860 px wide.
 
 ## Where the numbers come from
 
 **The axis** (`src/lib/scale.ts`): median `11.5`, quartiles `11.2–11.9`,
-`73.6%` within ±`0.6`, range `10.0–14.5`. These are the `kiba_cold_drug_seed0`
+`73.6%` within ±`0.6`, track `10.1–14.4`. These are the `kiba_cold_drug_seed0`
 **test** fold — the fold the served model was fitted and scored on. The axis
 reference has to share a source with the accuracy in the report, or the two
-describe different populations. The range comes from that fold's p1 `10.1000`
-and p99 `14.4002`, so it covers about 98%; anything beyond is clamped to the rim
-and marked `!` rather than drawn outside the plot, because a point past the axis
-still reads as data.
+describe different populations. The track is that fold's p1 `10.1000` to p99
+`14.4002`; a score beyond it is clamped to the end of the bar.
 
 **Trust is two judgements, not one** (`src/lib/trust.ts`). Toxicity and binding
 are different models with different training sets, so a molecule can resemble
@@ -158,6 +160,13 @@ heading read the backend's `n_in_domain`, which counts toxicity only
 wrong; the page said two things at once. Now every row carries both judgements
 and the page states which one it is talking about.
 
+**The threshold re-judges live.** It sits in the results controls, not in a
+settings page. When it equals the threshold the batch was scored at, the
+backend's `in_domain` is used as is; when it differs, the row is re-judged as
+`nn_tanimoto >= threshold`. The split exists because the backend compares
+before it rounds similarity to 4 places, so re-comparing the rounded value would
+flip rows sitting exactly on the boundary (`trust.test.ts`).
+
 ## Code splitting
 
 Pages are `lazy()`. Skeletons live in `src/ui/skeletons.tsx` and the axis
@@ -165,57 +174,31 @@ constants in `src/lib/scale.ts` for one reason: if the shell imported them from
 a page module, that static import would pull the page back into the entry chunk
 and the dynamic import would do nothing (Rollup says `INEFFECTIVE_DYNAMIC_IMPORT`).
 
-Measured from `dist/assets` after `npm run build`:
+Measured from `dist/assets` after `npm run build` (2026-12-03):
 
 | chunk | raw | gzip | loaded |
 | --- | ---: | ---: | --- |
-| `mol3d` | 560.08 kB | 159.80 kB | only on 单体 |
-| `react` | 218.22 kB | 68.14 kB | first load |
-| `index` (shell) | 34.81 kB | 12.42 kB | first load |
-| `index.css` | 41.94 kB | 9.18 kB | first load |
-| `Molecule` | 14.19 kB | 5.49 kB | on demand |
-| `Results` | 9.50 kB | 4.00 kB | on demand |
-| `Submit` | 8.07 kB | 3.53 kB | on demand |
-| `Help` | 5.35 kB | 2.55 kB | on demand |
-| `Provenance` | 5.32 kB | 2.27 kB | on demand |
-| `History` | 2.63 kB | 1.25 kB | on demand |
-| `trust` | 0.42 kB | 0.26 kB | shared |
+| `mol3d` | 560.08 kB | 159.80 kB | only with the molecule sheet's 3D / 口袋 views |
+| `react` | 218.23 kB | 68.14 kB | first load |
+| `index` (shell) | 61.04 kB | 20.98 kB | first load |
+| `index.css` | 64.39 kB | 13.15 kB | first load |
+| `Workspace` | 29.23 kB | 11.12 kB | first load (prefetched while booting) |
+| `Molecule` | 40.23 kB | 13.77 kB | prefetched once a batch exists |
+| `Evidence` | 47.92 kB | 16.29 kB | on demand |
+| `Provenance` | 6.98 kB | 2.78 kB | on demand |
+| `Help` | 5.72 kB | 2.69 kB | on demand |
+| `History` | 3.98 kB | 1.78 kB | on demand |
 
-The 3D library is 56% of the built JavaScript and three of the six pages never
-need it. Leaving it in the entry chunk would make everyone pay for a page they
-may not open.
+The 3D library is most of the built JavaScript and most visits never open a 3D
+view. Leaving it in the entry chunk would make everyone pay for it.
 
-### Measured, not assumed
-
-Headless Chromium, cache disabled, `npm run preview`, backend already warm.
-Numbers are what the browser reported, from `PerformanceResourceTiming`:
-
-| | |
-| --- | ---: |
-| First load, transferred (compressed, incl. document) | **131.7 kB** |
-| First contentful paint | **108 ms** |
-| DOM interactive | 27 ms |
-| Shell ready — all four boot steps plus the API round trips | **137 ms** |
-| Opening 单体 → both 3D views rendered | **514 ms** |
-| …of which 3Dmol | 155.2 kB in 19 ms |
-
-The first load pulls `react` (66.1 kB), the Latin font subset (31.8 kB), the
-shell (12.4 kB), the stylesheet (9.2 kB), the catalogue (5.2 kB) and the 投入
-chunk (3.7 kB). `mol3d` is **absent** from that list, which is the whole point
-of the split.
-
-Two caveats, so the numbers are not read as more than they are. The API calls do
-not appear in resource timing at all: they are cross-origin and the backend
-sends no `Timing-Allow-Origin`, so the browser reports a transfer size of zero
-for them. And "backend already warm" is doing real work in the shell-ready
-figure — measured cold, the first `/api/health` took over 6 seconds (it blew a
-6-second probe timeout, which is why the timeout is now 90) and the first
-`/api/molecule` took **16.42 s** against **0.07 s** warm. The startup screen
-exists for that first request, not for this measurement.
-
-Fonts are self-hosted (`public/fonts/`, Outfit variable, 47 KB for both
-subsets). CJK falls back to the system stack — shipping a Chinese webfont is
-2–8 MB, larger than the entire application.
+Type follows the Rhine Lab template: headings, labels and figures use
+Bahnschrift (ships with Windows); elsewhere they fall back to self-hosted Barlow
+(`public/fonts/`, Latin 400/500/600/700, OFL, ~22 KB each, fetched only when
+Bahnschrift is missing) because CSP `font-src` is `'self'`. Body text uses the
+system UI face (Segoe UI / San Francisco), mono is Consolas. CJK falls back to
+the system stack (PingFang SC / Microsoft YaHei / Noto Sans SC) — shipping a
+Chinese webfont is 2–8 MB, larger than the entire application.
 
 ## Scripts
 
@@ -226,45 +209,70 @@ subsets). CJK falls back to the system stack — shipping a Chinese webfont is
 | `npm run preview` | serves `dist/` on 18732 |
 | `npm run typecheck` | `tsc --noEmit` over `src` |
 | `npm run lint` | `oxlint src` |
-| `npm test` | `node --test src/lib/svg.test.ts` — 14 cases over the SVG sanitiser |
+| `npm test` | `node --test src/lib/*.test.ts` — SVG sanitiser, storage + palette migration, trust re-judging, evidence data |
 | `npm run check` | typecheck + lint + test + build |
 | `npm run audit` | `npm audit --omit=dev --audit-level=moderate` |
 
+## Language
+
+English is the default; the button at the far right of the top bar (「中文」 /
+`EN`) switches every visible string, including `aria-label`s, toasts, chart
+summaries and `document.title`, and the choice is saved in `orbit.prefs`.
+`public/boot-palette.js` sets `<html lang>` before first paint.
+
+- `src/lib/i18n.tsx`: `useLang()`, `useT({ en, zh })`, `pick()` for non-React
+  code, `plural()`, and the `Msgs<T>` type that makes the compiler reject a
+  Chinese dictionary missing a key the English one has.
+- `src/i18n/`: one dictionary per area (`common`, `shell`, `trust`, `api`,
+  `workspace`, `molecule`, `docs`, `evidence`). `common.ts` is the shared
+  glossary (Target, Threshold, Tox · Bind, Applicability map, the 12 endpoint
+  names…); strings with numbers are functions, so every figure still comes
+  from data.
+- `src/lib/i18n.test.ts` fails if any English string contains a CJK
+  character. Text the backend writes itself (model descriptions, the
+  attribution method, PDBbind notes) is shown as sent.
+
 ## Design tokens
 
-Three layers, in load order: `tokens.css` defines the semantic variables,
-`palettes.css` overrides them per palette, `orbit.css` consumes them. Components
-use semantic variables only — no hex literals, no raw `--c-*`.
+Two layers, in load order (`src/main.tsx`): `tokens.css` (type scale, 4 px
+spacing, radii, motion, font stacks) and `palettes.css` (colour roles for
+`chalk` and `nightshift`), then `base.css`, `ui.css`, `hud.css` (the shared
+Rhine Lab HUD layer: scanline texture, green wipe on the primary button, decode,
+scan, disclosure, chart HUD, boot ring —
+see `DESIGN.md`), `shell.css` and one file
+per page area. Components use role variables only (`--bg`, `--surface`,
+`--ink`, `--ink-2`, `--ink-3`, `--accent`, `--warn`, …) — no hex literals.
+`<html data-palette>` picks the palette, `data-scheme="light|dark"` carries the
+few differences a variable cannot express. `public/boot-palette.js` applies the
+saved choice before first paint and migrates the six palettes of the previous
+design (light four → `chalk`, dark two → `nightshift`).
 
-Six palettes × light/dark, switched by `data-palette` and `data-theme` on
-`<html>`. Verified across all twelve combinations that no element renders its
-own background colour as its text colour.
-
-**Three reserved colours.** `--sem-ok`, `--sem-warn` and `--sem-danger` mean
-exactly one thing: *can this number be trusted*. They are forbidden as
-decoration, as brand colour, and as chart series — chart series have their own
-`--chart-1..6`, chosen to avoid red, amber and green hues so they cannot be
-mistaken for the reserved three. This is why the 2D depiction is recoloured to
-the foreground colour: RDKit draws oxygen in literal red, and a red atom in a
-palette where red means "do not trust" tells the reader something false.
+**Three reserved colours.** `--ok`, `--warn` and `--danger` mean exactly one
+thing each — in domain / do not trust / something failed — and are forbidden as
+decoration or chart series. This is why the 2D depiction is recoloured to a
+single ink and the attribution highlights to the accent: RDKit draws oxygen in
+literal red and highlights in amber, and a red or amber atom in a palette where
+those mean "do not trust" tells the reader something false.
 
 ## Accessibility
 
 Each verified in the source, not assumed:
 
-- Skip link as the first tab stop — `.skip` in `orbit.css`, rendered in `App.tsx`.
-- Visible keyboard focus via `:focus-visible`, so mouse clicks do not draw a ring but keyboard navigation does (`orbit.css`).
-- The ring chart is focusable and takes arrow keys to move between points, Enter/Space to select (`src/ui/Ring.tsx`). Without it the chart does not exist for keyboard users.
-- Focus trap plus Escape and focus restore in drawer and modal (`useTrap` in `src/ui/bits.tsx`). An untrapped overlay lets keyboard users tab onto the page behind it and operate controls they cannot see.
-- `prefers-reduced-motion` collapses every duration and offset to zero in `tokens.css`, and stops the skeleton shimmer in `orbit.css`.
-- Toasts are in an `aria-live="polite"` region (`App.tsx`).
+- Skip link as the first tab stop — `.skip` in `shell.css`, rendered in `App.tsx`.
+- Visible keyboard focus via `:focus-visible` (`base.css`).
+- The ranked list is keyboard-operable: `↑/↓` move between rows, `Enter` opens the sheet.
+- The molecule sheet and dialogs trap focus, make the page behind them `inert`, close on `Esc` and give focus back to whatever opened them (`Sheet` in `src/ui/bits.tsx`).
+- `prefers-reduced-motion` turns off every CSS transition and animation (`base.css`); the JS-driven list reorder and number tweens check the same query.
+- Hit areas grow to 44 px below 768 px and on coarse pointers (`--hit` in `base.css`).
+- Toasts are in an `aria-live="polite"` region (`Toasts` in `src/ui/bits.tsx`).
 - Icons are `aria-hidden` by default and only take a label when they carry meaning alone (`src/ui/Icon.tsx`).
 - `<noscript>` explains what is needed and points at the API for people who will not enable it (`index.html`).
 
 ## Known gaps
 
 - The batch size limit is a constant in two places — `MAX_MOLECULES` here and in `app/backend/main.py`. The frontend had 500 while the backend had 2000, so the UI disabled the button for batches the service would have accepted. Both are 2000 now; the service should report it instead. Written up in [`docs/frontend/BACKEND_GAPS.md`](../../docs/frontend/BACKEND_GAPS.md).
-- The ring plots binding against risk; rows missing either value are skipped by the chart and kept in the table with their own reason. They are not given an invented coordinate.
+- Rows whose binding or risk is missing keep their row with the reason and draw an empty (hatched) bar; they are not given an invented position.
 - The catalogue is baked into the build, so a deployment whose backend uses a different split would still serve these counts. G3 fixes that properly.
 - `clip-path` is stripped along with `id`. Keeping it without ids produces a dangling reference, and a dangling `clip-path` in SVG clips the element to nothing — the rule could only ever make the diagram vanish. RDKit's 2D output contains no `clipPath` (measured: 0 occurrences).
-- Batch history is a summary only and lives in `sessionStorage`, so it disappears with the tab. Reopening a past batch means re-running it.
+- Batches live in `sessionStorage` (at most 8, oldest dropped first), so they survive a reload and can be reopened from 跑过的, but disappear with the tab.
+- Only EGFR has local structures; for the other 228 proteins the 口袋 view says so instead of drawing a pocket.

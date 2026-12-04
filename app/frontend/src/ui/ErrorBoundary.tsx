@@ -9,7 +9,9 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Icon } from "./Icon";
+import { SHELL } from "../i18n/shell";
+import { currentLang } from "../lib/storage";
+import { Button, Empty } from "./bits";
 
 interface Props {
   children: ReactNode;
@@ -31,33 +33,31 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // 控制台是开发者的地方，界面不显示堆栈。
-    console.error(`[${this.props.where}] 渲染失败`, error, info.componentStack);
+    console.error(`[${this.props.where}] ${SHELL[currentLang()].boundaryConsole}`, error, info.componentStack);
   }
 
   render(): ReactNode {
     if (!this.state.failed) return this.props.children;
+    // 类组件拿不到 hook；错误态是少见路径，读 <html lang> 够用
+    const m = SHELL[currentLang()];
     return (
-      <div className="page">
-        <div className="empty" data-k="error">
-          <Icon name="error" />
-          <b>{this.props.where}这一块画不出来</b>
-          <p>
-            界面出错了，但你的数据没丢。按下面重试；还是不行就刷新页面。
-            详细原因在浏览器控制台里。
-          </p>
-          <button
-            type="button"
-            className="btn"
+      <Empty
+        kind="error"
+        icon="error"
+        title={m.boundaryTitle(this.props.where)}
+        body={m.boundaryBody}
+        action={
+          <Button
+            icon="refresh"
             onClick={() => {
               this.setState({ failed: false });
               this.props.onReset?.();
             }}
           >
-            <Icon name="refresh" />
-            重试
-          </button>
-        </div>
-      </div>
+            {m.retry}
+          </Button>
+        }
+      />
     );
   }
 }

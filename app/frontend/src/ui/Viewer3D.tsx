@@ -1,12 +1,12 @@
 /**
- * 两个三维视图。
+ * 三个视图：平面图（FlatView）、分子的三维构象（MoleculeView）、口袋（PocketView /
+ * PoseView）。
  *
- * 分子图回答"这是什么"，口袋图回答"为什么会黏住"。这是两个不同的问题，所以
- * 两个视图**必须同屏**，窄屏也不许砍掉其中一个 —— 砍掉不是变窄了，是变得不
- * 老实。窄屏下它们并排缩小，因为宽度才是那里富余的那根轴。
+ * 分子图回答"这是什么"，口袋图回答"为什么会黏住"。这是不同的问题，所以单体弹层
+ * 里它们是同一块舞台上的三个视图，由用户切换；三种三维内容绝不混画。
  *
- * **3Dmol 是按需加载的。** 它压缩后约 500 KB，占首屏包的大头，而三个页面里
- * 只有单体页用得上。`import("3dmol")` 把它切成一个独立 chunk，首屏不等它。
+ * **3Dmol 是按需加载的。** 它压缩后约 500 KB，占首屏包的大头，而页面里只有
+ * 单体弹层用得上。`import("3dmol")` 把它切成一个独立 chunk，首屏不等它。
  *
  * **归因画成原子半径，不画成颜色。** 颜色已经被元素占用了，一个通道扛两个
  * 意思读者分不清；半透明光环试过并实测：3Dmol 的透明排序会把光环画在分子
@@ -36,7 +36,12 @@ import {
 } from "../lib/dock";
 import { sanitizeSvg } from "../lib/svg";
 import { Icon, type IconName } from "./Icon";
-import { Empty, Progress } from "./bits";
+import { Button, Progress } from "./bits";
+import { MOLECULE } from "../i18n/molecule";
+import { pick, useLang, useT } from "../lib/i18n";
+
+/** 在线对接（Vina）在 CPU 上的典型耗时，秒。用来给进度条一个估计，不是承诺。 */
+const DOCK_TYPICAL_SECONDS = 47;
 
 /** 3Dmol 的接口比它的类型声明窄得多，这里只写我们用到的那几个。 */
 interface Viewer {
@@ -101,14 +106,14 @@ function loadMol3d(): Promise<Mol3D> {
  *
  * 3Dmol 用 WebGL 画，它不认 CSS 变量，也**不认 `rgba(0,0,0,0)`** —— 给它一个
  * 带透明度的字符串，它会画成不透明的黑色（实测：两个视图都是纯黑底）。
- * 所以这里把配色的 `--bg-surface` 解析成具体值再传进去。
+ * 所以这里把配色的 `--v3-bg`（3D 画布底色）解析成具体值再传进去。
  *
  * 读的是 `document.documentElement`，因为主题和配色写在 `<html>` 的 data
  * 属性上；换配色时组件会重挂，于是颜色跟着变。
  */
 function surfaceColor(): string {
   const value = getComputedStyle(document.documentElement)
-    .getPropertyValue("--bg-surface")
+    .getPropertyValue("--v3-bg")
     .trim();
   // 取不到就退回白色而不是黑色：浅色配色是默认，猜错成白底比猜错成黑底
   // 的后果小得多（黑底上 RDKit 的黑线完全看不见）。
@@ -123,7 +128,7 @@ function surfaceColor(): string {
  */
 function elementColors(): Record<string, string> {
   const css = getComputedStyle(document.documentElement);
-  const fg = css.getPropertyValue("--fg-default").trim() || "#303030";
+  const fg = css.getPropertyValue("--ink").trim() || "#303030";
   return { ...ELEMENT_COLORS, C: fg };
 }
 
@@ -172,11 +177,11 @@ function usePaletteId(): string {
 /* ----------------------------------------------------------- 平面结构 */
 
 /**
- * 二维结构图，自己一格。
+ * 二维结构图。它回答「这个分子是什么」，和三维的「长成什么形状」「为什么会黏住」
+ * 是三个不同的问题，所以是舞台上的三个视图之一，不叠在别的图上。
  *
- * 原来它是叠在三维视图那个圆里的一个小方块（设计稿也是这么画的），实测看起来
- * 就是一张图压在另一张图上面，边界还切到圆弧 —— 两张图抢同一块地方，谁也没
- * 看清。它们回答的本来就是两个问题：「这个分子是什么」和「它长成什么形状」。
+ * 深色配色下重新上色靠 molecule.css 里的属性选择器：消毒器把 RDKit 的 `style`
+ * 翻成表现属性（优先级低于样式表），页面 CSS 才能把黑线、蓝色氮压成可读的颜色。
  */
 export function FlatView({ svg }: { svg: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -190,7 +195,7 @@ export function FlatView({ svg }: { svg: string }) {
     if (clean.svg) node.appendChild(clean.svg);
   }, [svg]);
 
-  return <div className="flat-card" ref={host} />;
+  return <div className="flat" ref={host} />;
 }
 
 /* ------------------------------------------------------ 显示设定 */
@@ -231,35 +236,113 @@ function useStickyView<T extends object>(
 
 interface SkinOption<T extends string> {
   id: T;
-  icon: IconName;
+  /** 按钮上写的短名。 */
+  short: string;
+  /** 悬停与读屏的完整说明。 */
   label: string;
 }
 
-/** 一组互斥的显示方式。图标为主，名字进 tooltip —— 角标里放不下文字。 */
+/** 一组互斥的显示方式：短文字按钮，完整说明进 tooltip。 */
 function ViewToggle<T extends string>({
   options,
   value,
   onChange,
+  label,
 }: {
   options: readonly SkinOption<T>[];
   value: T;
   onChange: (v: T) => void;
+  label: string;
 }) {
   return (
-    <span className="seg" role="group">
+    <span className="v3-group" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
+          className="v3-btn txt"
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           aria-label={o.label}
           title={o.label}
         >
-          <Icon name={o.icon} />
+          {o.short}
         </button>
       ))}
     </span>
+  );
+}
+
+/** 工具条上的图标按钮。名字必填：只有图标的按钮没有别的名字可读。 */
+function ToolButton({
+  icon,
+  label,
+  pressed,
+  disabled,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="v3-btn"
+      onClick={onClick}
+      aria-pressed={pressed}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+/**
+ * 画布没画好时盖在上面的一层：加载中（骨架 + 扫动进度）、没有这个东西（中性）、
+ * 失败（danger 色，带再试一次）。"没有"和"没取到"必须长得不一样。
+ */
+export function V3Cover({
+  state,
+  title,
+  reason,
+  loading,
+  onRetry,
+}: {
+  state: "loading" | "fail" | "none";
+  title: string;
+  reason: string | null;
+  loading: string;
+  onRetry?: () => void;
+}) {
+  const t = useT(MOLECULE);
+  if (state === "loading") {
+    return (
+      <div className="v3-cover grid-bg scan" data-scan="loop" role="status">
+        <div className="v3-load">
+          <Progress value={null} label={loading} />
+          <span>{loading}…</span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="v3-cover" data-k={state === "fail" ? "err" : "none"}>
+      <div className="v3-msg" role={state === "fail" ? "alert" : undefined}>
+        <Icon name={state === "fail" ? "error" : "molecule"} />
+        <b>{title}</b>
+        {reason ? <span>{reason}</span> : null}
+        {state === "fail" && onRetry ? (
+          <Button size="sm" icon="refresh" onClick={onRetry}>
+            {t.viewer.retry}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -267,11 +350,7 @@ function ViewToggle<T extends string>({
 
 type MolSkin = "ball" | "stick" | "space";
 
-const MOL_SKINS = [
-  { id: "ball", icon: "molecule", label: "球棍：看得清每个原子" },
-  { id: "stick", icon: "ring-dashed", label: "棍：只看骨架怎么连" },
-  { id: "space", icon: "shield", label: "空间填充：看这个分子多大一团" },
-] as const satisfies readonly SkinOption<MolSkin>[];
+const MOL_IDS = ["ball", "stick", "space"] as const satisfies readonly MolSkin[];
 
 export interface MolShow {
   skin: MolSkin;
@@ -380,8 +459,13 @@ export function MoleculeView({
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  /** 加载失败后的「再试一次」。 */
+  const [tries, setTries] = useState(0);
   const [show, setShow] = useStickyView("mol", MOL_DEFAULT);
   const palette = usePaletteId();
+  const t = useT(MOLECULE);
+  const lang = useLang();
+  const molOptions = MOL_IDS.map((id) => ({ id, ...t.viewer.skins[id] }));
 
   // 图注要跟着画法走：关了归因还写"球越大 = …"就是在撒谎。
   useEffect(() => onMode?.(show), [show, onMode]);
@@ -395,7 +479,7 @@ export function MoleculeView({
     // 原子 —— 画面上什么都没有，而读者会以为是加载失败。
     if (!molblock) {
       setState("none");
-      setReason("后端没能为这个分子算出三维构象。左边那张平面图是真的。");
+      setReason(pick(MOLECULE, lang).viewer.noShapeReason);
       return;
     }
 
@@ -415,6 +499,8 @@ export function MoleculeView({
       paintMolecule(v, show, weights, highlighted, nAtoms);
       v.zoomTo();
       v.render();
+      // 重建出来的 viewer 没在转；不清掉的话按钮会一直写着"停止旋转"。
+      setSpinning(false);
       if (!cancelled) setState("ready");
     };
 
@@ -422,7 +508,7 @@ export function MoleculeView({
       if (cancelled) return;
       setState("fail");
       setReason(
-        err instanceof ApiError ? err.advice : "三维渲染器没载入，平面结构图不受影响。",
+        err instanceof ApiError ? err.advice : pick(MOLECULE, lang).viewer.rendererFail,
       );
     });
 
@@ -435,7 +521,7 @@ export function MoleculeView({
     // 3Dmol 也已经加载过了。`show` **不**在：换画法要是把 viewer 拆了重建，
     // 用户转到的角度和缩放会被扔掉，而 `spinning` 还停在 true —— 按钮写着
     // "停止旋转"，新的 viewer 却根本没在转。只重刷样式。
-  }, [molblock, weights, highlighted, nAtoms, palette]);
+  }, [molblock, weights, highlighted, nAtoms, palette, tries]);
 
   useEffect(() => {
     const v = viewer.current;
@@ -453,75 +539,69 @@ export function MoleculeView({
     });
   }, []);
 
+  const attributable = weights !== null && weights.length === nAtoms;
   return (
-    <div className="orb">
-      <div className="host" ref={host} />
+    <div className="hud v3" data-noswipe="">
+      <div className="v3-host" ref={host} />
       {state !== "ready" ? (
-        <div className="v3-cover" data-kind={state}>
-          {state === "fail" ? (
-            <Empty
-              icon="warn"
-              kind="warn"
-              title="三维图没画出来"
-              body={reason ?? undefined}
-            />
-          ) : state === "none" ? (
-            <Empty
-              icon="molecule"
-              title="这个分子还没有立体形状"
-              body={reason ?? undefined}
-            />
-          ) : (
-            <div className="v3-load">
-              <Progress value={null} label="正在摆放原子" />
-              <span>正在摆放原子…</span>
-            </div>
-          )}
-        </div>
+        <V3Cover
+          state={state === "fail" ? "fail" : state === "none" ? "none" : "loading"}
+          title={state === "none" ? t.viewer.noShapeTitle : t.viewer.molFail}
+          reason={reason}
+          loading={t.viewer.molLoading}
+          onRetry={() => setTries((n) => n + 1)}
+        />
       ) : null}
-      <div className="tools" hidden={state !== "ready"}>
+      <div className="v3-tools" hidden={state !== "ready"}>
         <ViewToggle
-          options={MOL_SKINS}
+          label={t.viewer.molView}
+          options={molOptions}
           value={show.skin}
           onChange={(skin) => setShow({ ...show, skin })}
         />
-        <button
-          type="button"
-          onClick={() => setShow({ ...show, attribution: !show.attribution })}
-          aria-pressed={show.attribution}
-          aria-label={show.attribution ? "关掉归因大小" : "用大小表示归因"}
-          title={
-            weights && weights.length === nAtoms
-              ? show.attribution
-                ? "关掉归因：所有原子一样大"
-                : "打开归因：球越大，遮住它预测变得越多"
-              : "这个分子没有归因"
-          }
-          disabled={!weights || weights.length !== nAtoms}
-        >
-          <Icon name={show.attribution ? "eye" : "eye-off"} />
-        </button>
-        <button
-          type="button"
-          onClick={toggleSpin}
-          aria-pressed={spinning}
-          aria-label={spinning ? "停止旋转" : "自动旋转"}
-          title={spinning ? "停止旋转" : "自动旋转"}
-        >
-          <Icon name="refresh" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            viewer.current?.zoomTo();
-            viewer.current?.render();
-          }}
-          aria-label="回到初始视角"
-          title="回到初始视角"
-        >
-          <Icon name="orbit" />
-        </button>
+        <span className="v3-group">
+          <ToolButton
+            icon={show.attribution ? "eye" : "eye-off"}
+            pressed={show.attribution}
+            disabled={!attributable}
+            label={
+              !attributable
+                ? t.viewer.noAttr
+                : show.attribution
+                  ? t.viewer.attrOff
+                  : t.viewer.attrOn
+            }
+            onClick={() => setShow({ ...show, attribution: !show.attribution })}
+          />
+          <ToolButton
+            icon="refresh"
+            pressed={spinning}
+            label={spinning ? t.viewer.spinOff : t.viewer.spinOn}
+            onClick={toggleSpin}
+          />
+          <ToolButton
+            icon="orbit"
+            label={t.viewer.reset}
+            onClick={() => {
+              viewer.current?.zoomTo();
+              viewer.current?.render();
+            }}
+          />
+        </span>
       </div>
+      {/* 读数框：只放真实数据，原子总数和 2D 图上被标出的原子数 */}
+      {state === "ready" ? (
+        <div className="v3-read" aria-hidden="true">
+          <div>
+            <span>{t.viewer.readAtoms}</span> {nAtoms}
+          </div>
+          {attributable ? (
+            <div>
+              <span>{t.viewer.readMarked}</span> {highlighted.length}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -530,11 +610,7 @@ export function MoleculeView({
 
 type PocketSkin = "line" | "cartoon" | "surface";
 
-const POCKET_SKINS = [
-  { id: "line", icon: "ring-dashed", label: "线框：看得见每根侧链" },
-  { id: "cartoon", icon: "orbit", label: "卡通：看二级结构" },
-  { id: "surface", icon: "shield", label: "表面：看口袋的形状" },
-] as const satisfies readonly SkinOption<PocketSkin>[];
+const POCKET_IDS = ["line", "cartoon", "surface"] as const satisfies readonly PocketSkin[];
 
 interface PocketShow {
   skin: PocketSkin;
@@ -626,9 +702,10 @@ function paintPocket(v: Viewer, mol3d: Mol3D, show: PocketShow) {
 /**
  * 口袋：为什么会黏住。
  *
- * 打开就开始把**被查询的那个分子**对接进这个口袋 —— AutoDock Vina，实测约
- * 47 秒。不用再点一次：第一步那一下已经表达了意图，调度和缓存在
- * `lib/dock.ts`，结果页在用户还看着环的时候就替这个分子开跑了。
+ * 把**被查询的那个分子**对接进这个口袋 —— AutoDock Vina，实测约 47 秒。
+ * 对接不挡路：打开口袋不会自己开跑，由用户点「对接这个分子」，或者弹层里停留
+ * 够久后由 `usePrewarmDock` 预热；这里只接手在跑 / 跑完的那一个，并给取消。
+ * 调度和缓存在 `lib/dock.ts`。
  *
  * 对接好之前画的是**实验解出的共晶结构**：受体加它自己的晶体配体。两种配体
  * 必须一眼能分清：晶体配体是参照，对接姿势是预测。把前者说成"你投入的分子"
@@ -653,6 +730,9 @@ export function PocketView({
   const [list, setList] = useState<{ pdb_id: string }[]>([]);
   const [chosen, setChosen] = useState<string>("");
   const palette = usePaletteId();
+  const t = useT(MOLECULE);
+  const lang = useLang();
+  const pocketOptions = POCKET_IDS.map((id) => ({ id, ...t.viewer.pocketSkins[id] }));
   /** 对接出来的姿势。null = 还没对接好，显示晶体配体。 */
   const [pose, setPose] = useState<DockResult | null>(null);
   const [dockError, setDockError] = useState<string | null>(null);
@@ -663,6 +743,13 @@ export function PocketView({
   const [now, setNow] = useState(() => Date.now());
   const [show, setShow] = useStickyView("pocket", POCKET_DEFAULT);
   const [spinning, setSpinning] = useState(false);
+  /** 加载失败后的「再试一次」：加一，两个加载 effect 就重跑。 */
+  const [tries, setTries] = useState(0);
+  // `onPose` 每次渲染都是新函数；放进 ref，订阅里读最新的，不触发重订阅。
+  const onPoseRef = useRef(onPose);
+  useEffect(() => {
+    onPoseRef.current = onPose;
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -672,7 +759,7 @@ export function PocketView({
         setList(r.structures);
         if (r.structures.length === 0) {
           setState("fail");
-          setReason("没有准备好的受体结构，所以画不出「为什么会黏住」。打分照常。");
+          setReason(pick(MOLECULE, lang).viewer.noStructures);
         } else {
           setChosen(r.structures[0].pdb_id);
         }
@@ -680,50 +767,81 @@ export function PocketView({
       .catch((err: unknown) => {
         if (err instanceof ApiError && err.kind === "aborted") return;
         setState("fail");
-        setReason(err instanceof ApiError ? err.advice : "读不到结构清单");
+        setReason(err instanceof ApiError ? err.advice : pick(MOLECULE, lang).viewer.structuresFail);
       });
     return () => controller.abort();
-  }, []);
+  }, [tries]);
 
   /**
-   * 对接：自动开始，不用再点一次。
+   * 订阅这个分子的对接：接手在跑的，或者新开一个。
    *
-   * 调度在 `lib/dock.ts` 里。结果页在用户还看着环的时候就已经替这个分子开跑
-   * 了，所以这里多半是接手一个跑了一半的任务，而不是从零起。缓存按
-   * (分子, 受体) 存，回头再看同一个分子立刻出图。
+   * 调度在 `lib/dock.ts` 里，缓存按 (分子, 受体) 存，回头再看同一个分子立刻出图。
+   * 订阅的退订函数存在 ref 里：换分子、重新点击、卸载时都要先退订上一个，否则
+   * 旧监听会把别的分子的结果写到这一格。
    */
-  useEffect(() => {
-    if (!smiles || !chosen) return;
-    const cached = peekDock(smiles, chosen);
-    setPose(cached ?? null);
-    onPose?.(cached ?? null);
-    setDockError(null);
-    clearFailure(smiles, chosen);
-    if (cached) {
-      setDockStartedAt(null);
-      return;
-    }
-
-    const stop = startDock(smiles, chosen, {
+  const unsub = useRef<(() => void) | null>(null);
+  const attach = useCallback((s: string, pdb: string) => {
+    unsub.current?.();
+    const stop = startDock(s, pdb, {
       onDone: (p) => {
         setPose(p);
-        onPose?.(p);
+        onPoseRef.current?.(p);
         setDockStartedAt(null);
       },
       onGone: () => setDockStartedAt(null),
     });
-    const unwatch = watchFailure(smiles, chosen, (m) => {
+    const unwatch = watchFailure(s, pdb, (m) => {
       setDockError(m);
       setDockStartedAt(null);
     });
-    setDockStartedAt(peekRunning(smiles, chosen));
-    return () => {
+    unsub.current = () => {
       stop();
       unwatch();
     };
-    // `onPose` 不在依赖里：父组件每次渲染都给一个新函数，放进去会让对接每渲
-    // 染一次就重订阅一次。
-  }, [smiles, chosen]);
+    setDockStartedAt(peekRunning(s, pdb));
+  }, []);
+
+  /**
+   * 打开口袋时**不**自动开跑对接 —— 对接只由用户点（或停留够久的预热，见
+   * `usePrewarmDock`）触发。这里只接手已经在跑 / 已经跑完的那一个。
+   */
+  const adopt = useCallback(() => {
+    if (!smiles || !chosen) return false;
+    const cached = peekDock(smiles, chosen);
+    if (cached) {
+      setPose(cached);
+      onPoseRef.current?.(cached);
+      setDockStartedAt(null);
+      return true;
+    }
+    if (peekRunning(smiles, chosen) !== null) {
+      attach(smiles, chosen);
+      return true;
+    }
+    return false;
+  }, [smiles, chosen, attach]);
+
+  useEffect(() => {
+    if (!smiles || !chosen) return;
+    setPose(null);
+    onPoseRef.current?.(null);
+    setDockError(null);
+    setDockStartedAt(null);
+    clearFailure(smiles, chosen);
+    adopt();
+    return () => {
+      unsub.current?.();
+      unsub.current = null;
+    };
+  }, [smiles, chosen, adopt]);
+
+  // 空闲时每秒看一眼：预热可能在口袋打开之后才开跑，那时要能接上。
+  const idle = pose === null && dockStartedAt === null && dockError === null;
+  useEffect(() => {
+    if (!idle) return;
+    const id = setInterval(adopt, 1000);
+    return () => clearInterval(id);
+  }, [idle, adopt]);
 
   // 秒表。只在跑的时候走，停了就不再每秒唤醒 React。
   useEffect(() => {
@@ -746,14 +864,14 @@ export function PocketView({
           signal: controller.signal,
           credentials: "omit",
         }).then((r) => {
-          if (!r.ok) throw new ApiError("server", `受体文件读不到：HTTP ${r.status}`);
+          if (!r.ok) throw new ApiError("server", pick(MOLECULE, lang).viewer.receptorFile(r.status));
           return r.text();
         }),
         fetch(structureUrl(chosen, "ligand"), {
           signal: controller.signal,
           credentials: "omit",
         }).then((r) => {
-          if (!r.ok) throw new ApiError("server", `配体文件读不到：HTTP ${r.status}`);
+          if (!r.ok) throw new ApiError("server", pick(MOLECULE, lang).viewer.ligandFile(r.status));
           return r.text();
         }),
       ]);
@@ -783,7 +901,7 @@ export function PocketView({
       if (cancelled) return;
       if (err instanceof DOMException && err.name === "AbortError") return;
       setState("fail");
-      setReason(err instanceof ApiError ? err.advice : "口袋结构没画出来");
+      setReason(err instanceof ApiError ? err.advice : pick(MOLECULE, lang).viewer.pocketFail);
     });
 
     return () => {
@@ -794,7 +912,7 @@ export function PocketView({
     };
     // `pose` 在依赖里：对接完要重画。`show` 不在：换显示方式只重刷样式，不
     // 该重新下载两个结构文件。
-  }, [chosen, pose]);
+  }, [chosen, pose, tries]);
 
   /**
    * 换配色或换显示方式时只重刷样式，不重新下载。
@@ -819,20 +937,13 @@ export function PocketView({
     });
   }, []);
 
+  /** 用户点「对接这个分子」（或失败后重试）。 */
   const retry = useCallback(() => {
     if (!smiles || !chosen) return;
     setDockError(null);
     clearFailure(smiles, chosen);
-    startDock(smiles, chosen, {
-      onDone: (p) => {
-        setPose(p);
-        onPose?.(p);
-        setDockStartedAt(null);
-      },
-      onGone: () => setDockStartedAt(null),
-    });
-    setDockStartedAt(peekRunning(smiles, chosen));
-  }, [smiles, chosen]);
+    attach(smiles, chosen);
+  }, [smiles, chosen, attach]);
 
   const elapsed =
     dockStartedAt === null
@@ -840,31 +951,24 @@ export function PocketView({
       : Math.max(0, Math.round((now - dockStartedAt) / 1000));
 
   return (
-    <div className="orb">
-      <div className="host" ref={host} />
+    <div className="hud v3" data-noswipe="">
+      <div className="v3-host" ref={host} />
       {state !== "ready" ? (
-        <div className="v3-cover">
-          {state === "fail" ? (
-            <Empty
-              icon="warn"
-              kind="warn"
-              title="口袋图没画出来"
-              body={reason ?? undefined}
-            />
-          ) : (
-            <div className="v3-load">
-              <Progress value={null} label="正在取结构" />
-              <span>正在取实验结构…</span>
-            </div>
-          )}
-        </div>
+        <V3Cover
+          state={state === "fail" ? "fail" : "loading"}
+          title={t.viewer.pocketCoverFail}
+          reason={reason}
+          loading={t.viewer.pocketLoading}
+          onRetry={() => setTries((n) => n + 1)}
+        />
       ) : null}
-      <div className="tools" hidden={state !== "ready"}>
+      <div className="v3-tools" hidden={state !== "ready"}>
         {list.length > 1 ? (
           <select
+            className="v3-select"
             value={chosen}
             onChange={(e) => setChosen(e.target.value)}
-            aria-label="换一个结构"
+            aria-label={t.viewer.pickStructure}
           >
             {list.map((s) => (
               <option key={s.pdb_id} value={s.pdb_id}>
@@ -874,77 +978,80 @@ export function PocketView({
           </select>
         ) : null}
         <ViewToggle
-          options={POCKET_SKINS}
+          label={t.viewer.pocketView}
+          options={pocketOptions}
           value={show.skin}
           onChange={(skin) => setShow({ ...show, skin })}
         />
-        <button
-          type="button"
-          onClick={() => setShow({ ...show, nearOnly: !show.nearOnly })}
-          aria-pressed={show.nearOnly}
-          aria-label={show.nearOnly ? "显示整条链" : "只看口袋附近 5 Å"}
-          title={show.nearOnly ? "显示整条链" : "只看口袋附近 5 Å"}
-        >
-          <Icon name="filter" />
-        </button>
-        <button
-          type="button"
-          onClick={toggleSpin}
-          aria-pressed={spinning}
-          aria-label={spinning ? "停止旋转" : "自动旋转"}
-          title={spinning ? "停止旋转" : "自动旋转"}
-        >
-          <Icon name="refresh" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            viewer.current?.zoomTo({ model: 1 });
-            viewer.current?.zoom(0.75);
-            viewer.current?.render();
-          }}
-          aria-label="回到初始视角"
-          title="回到初始视角"
-        >
-          <Icon name="orbit" />
-        </button>
+        <span className="v3-group">
+          <ToolButton
+            icon="filter"
+            pressed={show.nearOnly}
+            label={show.nearOnly ? t.viewer.nearOff : t.viewer.nearOn}
+            onClick={() => setShow({ ...show, nearOnly: !show.nearOnly })}
+          />
+          <ToolButton
+            icon="refresh"
+            pressed={spinning}
+            label={spinning ? t.viewer.spinOff : t.viewer.spinOn}
+            onClick={toggleSpin}
+          />
+          <ToolButton
+            icon="orbit"
+            label={t.viewer.reset}
+            onClick={() => {
+              viewer.current?.zoomTo({ model: 1 });
+              viewer.current?.zoom(0.75);
+              viewer.current?.render();
+            }}
+          />
+        </span>
       </div>
       {smiles && state === "ready" ? (
         dockError ? (
-          <div className="dock-bar err">
-            <span>{dockError}</span>
-            <button type="button" onClick={retry}>
-              重试
-            </button>
+          <div className="v3-dock" data-k="err" role="alert">
+            <span className="v3-dock-t">{t.viewer.dockError(dockError)}</span>
+            <Button size="sm" onClick={retry}>
+              {t.viewer.retryDock}
+            </Button>
           </div>
         ) : dockStartedAt !== null ? (
-          <div className="dock-bar">
-            <span>对接中 · {elapsed} 秒</span>
-            <button
-              type="button"
+          <div className="v3-dock" role="status">
+            <div className="v3-dock-p scan" data-scan="loop">
+              <Progress
+                value={Math.min(elapsed / DOCK_TYPICAL_SECONDS, 0.95)}
+                label={t.viewer.dockProgress}
+              />
+              <span className="v3-dock-t">
+                {t.viewer.dockRunning(elapsed, DOCK_TYPICAL_SECONDS)}
+              </span>
+            </div>
+            <Button
+              size="sm"
               onClick={() => {
                 cancelDock(smiles, chosen);
                 setDockStartedAt(null);
               }}
             >
-              取消
-            </button>
+              {t.viewer.cancel}
+            </Button>
           </div>
         ) : pose ? (
-          <div className="dock-bar">
+          <div className="v3-dock">
             <span
-              title={`AutoDock Vina ${pose.vina_version}，穷举度 ${pose.exhaustiveness}，种子 ${pose.seed}，${pose.n_poses} 个姿势里最好的那个`}
+              className="v3-dock-t"
+              title={t.viewer.vinaTitle(pose.vina_version, pose.exhaustiveness, pose.seed, pose.n_poses)}
             >
-              对接分数 <b>{pose.vina_score.toFixed(2)}</b> kcal/mol
+              {t.viewer.dockScore} <b>{pose.vina_score.toFixed(2)}</b> kcal/mol · AutoDock Vina
             </span>
           </div>
         ) : (
-          // 取消过。不给入口的话这个分子就再也对接不了了，而图注还会一直写着
-          // "正在对接"。
-          <div className="dock-bar">
-            <button type="button" onClick={retry}>
-              对接这个分子（约 47 秒）
-            </button>
+          // 没有在跑、也没有结果：从没开始过，或者取消过。给一个入口，
+          // 否则这个分子就再也对接不了了。
+          <div className="v3-dock">
+            <Button variant="primary" size="sm" onClick={retry}>
+              {t.viewer.dockStart(DOCK_TYPICAL_SECONDS)}
+            </Button>
           </div>
         )
       ) : null}
@@ -982,6 +1089,8 @@ export function PoseView({ pose }: { pose: PredictedPose }) {
   const [state, setState] = useState<LoadState>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const palette = usePaletteId();
+  const t = useT(MOLECULE);
+  const lang = useLang();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1015,7 +1124,7 @@ export function PoseView({ pose }: { pose: PredictedPose }) {
       if (cancelled) return;
       if (err instanceof ApiError && err.kind === "aborted") return;
       setState("fail");
-      setReason(err instanceof ApiError ? err.advice : "预测位姿没画出来");
+      setReason(err instanceof ApiError ? err.advice : pick(MOLECULE, lang).viewer.poseFail);
     });
 
     return () => {
@@ -1036,24 +1145,15 @@ export function PoseView({ pose }: { pose: PredictedPose }) {
   }, [palette, state]);
 
   return (
-    <div className="orb">
-      <div className="host" ref={host} />
+    <div className="hud v3" data-noswipe="">
+      <div className="v3-host" ref={host} />
       {state !== "ready" ? (
-        <div className="v3-cover">
-          {state === "fail" ? (
-            <Empty
-              icon="warn"
-              kind="warn"
-              title="预测位姿没画出来"
-              body={reason ?? undefined}
-            />
-          ) : (
-            <div className="v3-load">
-              <Progress value={null} label="正在取预测位姿" />
-              <span>正在取预测位姿…</span>
-            </div>
-          )}
-        </div>
+        <V3Cover
+          state={state === "fail" ? "fail" : "loading"}
+          title={t.viewer.poseCoverFail}
+          reason={reason}
+          loading={t.viewer.poseLoading}
+        />
       ) : null}
     </div>
   );

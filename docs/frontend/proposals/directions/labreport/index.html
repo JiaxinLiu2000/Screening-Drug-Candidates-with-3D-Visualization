@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>化验单 · 星轨 · 分子筛选</title>
+<!--
+  方向 labreport 化验单（原生配色 ward）。
+  字体（Google Fonts，正式构建应自托管）：
+    Source Sans 3     正文与数字：人文主义无衬线，自带等宽数字（tnum），化验单的数字列要对齐
+    Noto Sans SC      汉字正文（无衬线）
+    Noto Serif SC 700 只用于「报告」「送检单」两个单据标题——印出来的检验报告抬头就是宋体
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700&family=Source+Sans+3:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../shared/palettes.css">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+
+<!-- 图标：一套，描边 1.75，圆头 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-vial" viewBox="0 0 24 24"><path d="M9 3h6M10 3v5.5L5.6 17a3 3 0 0 0 2.7 4.5h7.4a3 3 0 0 0 2.7-4.5L14 8.5V3"/><path d="M8 14.5h8"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-flag-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-flag-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-flag-mid" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="lh">
+  <a class="brand" href="#submit" aria-label="星轨 · 分子筛选，回到送检单">
+    <svg class="i brand-i" aria-hidden="true"><use href="#i-vial"/></svg>
+    <span class="brand-t">星轨 · 分子筛选</span>
+  </a>
+  <nav class="lh-nav" aria-label="主导航">
+    <a href="#submit" data-nav="submit">送检</a>
+    <a href="#results" data-nav="results">报告</a>
+    <a href="../../evidence/index.html#abstention" id="nav-evidence">证据</a>
+  </nav>
+  <div class="lh-chips">
+    <a class="chip-s" href="#submit" id="chip-target" aria-label="当前蛋白，点击换蛋白">蛋白 <b>EGFR</b></a>
+    <button class="chip-s" id="chip-thr" type="button" hidden aria-label="门限，点击去调">门限 <b class="num">0.40</b></button>
+    <button class="icon-btn" id="btn-keys" type="button" aria-label="快捷键" aria-expanded="false" aria-controls="keys"><span aria-hidden="true">?</span></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- ============================================================ 投入：送检单 -->
+<section id="v-submit" class="view" aria-labelledby="req-title">
+  <div class="req-wrap">
+    <form class="req" id="req" novalidate>
+      <div class="req-head">
+        <h1 id="req-title" class="serif">送检单</h1>
+        <p class="lead">给一个蛋白，我们抽 50 个分子来排</p>
+      </div>
+
+      <div class="frow">
+        <div class="flab" id="lab-target">蛋白</div>
+        <div class="fval">
+          <div class="picked" id="picked" aria-live="polite"></div>
+          <div class="search">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="基因名 / 全名 / 登录号" aria-label="搜蛋白" aria-controls="q-list" aria-autocomplete="list">
+            <ul id="q-list" class="q-list" role="listbox" hidden></ul>
+          </div>
+          <div class="chips" id="chips" role="group" aria-label="实测条数最多的蛋白"></div>
+        </div>
+      </div>
+
+      <div class="frow">
+        <div class="flab" id="lab-mol">分子</div>
+        <div class="fval">
+          <div class="src" role="group" aria-labelledby="lab-mol">
+            <button type="button" class="src-b" id="src-draw" aria-pressed="true">
+              <b>抽 50 个</b><span>留出集里随机抽</span>
+            </button>
+            <button type="button" class="src-b" id="src-own" aria-pressed="false" aria-controls="own-panel" aria-expanded="false">
+              <b>自备分子</b><span>粘贴 SMILES</span>
+            </button>
+          </div>
+          <div id="own-panel" class="own" hidden>
+            <label for="own-ta" class="own-l">每行一个 SMILES</label>
+            <textarea id="own-ta" rows="4" spellcheck="false" placeholder="CCO&#10;c1ccccc1"></textarea>
+            <p class="note">原型没接后端，自备分子这一路还不能跑</p>
+          </div>
+          <p class="note" id="draw-note">分子从模型没见过的留出集（共 <span id="pool">406</span> 个）里抽；最后 3 个是我们故意加的对照</p>
+        </div>
+      </div>
+
+      <div class="frow frow-go">
+        <div class="flab">送检</div>
+        <div class="fval">
+          <div class="go">
+            <button type="submit" class="btn-go" id="go" data-state="idle">
+              <span class="go-fill" aria-hidden="true"></span>
+              <span class="go-t" id="go-t">抽 50 个来跑 · EGFR</span>
+            </button>
+            <button type="button" class="btn-line" id="go-cancel" hidden>取消</button>
+          </div>
+          <p class="note" id="go-note" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="skel" id="skel" hidden aria-hidden="true"></div>
+    </form>
+
+    <div class="aside-col">
+      <dl class="legend">
+        <div><dt>结果</dt><dd>结合分数，旁边是它在参考范围里的位置</dd></div>
+        <div><dt>未出报告</dt><dd>离训练集太远的分子不给分数，写明是哪一侧、差多少</dd></div>
+        <div><dt>对照</dt><dd>我们故意加的 3 个域外分子，用来检验这套判断</dd></div>
+      </dl>
+      <div class="sample" id="sample" role="group" aria-label="报告样张"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 结果：检验报告 + 单项报告 -->
+<section id="v-results" class="view" aria-labelledby="rt-title" hidden>
+  <div class="page" id="page">
+
+    <article class="sheet" id="sheet">
+      <div class="sh-title">
+        <div>
+          <h1 id="rt-title" class="serif">分子筛选报告</h1>
+          <p class="sub-t">结合、毒性各核验一次适用域，两侧都过才出报告</p>
+        </div>
+        <div class="stamp" aria-hidden="true"><span>适用域核验</span><b id="stamp-t">门限 0.40</b></div>
+      </div>
+
+      <dl class="fields">
+        <div class="f f-target"><dt>蛋白</dt><dd id="f-target"></dd></div>
+        <div class="f f-batch"><dt>批次</dt><dd id="f-batch"></dd></div>
+        <div class="f f-date"><dt>日期</dt><dd id="f-date"></dd></div>
+        <div class="f f-model"><dt>模型</dt><dd>结合 极端随机树 · 毒性 Tox21 12 项（校准）</dd></div>
+        <div class="f f-thr">
+          <dt><label for="thr">门限</label></dt>
+          <dd>
+            <span class="thr-s" id="thr-s"><input id="thr" type="range" min="0.1" max="0.9" step="0.01" aria-describedby="thr-hint"><i class="thr-def" aria-hidden="true"></i></span>
+            <output class="thr-v num" id="thr-v" for="thr">0.40</output>
+            <span class="thr-hint" id="thr-hint">最近训练分子的相似度 ≥ 门限才算可信，改了立即重判</span>
+            <a class="lnk" id="lnk-evidence" href="../../evidence/index.html#abstention">怎么测出来的 <svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </dd>
+        </div>
+      </dl>
+
+      <section class="verdict" aria-live="polite">
+        <h2 id="verdict"></h2>
+        <p class="sides" id="sides"></p>
+      </section>
+
+      <div class="toolbar" role="toolbar" aria-label="排序与筛选">
+        <div class="seg" role="group" aria-label="排序">
+          <button type="button" data-sort="bind" aria-pressed="true">结合</button>
+          <button type="button" data-sort="risk" aria-pressed="false">风险</button>
+          <button type="button" data-sort="dist" aria-pressed="false">距离</button>
+          <button type="button" data-sort="input" aria-pressed="false">原顺序</button>
+        </div>
+        <label class="sw"><input type="checkbox" id="only" role="switch"><span class="sw-t" aria-hidden="true"></span>只看可信</label>
+        <label class="sw"><input type="checkbox" id="rev" role="switch"><span class="sw-t" aria-hidden="true"></span>揭晓实测值</label>
+        <button type="button" class="btn-line" id="export"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>导出 CSV</button>
+      </div>
+
+      <div class="rt" id="rt" role="table" aria-label="检验结果">
+        <div class="rt-head rw" role="row">
+          <div role="columnheader" class="h-rk">序</div>
+          <div role="columnheader" class="h-it">项目</div>
+          <div role="columnheader" class="h-rs">结果</div>
+          <div role="columnheader" class="h-rf">参考范围 <span class="h-sub">KIBA 中位 11.5</span></div>
+          <div role="columnheader" class="h-tx">最高毒性风险</div>
+          <div role="columnheader" class="h-ms rv">实测</div>
+          <div role="columnheader" class="h-er rv">误差</div>
+          <div role="columnheader" class="h-tr">提示</div>
+        </div>
+        <div id="rt-body" role="rowgroup"></div>
+      </div>
+
+      <footer class="notes" id="notes"></footer>
+    </article>
+
+    <nav class="rail" id="rail" aria-label="检验项目"></nav>
+
+    <aside class="sub" id="sub" role="complementary" aria-label="单项报告" tabindex="-1"></aside>
+  </div>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+</section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="keys" id="keys" role="dialog" aria-label="快捷键" hidden>
+  <div class="keys-h"><b>快捷键</b><button type="button" class="icon-btn" id="keys-x" aria-label="关闭"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <dl>
+    <div><dt><kbd>↓</kbd> <kbd>J</kbd></dt><dd>下一个分子</dd></div>
+    <div><dt><kbd>↑</kbd> <kbd>K</kbd></dt><dd>上一个分子</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>关闭单项报告</dd></div>
+    <div><dt><kbd>R</kbd></dt><dd>揭晓实测值</dd></div>
+    <div><dt><kbd>/</kbd></dt><dd>搜蛋白</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>这张表</dd></div>
+  </dl>
+</div>
+
+<script src="../../shared/data.js"></script>
+<script src="../../shared/proto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

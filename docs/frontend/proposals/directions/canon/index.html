@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="silica">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>星轨 · 分子筛选 — canon 行业标准</title>
+  <!-- 字体：Geist（拉丁与数字，自带等宽数字）、Geist Mono（SMILES 与计算值）。中文走系统 UI 字体。正式构建应自托管。 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="../../shared/palettes.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到内容</a>
+  <div class="app" id="app">
+    <nav class="side" aria-label="主导航" id="side"></nav>
+    <div class="mainwrap" id="mainwrap" data-view-name="submit">
+      <div class="center" id="center">
+        <header class="head" id="head"></header>
+        <main id="main" tabindex="-1">
+          <div id="v-submit" class="view submit" data-view="submit" hidden></div>
+          <div id="v-results" class="view results" data-view="results" hidden></div>
+          <div id="v-doc" class="view" data-view="doc" hidden></div>
+        </main>
+      </div>
+      <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="调整单体栏宽度" tabindex="0"></div>
+      <aside class="drawer" id="drawer" aria-label="单体" data-mode="dock" hidden></aside>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+
+  <dialog id="pal" aria-label="命令面板">
+    <div class="pal-in">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="pal-scope" id="pal-scope" hidden>蛋白</span>
+      <input id="pal-q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="搜蛋白、跳到分子、执行动作">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="pal-list" id="pal-list" role="listbox" aria-label="结果"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd>选择</span><span><kbd>Enter</kbd>确定</span><span id="pal-hint"></span></div>
+  </dialog>
+  <dialog id="modal"><div class="modal-in" id="modal-in"></div></dialog>
+  <div class="toasts" id="toasts" aria-live="polite" role="status"></div>
+
+  <script src="../../shared/data.js"></script>
+  <script src="../../shared/proto.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

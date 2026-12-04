@@ -1,13 +1,14 @@
 /**
  * 浏览器端存储。
  *
- * 这个界面存两类东西，分得很清楚：
+ * 这个界面存三类东西，分得很清楚：
  *
- * 1. **偏好**（主题、配色、看过引导没有）—— 存 localStorage。不敏感，
- *    换个标签页也该记住，而且服务端完全用不上它。
- * 2. **批次历史**（提交过什么、算出什么）—— 存 sessionStorage。
- *    关掉标签页就没了，这是故意的：SMILES 是用户正在研究的化学结构，
- *    留在磁盘上等于替用户决定"这台机器可以共享你的研究方向"。
+ * 1. **偏好**（配色、结果页只看可信）—— 存 localStorage。不敏感，换个标签页
+ *    也该记住，而且服务端完全用不上它。
+ * 2. **批次**（提交过什么、算出什么，完整结果）—— 存 sessionStorage，最多 8 批。
+ *    关掉标签页就没了，这是故意的：SMILES 是用户正在研究的化学结构，留在磁盘上
+ *    等于替用户决定"这台机器可以共享你的研究方向"。刷新页面不会丢（同一个标签页）。
+ * 3. **门限**（界面上拖的那个）—— 同样放 sessionStorage，跟着批次走。
  *
  * **不写 cookie。** 一个字节都不写。理由讲清楚，因为需求里点名要考虑 cookie：
  * cookie 会自动附在每个同源请求上，所以它只有在服务端需要读的时候才值得用。
@@ -19,6 +20,8 @@
  * 所有读写都包了 try/catch：Safari 无痕模式下 localStorage 存在但一写就抛，
  * 企业策略也可能整个禁掉。存储坏了不该让界面白屏。
  */
+
+import type { ScreenResult } from "./api.ts";
 
 const PREFIX = "orbit.";
 const SCHEMA = 1;
@@ -65,91 +68,78 @@ function write<T>(store: Storage | null, key: string, data: T): boolean {
     store.setItem(PREFIX + key, JSON.stringify({ v: SCHEMA, d: data }));
     return true;
   } catch {
-    // 配额满了。历史是唯一会长大的东西，所以先砍它再试一次。
-    try {
-      store.removeItem(PREFIX + "history");
-      store.setItem(PREFIX + key, JSON.stringify({ v: SCHEMA, d: data }));
-      return true;
-    } catch {
-      return false;
-    }
+    // 配额满了或被禁了。要不要退而求其次由调用方决定（saveBatches 会少存几批）。
+    return false;
   }
 }
 
 /* ---------------------------------------------------------------- 偏好 */
 
+/** 只有两套：chalk（浅，默认）、nightshift（深）。 */
+export const PALETTES = ["chalk", "nightshift"] as const;
+export type Palette = (typeof PALETTES)[number];
+
+/** 界面语言。默认英文（不看浏览器语言），按钮切换后存下来。 */
+export type Lang = "en" | "zh";
+
+/** 非 React 代码取当前语言：读 <html lang>（boot-palette.js 与 store 都会写它）。 */
+export const currentLang = (): Lang =>
+  typeof document !== "undefined" && document.documentElement.lang.startsWith("zh") ? "zh" : "en";
+
+export const migrateLang = (v: unknown): Lang => (v === "zh" ? "zh" : "en");
+
 export interface Prefs {
-  palette: string;
-  /** 上一次用的配色，给深浅切换按钮当"回去"的落点。 */
-  paletteBack: string;
-  /** 看过第一次的引导没有 */
-  onboarded: boolean;
+  palette: Palette;
+  lang: Lang;
   /** 结果页里只看可信的 */
   trustedOnly: boolean;
 }
 
 export const PREFS_DEFAULT: Prefs = {
-  palette: "journal",
-  paletteBack: "observatory",
-  onboarded: false,
+  palette: "chalk",
+  lang: "en",
   trustedOnly: false,
 };
 
-/** 合法配色 id。防止旧值或手改的值把 data-palette 设成不存在的名字。 */
-const PALETTES: Record<string, true> = {
-  vellum: true,
-  journal: true,
-  blueprint: true,
-  letterpress: true,
-  darkroom: true,
-  observatory: true,
+/**
+ * 把存下来的配色 id 变成合法配色。
+ *
+ * 旧版本有六套：浅色四套（vellum / journal / blueprint / letterpress）归到 chalk，
+ * 深色两套（darkroom / observatory）归到 nightshift，所以老用户的深浅选择不丢。
+ * 其余一律回默认。
+ *
+ * `Object.hasOwn`，不是 `in`：`in` 会走原型链，`"toString"` 会被当成合法 id。
+ * localStorage 是用户可写的，一个被改成 `<img onerror=...>` 的值不能流进 DOM 属性。
+ */
+const LEGACY: Record<string, Palette> = {
+  vellum: "chalk",
+  journal: "chalk",
+  blueprint: "chalk",
+  letterpress: "chalk",
+  darkroom: "nightshift",
+  observatory: "nightshift",
 };
 
-/**
- * 哪几套是深色的。
- *
- * 深浅由配色决定，没有第二个开关。曾经有过一个 `theme: "light" | "dark"`
- * 偏好，写成 `<html data-theme>`；它永远不起作用 —— 令牌库里
- * `[data-palette="…"]` 和 `[data-theme="…"]` 权重相同，而 palettes.css 在
- * tokens.css 之后加载，所以配色块总是赢。按钮的图标会换，页面纹丝不动。
- * 与其让两个来源抢同一组变量，不如只留一个。
- */
-const DARK: Record<string, true> = { darkroom: true, observatory: true };
+export function migratePalette(id: unknown): Palette {
+  if (typeof id !== "string") return PREFS_DEFAULT.palette;
+  if ((PALETTES as readonly string[]).includes(id)) return id as Palette;
+  return Object.hasOwn(LEGACY, id) ? LEGACY[id] : PREFS_DEFAULT.palette;
+}
 
-export const isDarkPalette = (id: string): boolean => Object.hasOwn(DARK, id);
+export const isDarkPalette = (id: string): boolean => id === "nightshift";
 
-/**
- * 深浅切换按钮按下去之后的新偏好。
- *
- * 记着上一次是从哪儿来的，所以「单色铅字 → 深色 → 浅色」回到单色铅字，而不是
- * 粗暴地回到默认的冷白期刊。`paletteBack` 如果和要去的那一侧不符（比如用户
- * 中途在设置里直接挑了另一套），就退回该侧的默认值。
- */
-export function flipPalette(prefs: Prefs): Pick<Prefs, "palette" | "paletteBack"> {
-  const wantDark = !isDarkPalette(prefs.palette);
-  const back = prefs.paletteBack;
-  const target =
-    Object.hasOwn(PALETTES, back) && isDarkPalette(back) === wantDark
-      ? back
-      : wantDark
-        ? "observatory"
-        : "journal";
-  return { palette: target, paletteBack: prefs.palette };
+/** 深浅切换按钮按下去之后的配色。只有两套，所以就是换到另一套。 */
+export function flipPalette(palette: Palette): Palette {
+  return isDarkPalette(palette) ? "chalk" : "nightshift";
 }
 
 export function loadPrefs(): Prefs {
-  const raw = read<Partial<Prefs>>(local, "prefs", {});
-  // 逐字段校验，不是整体 spread：localStorage 是用户可写的，一个被改成
-  // `{palette: "<img onerror=...>"}` 的值会直接进 DOM 属性。
-  //
-  // `Object.hasOwn`，不是 `in`：`in` 会走原型链，所以 `"toString"` 会被
-  // 当成合法配色，然后 data-palette 上就出现一个没有样式块的值。
-  const pick = (v: unknown, fallback: string) =>
-    typeof v === "string" && Object.hasOwn(PALETTES, v) ? v : fallback;
+  const raw = read<Partial<Record<keyof Prefs, unknown>>>(local, "prefs", {});
+  // 逐字段校验，不是整体 spread：localStorage 是用户可写的。
   return {
-    palette: pick(raw.palette, PREFS_DEFAULT.palette),
-    paletteBack: pick(raw.paletteBack, PREFS_DEFAULT.paletteBack),
-    onboarded: raw.onboarded === true,
+    palette: migratePalette(raw.palette),
+    // 旧版没有这个字段 → 英文
+    lang: migrateLang(raw.lang),
     trustedOnly: raw.trustedOnly === true,
   };
 }
@@ -158,58 +148,111 @@ export function savePrefs(prefs: Prefs): boolean {
   return write(local, "prefs", prefs);
 }
 
-/* ---------------------------------------------------------------- 历史 */
+/* ---------------------------------------------------------------- 批次 */
 
-export interface HistoryEntry {
+/** 一次提交的产物，连同它当时的问题一起 —— 结果和它的靶点不能分家。 */
+export interface Batch {
   id: string;
-  /** 毫秒时间戳 */
   at: number;
   targetId: string | null;
   targetGene: string | null;
-  nInput: number;
-  nScored: number;
-  nInDomain: number;
   seconds: number | null;
-  /** 只留前几个，够认出是哪一批就行，不是完整留档 */
-  preview: string[];
+  result: ScreenResult;
+  /**
+   * 这一批是抽出来的时候，每个分子对这个靶点的实测值，按 SMILES 索引。
+   * 手贴的批次没有这个字段。
+   *
+   * 放在这里而不是掺进 `result`：`result` 是 `/api/screen` 的原样返回，
+   * 往里塞一个它没给过的字段，以后就分不清哪些数来自模型、哪些来自答案。
+   */
+  truth?: { split: string; seed: number; bySmiles: Record<string, number> };
+  /**
+   * 抽出来的批次里每一行的来源，下标 = `ScreenRow.input_index`（后端保证行序等于
+   * 请求序）：measured 主体 / filler 补足（没跟这个靶点配过）/ control 对照
+   * （我们故意掺的域外分子）。手贴的批次没有这个字段 —— 也就没有对照组。
+   *
+   * 与 `truth` 分开：`truth` 是答案，这个是出身；对照行没有答案，但要单独成组。
+   */
+  origins?: ("measured" | "filler" | "control")[];
 }
 
-const HISTORY_MAX = 20;
+/** 最多留几批。再多 sessionStorage 的配额（约 5 MB）也装不下。 */
+export const BATCH_MAX = 8;
 
-export function loadHistory(): HistoryEntry[] {
-  const rows = read<unknown[]>(session, "history", []);
-  if (!Array.isArray(rows)) return [];
-  return rows.filter(isHistoryEntry).slice(0, HISTORY_MAX);
-}
-
-function isHistoryEntry(v: unknown): v is HistoryEntry {
-  if (typeof v !== "object" || v === null) return false;
-  const e = v as Record<string, unknown>;
-  return (
-    typeof e.id === "string" &&
-    typeof e.at === "number" &&
-    typeof e.nInput === "number" &&
-    Array.isArray(e.preview)
-  );
-}
-
-export function pushHistory(entry: HistoryEntry): HistoryEntry[] {
-  const next = [entry, ...loadHistory().filter((e) => e.id !== entry.id)].slice(
-    0,
-    HISTORY_MAX,
-  );
-  write(session, "history", next);
-  return next;
-}
-
-export function clearHistory(): void {
-  if (session) {
-    try {
-      session.removeItem(PREFIX + "history");
-    } catch {
-      /* 清不掉也没关系，内存里的状态才是界面读的 */
-    }
+/**
+ * 读回存下来的批次，最新的在前。
+ *
+ * sessionStorage 只有本标签页自己能写，但开发者工具能改，所以仍然校验形状：
+ * 一个残缺的批次读进来，下游会在 `rows.map` 上崩掉，整页白屏。校验的是页面真正
+ * 读的那几个字段，不是重新验一遍 /api/screen 的全部响应（那一步在 api.ts 里
+ * 已经做过，存进来的是通过了的）。
+ */
+export function loadBatches(): Batch[] {
+  // 旧版只存每批的摘要，键叫 history。现在历史由批次推出来，旧键没人读，顺手清掉。
+  try {
+    session?.removeItem(PREFIX + "history");
+  } catch {
+    /* 同上，清不掉不影响 */
   }
+  const rows = read<unknown[]>(session, "batches", []);
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(isBatch).slice(0, BATCH_MAX);
+}
+
+function isBatch(v: unknown): v is Batch {
+  if (typeof v !== "object" || v === null) return false;
+  const b = v as Record<string, unknown>;
+  const r = b.result as Record<string, unknown> | null | undefined;
+  if (typeof b.id !== "string" || typeof b.at !== "number") return false;
+  if (typeof r !== "object" || r === null) return false;
+  if (!Array.isArray(r.rows) || typeof r.domain_threshold !== "number") return false;
+  return r.rows.every((row: unknown) => {
+    if (typeof row !== "object" || row === null) return false;
+    const x = row as Record<string, unknown>;
+    const tox = x.applicability_toxicity as Record<string, unknown> | null;
+    return (
+      typeof x.input_index === "number" &&
+      typeof x.smiles === "string" &&
+      typeof tox === "object" &&
+      tox !== null &&
+      typeof tox.in_domain === "boolean"
+    );
+  });
+}
+
+/**
+ * 存批次（最新的在前）。装不下就从最旧的开始丢，直到装下；返回实际存下的批数。
+ *
+ * 一批 500 个分子是几 MB，一个就可能超配额，所以丢的是批次，不是半批。
+ * 内存里的状态不受影响 —— 只是刷新后恢复不回来。
+ */
+export function saveBatches(batches: Batch[]): number {
+  const keep = batches.slice(0, BATCH_MAX);
+  while (keep.length > 0) {
+    if (write(session, "batches", keep)) return keep.length;
+    keep.pop();
+  }
+  clearBatches();
+  return 0;
+}
+
+export function clearBatches(): void {
+  if (!session) return;
+  try {
+    session.removeItem(PREFIX + "batches");
+  } catch {
+    /* 清不掉也没关系，内存里的状态才是界面读的 */
+  }
+}
+
+/** 界面上的门限。不在 [0, 1] 里（被改过）就当没有。 */
+export function loadThreshold(): number | null {
+  const v = read<unknown>(session, "threshold", null);
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
+}
+
+export function saveThreshold(t: number): void {
+  write(session, "threshold", t);
 }
 
 /** 清掉这个站存在浏览器里的所有东西。设置里"清除"按钮用。 */
@@ -233,8 +276,8 @@ export function clearAll(): void {
 export function storageReport(): { key: string; where: string; bytes: number }[] {
   const out: { key: string; where: string; bytes: number }[] = [];
   const pairs: [Storage | null, string][] = [
-    [local, "本机（关掉浏览器还在）"],
-    [session, "本标签页（关掉就没了）"],
+    [local, "local"],
+    [session, "session"],
   ];
   for (const [store, where] of pairs) {
     if (!store) continue;

@@ -43,6 +43,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from rdkit import Chem
 
+from app.backend import pose_cache
 from app.backend.errors import ApiError
 
 router = APIRouter(prefix="/api/pose-jobs")
@@ -167,6 +168,47 @@ def _availability() -> dict:
             "typical_seconds": TYPICAL_SECONDS[backend]}
 
 
+def _identity_refusal(smiles: str, predicted) -> str | None:
+    """Why the rank-1 pose is not the submitted molecule, or None if it is.
+
+    The InChIKey's first block is the connectivity and the second is
+    everything stereochemical, and the two halves fail for different reasons.
+
+    A different first block means the container returned a different compound
+    altogether. Nothing excuses that.
+
+    A different second block has two cases, and they are not the same claim.
+    When the submitted SMILES specifies no stereochemistry at all (second
+    block `UHFFFAOYSA`), the string denotes every stereoisomer, and the
+    conformer DiffDock built from it is necessarily one of them -- the pose is
+    a valid rendering of what was asked for, and refusing it would reject
+    every racemic drug in the demo set (measured: ibuprofen, warfarin,
+    omeprazole, all submitted without a stereocentre). It is accepted, and the
+    panel's caption is unaffected: it says "your molecule", which is what this
+    is.
+
+    When the submitted SMILES *does* specify stereochemistry and the pose
+    disagrees, the pose is a different compound from the one on the label and
+    is refused. Measured on pyrotinib, whose acrylamide C=C comes back twisted
+    87 degrees out of plane -- neither E nor Z -- in all ten sampled poses.
+    """
+    reference = Chem.MolFromSmiles(smiles)
+    if reference is None:
+        return f"the submitted SMILES could not be parsed: {smiles!r}"
+    wanted, got = Chem.MolToInchiKey(reference), Chem.MolToInchiKey(predicted)
+    if wanted == got:
+        return None
+
+    wanted_skeleton, wanted_stereo = wanted.split("-")[:2]
+    if got.split("-")[0] != wanted_skeleton:
+        return ("the rank-1 pose is a different compound (different "
+                f"skeleton): wanted {wanted}, got {got}")
+    if wanted_stereo == "UHFFFAOYSA":
+        return None
+    return ("the rank-1 pose is a different stereoisomer of the submitted "
+            f"compound: wanted {wanted}, got {got}")
+
+
 def _dock(smiles: str) -> tuple[dict, bytes]:
     """Run the container once and return the validated rank-1 pose."""
     from posebusters import PoseBusters
@@ -232,8 +274,9 @@ def _dock(smiles: str) -> tuple[dict, bytes]:
         predicted = Chem.MolFromMolFile(str(top))
         if predicted is None:
             raise RuntimeError("the rank-1 pose file could not be read")
-        if Chem.MolToInchiKey(predicted) != Chem.MolToInchiKey(Chem.MolFromSmiles(smiles)):
-            raise RuntimeError("the rank-1 pose is a different compound")
+        refusal = _identity_refusal(smiles, predicted)
+        if refusal:
+            raise RuntimeError(refusal)
 
         report = PoseBusters(config="dock").bust(mol_pred=str(top), mol_cond=str(RECEPTOR),
                                                  full_report=False)
@@ -292,20 +335,65 @@ def availability() -> dict:
     return _availability()
 
 
+def _prebuilt_job(inchikey: str) -> dict | None:
+    """A finished job carrying the prebuilt pose for `inchikey`, if there is one.
+
+    The button and `GET /api/predicted-pose` ask the same question about the
+    same molecule and the same receptor, so they must not give different
+    answers: before this, the panel showed a prebuilt pose while the button
+    next to it spent ten CPU-minutes re-deriving one. The job is created
+    already `done`, so the interface's submit-then-poll path is unchanged and
+    the first poll returns the pose.
+    """
+    entry = pose_cache.lookup(inchikey)
+    if entry is None:
+        return None
+    job_id = uuid4().hex
+    job = {
+        "job_id": job_id, "status": "done", "error": None,
+        "sdf": pose_cache.sdf_bytes(inchikey),
+        "pose": {
+            "pdb_id": "3POZ", "method": entry["method"], "rank": entry["rank"],
+            "confidence": entry["confidence"],
+            # No crystal pose exists for these molecules. Null, not zero.
+            "rmsd_angstrom": None,
+            "posebusters_valid": entry["posebusters_valid"],
+            "posebusters_checks_passed": entry["posebusters_checks_passed"],
+            "posebusters_checks_total": entry["posebusters_checks_total"],
+            "search": entry["search"], "source": "prebuilt",
+            "receptor": "/api/predicted-pose/3POZ/receptor",
+            "ligand": f"/api/pose-jobs/{job_id}/ligand",
+        },
+    }
+    with LOCK:
+        while len(JOBS) >= MAX_JOBS:
+            JOBS.pop(next(iter(JOBS)))
+        JOBS[job_id] = job
+    return {"job_id": job_id, "status": "done", "typical_seconds": 0}
+
+
 @router.post("", status_code=202)
 def submit(request: PoseRequest) -> dict:
     if request.target_id != TARGET:
         raise ApiError(422, "pose_target_unsupported",
                        f"docking runs against the prepared human EGFR receptor "
                        f"({TARGET}); {request.target_id!r} has no receptor in this build.")
-    state = _availability()
-    if not state["enabled"]:
-        raise ApiError(503, "pose_worker_absent", state["note"])
 
     molecule = Chem.MolFromSmiles(request.smiles)
     if molecule is None or len(Chem.GetMolFrags(molecule)) != 1:
         raise ApiError(422, "smiles_unparseable",
                        "supply one connected molecule as SMILES.")
+
+    # Before the availability check, not after: a host with no docker at all
+    # can still hand back a pose that was docked the night before.
+    prebuilt = _prebuilt_job(Chem.MolToInchiKey(molecule))
+    if prebuilt is not None:
+        return prebuilt
+
+    state = _availability()
+    if not state["enabled"]:
+        raise ApiError(503, "pose_worker_absent", state["note"])
+
     if molecule.GetNumHeavyAtoms() > 100:
         # The diffusion model's cost grows with atom count and nothing this
         # product screens is that large; the cap keeps one request from owning

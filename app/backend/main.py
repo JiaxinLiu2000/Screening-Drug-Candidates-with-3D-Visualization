@@ -35,7 +35,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.backend import pose_jobs, service  # noqa: E402
+from app.backend import pose_cache, pose_jobs, service  # noqa: E402
 from app.backend.errors import (ApiError, DANGER_CODES,  # noqa: E402,F401
                                 error_body)
 
@@ -596,10 +596,48 @@ def predicted_pose(smiles: str, target_id: str) -> dict:
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ApiError(422, "smiles_unparseable", f"could not parse {smiles!r}")
-    pdb_id = _ARCHIVED_POSES.get((target_id, Chem.MolToInchiKey(mol)))
-    if pdb_id is None:
+    inchikey = Chem.MolToInchiKey(mol)
+    pdb_id = _ARCHIVED_POSES.get((target_id, inchikey))
+    if pdb_id is not None:
+        return {"pose": _archived_pose_record(pdb_id)}
+    # After the archive, never before: only the archived complexes have a
+    # crystal RMSD, so they must keep answering with it.
+    entry = pose_cache.lookup(inchikey) if target_id == pose_jobs.TARGET else None
+    if entry is None:
         return {"pose": None}
-    return {"pose": _archived_pose_record(pdb_id)}
+    return {"pose": {
+        "pdb_id": "3POZ",
+        "method": entry["method"],
+        "rank": entry["rank"],
+        "confidence": entry["confidence"],
+        # No crystal pose exists for these molecules. Null, not zero.
+        "rmsd_angstrom": None,
+        "posebusters_valid": entry["posebusters_valid"],
+        "posebusters_checks_passed": entry["posebusters_checks_passed"],
+        "posebusters_checks_total": entry["posebusters_checks_total"],
+        "search": entry["search"],
+        "source": "prebuilt",
+        "receptor": "/api/predicted-pose/3POZ/receptor",
+        "ligand": f"/api/predicted-pose/cached/{inchikey}/ligand",
+    }}
+
+
+# The two /cached routes are declared before `/{pdb_id}/{kind}` so that no
+# later route can ever shadow them, whatever segment counts change.
+@app.get("/api/predicted-pose/cached")
+def predicted_pose_cached() -> dict:
+    """Which molecules have a prebuilt EGFR pose, for the launch screen."""
+    info = pose_cache.meta()
+    return {"receptor_pdb": info["receptor"] or "3POZ",
+            "target": info["target"] or pose_jobs.TARGET,
+            "backend": info["backend"],
+            "inchikeys": sorted(pose_cache.entries())}
+
+
+@app.get("/api/predicted-pose/cached/{inchikey}/ligand")
+def predicted_pose_cached_ligand(inchikey: str) -> Response:
+    return Response(content=pose_cache.sdf_bytes(inchikey),
+                    media_type="chemical/x-mdl-sdfile")
 
 
 @app.get("/api/predicted-pose/{pdb_id}/{kind}")

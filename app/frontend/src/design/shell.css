@@ -1,0 +1,540 @@
+/* =====================================================================
+   外壳  ·  shell.css
+   顶栏、页面容器、启动屏、连不上、骨架屏。弹层/菜单/提示窗的样式在 ui.css。
+   ===================================================================== */
+
+.skip {
+  position: fixed;
+  left: var(--sp-4);
+  top: var(--sp-2);
+  z-index: calc(var(--z-toast) + 1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-lg);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-ctl);
+  background: var(--solid);
+  color: var(--on-solid);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform var(--dur-base) var(--ease);
+}
+.skip:focus-visible {
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- 顶栏 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-topbar);
+  isolation: isolate;
+}
+.topbar-in {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: var(--max-w);
+  min-height: var(--topbar-h);
+  margin-inline: auto;
+  padding: var(--sp-3) var(--pad);
+}
+.topbar-in .spacer {
+  flex: 1;
+  min-width: 0;
+}
+/* 品牌锁定组合：模板页眉 —— 无限标 + 「RHINE LAB」+ 一行小字 */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--hit-lg);
+  min-width: 0;
+  padding: var(--sp-1) 6px var(--sp-1) 0;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand .rl-mark {
+  width: 38px;
+  height: auto;
+  flex: none;
+  color: var(--ink);
+  transition: color var(--dur-base) var(--ease-out);
+}
+@media (hover: hover) {
+  .brand:hover .rl-mark {
+    color: var(--accent-ink);
+  }
+}
+.rl-word {
+  display: grid;
+  min-width: 0;
+  line-height: 1.1;
+}
+.rl-word-name {
+  font: 700 15px / 1.1 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rl-word-sub {
+  overflow: hidden;
+  color: var(--ink-2);
+  font: 500 10px / 1.3 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 顶栏里的当前蛋白：方块发丝边，和右侧三个控件同一个语言 */
+.tb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--hit-lg);
+  min-width: 0;
+  max-width: 160px; /* border-box：基因名（≤8 个字符）要整个放下，再长才省略 */
+  padding: 0 var(--sp-3) 0 14px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.tb-chip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .tb-chip:hover {
+    background: var(--sunk);
+  }
+}
+.tb-chip:active {
+  transform: scale(0.96);
+}
+/* 顶栏文字链接：当前页 = 草绿浅底 + 底缘 2px 草绿条（模板的「当前」记号） */
+.toplink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-lg);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-ctl);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+
+@media (hover: hover) {
+  .toplink:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+.toplink:active {
+  transform: scale(0.96);
+}
+.toplink[aria-current="page"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--accent-ink);
+}
+/* 服务状态点：方块状态标记 ■（ok 草绿、有降级灰、连不上红）。按钮 28×44，和旁边的
+   图标按钮同高同基线；状态也写在悬停/聚焦提示和菜单说明行里，不只靠颜色 */
+.hdot {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: var(--hit-lg);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  cursor: default;
+}
+.hdot::after {
+  display: none;
+}
+.hdot i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: var(--ink-3);
+}
+.hdot[data-s="ok"] i {
+  background: var(--ok);
+}
+.hdot[data-s="down"] i {
+  background: var(--danger);
+}
+.menu-note .hdot {
+  flex: none;
+  width: 9px;
+  height: 1.4em;
+}
+
+@media (max-width: 479px) {
+  .toplink-ev {
+    display: none;
+  }
+  /* 状态点的信息在「更多」菜单的说明行里也有；窄屏顶栏腾出位置给蛋白 chip */
+  .topbar-in > .tip {
+    display: none;
+  }
+  /* 390 宽：品牌只留标，腾出位置给蛋白 chip */
+  .rl-word {
+    display: none;
+  }
+  .brand {
+    min-width: var(--hit-lg);
+    justify-content: flex-start; /* 图标左缘与页面内容左缘对齐，不在 44px 框里居中 */
+    padding-inline: 0;
+  }
+  .topbar-in {
+    gap: var(--sp-1);
+  }
+}
+/* 320 宽：品牌标、语言按钮收紧，蛋白名才放得下；chip 的下拉箭头此时让位 */
+@media (max-width: 359px) {
+  .brand {
+    min-width: 38px;
+  }
+  .tb-chip {
+    padding-inline: var(--sp-3);
+  }
+  .tb-chip .ic {
+    display: none;
+  }
+}
+/* 平板竖屏到小笔记本：品牌副标题让位给顶栏右侧的控件 */
+@media (max-width: 767px) {
+  .rl-word-sub {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 页面容器 */
+.shell-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding: var(--sp-1) var(--pad) var(--sp-16);
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- 页脚
+   模板每页底部那一行：■ 状态 · 刻度尺 · POWERED BY RHINE LAB ▬ */
+.shell-foot {
+  border-top: 1px solid var(--line);
+}
+.shell-foot-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: var(--max-w);
+  min-height: 48px;
+  margin-inline: auto;
+  padding: var(--sp-2) var(--pad) calc(var(--sp-2) + env(safe-area-inset-bottom));
+  color: var(--ink-3);
+  font: 600 10px / 1.3 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.foot-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+.foot-state i {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--ink-3);
+}
+.foot-state[data-s="ok"] i {
+  background: var(--ok);
+}
+.foot-state[data-s="down"] i {
+  background: var(--danger);
+}
+.foot-ruler {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.foot-page {
+  font-variant-numeric: tabular-nums;
+}
+.rl-ruler {
+  width: 150px;
+  height: 12px;
+  stroke: var(--line-strong);
+}
+.rl-ruler [data-here] {
+  stroke: var(--ink);
+}
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+  white-space: nowrap;
+}
+.foot-brand b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.foot-brand i {
+  width: 18px;
+  height: 3px;
+  margin-left: var(--sp-1);
+  background: var(--ink);
+}
+@media (max-width: 599px) {
+  .shell-foot-in {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .foot-ruler {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 启动屏
+   模板第一页：底部草绿渐变、巨型空心标、居中的标逐笔描出、两侧细线夹住的进度。 */
+.boot {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: var(--sp-8) var(--pad);
+  background:
+    var(--scanlines),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ink) 14%, var(--bg)) 0%,
+      var(--bg) 46%,
+      color-mix(in srgb, var(--accent) 70%, var(--bg)) 100%
+    );
+  isolation: isolate;
+}
+.boot .rl-watermark {
+  position: absolute;
+  inset: -6% -14%;
+  z-index: -1;
+  width: 128%;
+  height: 112%;
+}
+.boot-ring {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: min(92vmin, 760px);
+  height: auto;
+  translate: -50% -50%;
+  opacity: 0.55;
+}
+/* 手机上环会从日志文字底下穿过：再淡一点，字先可读 */
+@media (max-width: 599px) {
+  .boot-ring {
+    opacity: 0.3;
+  }
+}
+.boot-card {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+  width: min(440px, 100%);
+  text-align: center;
+}
+.boot-lockup {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.boot-lockup .rl-mark {
+  width: 112px;
+  height: auto;
+  color: var(--ink);
+}
+.boot-word {
+  padding-left: 0.6em; /* 抵消末字的字距，视觉居中 */
+  color: var(--ink-2);
+  font: 600 12px / 1 var(--font-display);
+  letter-spacing: 0.6em;
+  text-transform: uppercase;
+}
+.boot-card h1 {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+/* 进度条两侧各一道细线，和模板「—— PROGRESS COMPLETED ——」一样夹住中间 */
+.boot-progress {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 220px) 1fr;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+.boot-progress::before,
+.boot-progress::after {
+  content: "";
+  height: 2px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.boot-why {
+  max-width: 40ch;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+
+/* ---------------------------------------------------------------- 连不上 */
+.down {
+  display: grid;
+  gap: var(--sp-4);
+  width: min(560px, 100%);
+  margin: var(--sp-8) auto 0;
+  padding: var(--sp-8) var(--sp-6);
+  overflow: hidden;
+  isolation: isolate;
+}
+.down .rl-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+.down h1 {
+  font-size: var(--fs-3xl);
+}
+.down p {
+  color: var(--ink-2);
+}
+.down-why {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger);
+  font-size: var(--fs-md);
+}
+.down .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ---------------------------------------------------------------- 骨架屏 */
+.skel-page {
+  display: grid;
+  gap: var(--sp-5);
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-top: clamp(8px, 4vw, 48px);
+}
+.skel-rows {
+  display: grid;
+  gap: 2px;
+}
+.skel-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 160px);
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: 10px var(--sp-3);
+}
+
+/* 连不上：和启动屏一样垂直居中，两个状态之间卡片不跳 */
+.shell-main:has(.down) {
+  display: grid;
+  align-content: center;
+  min-height: calc(100dvh - var(--topbar-h));
+  padding-bottom: var(--topbar-h);
+}
+.shell-main:has(.down) .down {
+  margin-block: 0;
+}
+
+/* 语言按钮：顶栏最右。文字是目标语言的名字（EN / 中文），所以按下去之后文字换成另一个。
+   和主题、更多两个图标按钮同一个方块发丝边 */
+.lang-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hit-lg);
+  min-height: var(--hit-lg);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-press) var(--ease);
+}
+.lang-toggle:active {
+  transform: scale(0.96);
+}
+@media (hover: hover) {
+  .lang-toggle:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-toggle:active {
+    transform: none;
+  }
+}
+/* 320 宽：语言按钮左右内边距收紧（要写在基础规则之后才压得过它） */
+@media (max-width: 359px) {
+  .lang-toggle {
+    padding-inline: var(--sp-2);
+  }
+}

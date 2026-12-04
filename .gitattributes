@@ -5,3 +5,9 @@
 # that serves the pose verifies that hash before shipping it, so the rewrite
 # would have turned a committed, verified artefact into a 503.
 receptors/benchmark_v2/*.sdf -text
+# Same rule, same reason, for the prebuilt demo poses: each one's SHA-256 is in
+# results/demo_poses/manifest.json and is checked before the file is served.
+results/demo_poses/*.sdf -text
+# The prebuilt Vina poses are hashed on read the same way, by vina_cache.py
+# against results/demo_vina_poses/manifest.json.
+results/demo_vina_poses/*.mol -text

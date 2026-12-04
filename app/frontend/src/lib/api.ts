@@ -16,6 +16,10 @@
  *   4. 基址只允许 http/https，防止把 `javascript:` 之类塞进 URL。
  */
 
+import { codeText } from "./errorText.ts";
+import { API } from "../i18n/api.ts";
+import { currentLang } from "./storage.ts";
+
 /** 后端地址。构建期注入，运行期不可改。 */
 const BASE = resolveBase(import.meta.env?.VITE_API_BASE);
 
@@ -198,8 +202,11 @@ export interface PredictedPose {
   posebusters_checks_passed: number;
   posebusters_checks_total: number;
   search: string;
-  /** `archive` 是离线跑完入库的；`job` 是用户这次在线发起的。 */
-  source: "archive" | "job";
+  /**
+   * `archive` 是随仓库归档的共晶复合物（有晶体 RMSD）；`job` 是用户这次在线发起的；
+   * `prebuilt` 是演示前离线预先对接好的（同一个容器、同一个受体，没有晶体可比）。
+   */
+  source: "archive" | "job" | "prebuilt";
   /** 相对路径，经 `fetchPoseAsset` 取文本。 */
   receptor: string;
   ligand: string;
@@ -243,10 +250,10 @@ export function healthProblem(health: HealthResponse): string {
   if (e && typeof e === "object") {
     const message = typeof e.message === "string" ? e.message : "";
     const fix = typeof e.fix === "string" ? e.fix : "";
-    if (message) return fix ? `${message}（要修：${fix}）` : message;
+    if (message) return fix ? API[currentLang()].withFix(message, fix) : message;
   }
-  if (health.state === "failed") return "模型没能载入";
-  return "服务说自己没准备好";
+  if (health.state === "failed") return API[currentLang()].modelsFailed;
+  return API[currentLang()].notReady;
 }
 
 /* ------------------------------------------------------------- 错误 */
@@ -257,9 +264,24 @@ export type FailKind = "offline" | "timeout" | "aborted" | "server" | "bad-data"
 export class ApiError extends Error {
   readonly kind: FailKind;
   readonly status: number | null;
+  /** 后端原文（英文）。界面显示中文 `message`，原文放 title 供排查。 */
+  readonly raw: string | null;
+  /** 后端错误码与修复命令；`advice` 按当前语言翻。 */
+  readonly code: string | null;
+  readonly fix: string | null;
 
-  constructor(kind: FailKind, message: string, status: number | null = null) {
+  constructor(
+    kind: FailKind,
+    message: string,
+    status: number | null = null,
+    raw: string | null = null,
+    code: string | null = null,
+    fix: string | null = null,
+  ) {
     super(message);
+    this.raw = raw;
+    this.code = code;
+    this.fix = fix;
     this.name = "ApiError";
     this.kind = kind;
     this.status = status;
@@ -267,17 +289,21 @@ export class ApiError extends Error {
 
   /** 给用户看的一句话。不道歉，直接说发生了什么、怎么办。 */
   get advice(): string {
+    const lang = currentLang();
+    const t = API[lang];
     switch (this.kind) {
       case "offline":
-        return "连不上打分服务。确认它在跑，然后重试。";
+        return t.offline;
       case "timeout":
-        return "服务太久没回应。可能在算大批次，稍等再试。";
+        return t.timeout;
       case "aborted":
-        return "已取消。";
+        return t.aborted;
       case "bad-data":
-        return "服务返回的数据对不上，已拦下。不显示半截结果，免得你读到错的数。";
-      case "server":
-        return this.message;
+        return t.badData;
+      case "server": {
+        const text = (this.code && codeText(this.code, lang)) || this.message;
+        return this.fix ? `${text}\n${t.fixLine(this.fix)}` : text;
+      }
     }
   }
 }
@@ -297,7 +323,7 @@ interface GetOptions {
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   if (signal?.aborted) {
-    reject(new ApiError("aborted", "已取消"));
+    reject(new ApiError("aborted", "Cancelled"));
     return promise;
   }
   const timer = setTimeout(resolve, ms);
@@ -305,7 +331,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
     "abort",
     () => {
       clearTimeout(timer);
-      reject(new ApiError("aborted", "已取消"));
+      reject(new ApiError("aborted", "Cancelled"));
     },
     { once: true },
   );
@@ -337,17 +363,17 @@ async function request(
     });
     if (!response.ok) {
       const detail = await readDetail(response);
-      throw new ApiError("server", detail, response.status);
+      throw new ApiError("server", detail.text, response.status, detail.raw, detail.code, detail.fix);
     }
     return response;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (signal?.aborted) throw new ApiError("aborted", "已取消");
+    if (signal?.aborted) throw new ApiError("aborted", "Cancelled");
     // fetch 对超时和断网都抛 AbortError/TypeError，靠我们自己的计时器区分。
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiError("timeout", `${path} 超过 ${timeoutMs} 毫秒没有回应`);
+      throw new ApiError("timeout", `${path} did not respond within ${timeoutMs} ms`);
     }
-    throw new ApiError("offline", `连不上 ${BASE}`);
+    throw new ApiError("offline", `Cannot reach ${BASE}`);
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", onAbort);
@@ -361,7 +387,9 @@ async function request(
  * `{detail:"..."}`。后者保留是因为任何没经过我们的异常处理器的中间层
  * （代理、uvicorn 自己）仍然可能那样回。
  */
-async function readDetail(response: Response): Promise<string> {
+async function readDetail(
+  response: Response,
+): Promise<{ text: string; raw: string | null; code: string | null; fix: string | null }> {
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null) {
@@ -370,23 +398,28 @@ async function readDetail(response: Response): Promise<string> {
         if (typeof e === "object" && e !== null && "message" in e) {
           const message = (e as { message: unknown }).message;
           const fix = (e as { fix?: unknown }).fix;
+          const code = (e as { code?: unknown }).code;
           if (typeof message === "string" && message) {
-            // `fix` 是一条可以照着敲的命令。把它拼进去，是因为"模型缺失"
-            // 本身不告诉任何人该做什么。
-            return typeof fix === "string" && fix
-              ? `${message}\n要修：${fix}`
-              : message;
+            // 原文英文留在 text；界面显示时由 ApiError.advice 按错误码翻译
+            return {
+              text: message,
+              raw: message,
+              code: typeof code === "string" ? code : null,
+              fix: typeof fix === "string" && fix ? fix : null,
+            };
           }
         }
       }
       // `in` 收窄，不是断言：错误体来自网络，断言一个形状只会把"没有 detail"
       // 变成读到 undefined 再拼进字符串，用户看到 "undefined"。
-      if ("detail" in body && typeof body.detail === "string") return body.detail;
+      if ("detail" in body && typeof body.detail === "string") {
+        return { text: body.detail, raw: null, code: null, fix: null };
+      }
     }
   } catch {
     /* 不是 JSON，往下走 */
   }
-  return `请求失败：HTTP ${response.status}`;
+  return { text: `Request failed: HTTP ${response.status}`, raw: null, code: null, fix: null };
 }
 
 async function get<T>(
@@ -415,20 +448,20 @@ async function get<T>(
       }
     }
   }
-  throw lastError ?? new ApiError("offline", "请求失败");
+  throw lastError ?? new ApiError("offline", "Request failed");
 }
 
 /* ------------------------------------------- 响应校验（最小必要） */
 
 function obj(v: unknown, what: string): Record<string, unknown> {
   if (typeof v !== "object" || v === null || Array.isArray(v)) {
-    throw new ApiError("bad-data", `${what}：不是一个对象`);
+    throw new ApiError("bad-data", `${what}: not an object`);
   }
   return v as Record<string, unknown>;
 }
 
 function arr(v: unknown, what: string): unknown[] {
-  if (!Array.isArray(v)) throw new ApiError("bad-data", `${what}：不是一个数组`);
+  if (!Array.isArray(v)) throw new ApiError("bad-data", `${what}: not an array`);
   return v;
 }
 
@@ -443,7 +476,7 @@ function str(v: unknown, fallback = ""): string {
 
 /** 必须是布尔。不给默认值：把"缺字段"悄悄读成 true/false 就是编造一个判定。 */
 function bool(v: unknown, what: string): boolean {
-  if (typeof v !== "boolean") throw new ApiError("bad-data", `${what}：不是布尔值`);
+  if (typeof v !== "boolean") throw new ApiError("bad-data", `${what}: not a boolean`);
   return v;
 }
 
@@ -471,7 +504,7 @@ function checkTargets(v: unknown): {
 function calibrationSource(v: unknown): "shipped" | "fitted" | "absent" {
   if (v === "shipped" || v === "fitted" || v === "absent") return v;
   // 不给默认值：来源区分"能当概率读"与"只能比大小"，猜一个就是编一个。
-  throw new ApiError("bad-data", `/api/models calibration.source：不认识的值 ${String(v)}`);
+  throw new ApiError("bad-data", `/api/models calibration.source: unknown value ${String(v)}`);
 }
 
 function checkModels(v: unknown): ModelsResponse {
@@ -627,7 +660,7 @@ function checkMolecule(v: unknown): MoleculeDetail {
     const highlighted = arr(a.highlighted_atoms, "attribution.highlighted_atoms").map(
       (n) => {
         if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n >= maxPerAtom.length) {
-          throw new ApiError("bad-data", `attribution.highlighted_atoms：${String(n)} 不是这个分子里的原子序号`);
+          throw new ApiError("bad-data", `attribution.highlighted_atoms: ${String(n)} is not an atom index of this molecule`);
         }
         return n;
       },
@@ -646,7 +679,7 @@ function checkMolecule(v: unknown): MoleculeDetail {
       attributionObj !== null && "error" in attributionObj
         ? attributionObj.error
         : undefined;
-    attribution = { error: str(reason, "这个分子没有归因") };
+    attribution = { error: str(reason, "No attribution for this molecule") };
   }
 
   const alerts: Record<string, number[]> = {};
@@ -705,7 +738,7 @@ function checkGenerated(v: unknown): GeneratedCandidates {
   const o = obj(v, "/api/generated-candidates");
   const smiles = arr(o.smiles, "smiles").map((s) => {
     if (typeof s !== "string" || s.trim() === "") {
-      throw new ApiError("bad-data", "generated-candidates.smiles：含有不是字符串的条目");
+      throw new ApiError("bad-data", "generated-candidates.smiles: contains a non-string entry");
     }
     return s.trim();
   });
@@ -714,7 +747,7 @@ function checkGenerated(v: unknown): GeneratedCandidates {
   const count = (key: string) => {
     const n = o[key];
     if (typeof n !== "number" || !Number.isInteger(n) || n < 0) {
-      throw new ApiError("bad-data", `generated-candidates.${key}：不是非负整数`);
+      throw new ApiError("bad-data", `generated-candidates.${key}: not a non-negative integer`);
     }
     return n;
   };
@@ -732,14 +765,14 @@ function checkGenerated(v: unknown): GeneratedCandidates {
 function checkPose(v: unknown): PredictedPose {
   const o = obj(v, "pose");
   const source = o.source;
-  if (source !== "archive" && source !== "job") {
-    throw new ApiError("bad-data", "pose.source：既不是 archive 也不是 job");
+  if (source !== "archive" && source !== "job" && source !== "prebuilt") {
+    throw new ApiError("bad-data", "pose.source: not archive, job or prebuilt");
   }
   const rank = numOrNull(o.rank);
   const passed = numOrNull(o.posebusters_checks_passed);
   const total = numOrNull(o.posebusters_checks_total);
   if (rank === null || passed === null || total === null) {
-    throw new ApiError("bad-data", "pose：rank 或 PoseBusters 计数缺失");
+    throw new ApiError("bad-data", "pose: rank or PoseBusters counts missing");
   }
   return {
     pdb_id: str(o.pdb_id),
@@ -759,8 +792,26 @@ function checkPose(v: unknown): PredictedPose {
 
 function checkPoseEnvelope(v: unknown): PredictedPose | null {
   const o = obj(v, "/api/predicted-pose");
-  if (!("pose" in o)) throw new ApiError("bad-data", "/api/predicted-pose：没有 pose 字段");
+  if (!("pose" in o)) throw new ApiError("bad-data", "/api/predicted-pose: no pose field");
   return o.pose === null ? null : checkPose(o.pose);
+}
+
+/** 预建位姿缓存里有哪些分子。InChIKey 是后端 RDKit 算的缓存键。 */
+export interface PoseCacheIndex {
+  receptor_pdb: string;
+  target: string;
+  backend: string;
+  inchikeys: string[];
+}
+
+function checkPoseCache(v: unknown): PoseCacheIndex {
+  const o = obj(v, "/api/predicted-pose/cached");
+  return {
+    receptor_pdb: str(o.receptor_pdb),
+    target: str(o.target),
+    backend: str(o.backend),
+    inchikeys: arr(o.inchikeys, "cached.inchikeys").filter((k): k is string => typeof k === "string"),
+  };
 }
 
 function checkAvailability(v: unknown): PoseAvailability {
@@ -777,12 +828,12 @@ function checkPoseJob(v: unknown): PoseJob {
   const o = obj(v, "/api/pose-jobs/{id}");
   const status = o.status;
   if (status !== "running" && status !== "done" && status !== "failed") {
-    throw new ApiError("bad-data", `pose job：不认识的状态 ${String(status)}`);
+    throw new ApiError("bad-data", `pose job: unknown status ${String(status)}`);
   }
   const pose = o.pose === undefined || o.pose === null ? null : checkPose(o.pose);
   // 完成了却没有位姿，是后端出了岔子；当成成功会让界面停在"已完成"而什么都不画。
   if (status === "done" && pose === null) {
-    throw new ApiError("bad-data", "对接任务报告完成，却没有返回位姿");
+    throw new ApiError("bad-data", "Docking job reported done but returned no pose");
   }
   return {
     job_id: str(o.job_id),
@@ -930,6 +981,10 @@ export const getPredictedPose = (smiles: string, targetId: string, o?: GetOption
     o,
   );
 
+/** 演示前预先对接好的分子清单；没有预建时 `inchikeys` 为空，不是错误。 */
+export const getPoseCache = (o?: GetOptions) =>
+  get("/api/predicted-pose/cached", checkPoseCache, { timeoutMs: 6_000, ...o });
+
 export const getPoseAvailability = (o?: GetOptions) =>
   get("/api/pose-jobs/availability", checkAvailability, { timeoutMs: 6_000, ...o });
 
@@ -951,7 +1006,7 @@ export async function submitPoseJob(
   );
   const o = obj(await response.json(), "POST /api/pose-jobs");
   const id = str(o.job_id);
-  if (!id) throw new ApiError("bad-data", "POST /api/pose-jobs：没有 job_id");
+  if (!id) throw new ApiError("bad-data", "POST /api/pose-jobs: no job_id");
   return { job_id: id };
 }
 
@@ -961,7 +1016,7 @@ export const getPoseJob = (jobId: string, o?: GetOptions) =>
 /** 位姿文件的文本。路径来自后端，先确认它是本 API 下的相对路径。 */
 export async function fetchPoseAsset(path: string, signal?: AbortSignal): Promise<string> {
   if (!path.startsWith("/api/") || path.includes("..") || path.includes("//")) {
-    throw new ApiError("bad-data", `位姿文件路径不合法：${path}`);
+    throw new ApiError("bad-data", `Invalid pose file path: ${path}`);
   }
   const response = await request(path, { method: "GET", headers: { Accept: "*/*" } }, 30_000, signal);
   return response.text();
@@ -994,8 +1049,8 @@ export async function waitForPoseJob(
     if (elapsed > timeoutMs) {
       throw new ApiError(
         "timeout",
-        `等了 ${Math.round(elapsed / 60_000)} 分钟还没结束，这一页不再等了；` +
-          `任务 ${jobId} 仍在后台跑，跑完之前新的对接会被拒绝`,
+        `Waited ${Math.round(elapsed / 60_000)} min; no longer waiting on this page. ` +
+          `Job ${jobId} is still running in the background and new docking requests are rejected until it finishes`,
       );
     }
     await delay(interval, signal);
@@ -1058,7 +1113,7 @@ export async function waitForJob(
     if (elapsed > timeoutMs) {
       throw new ApiError(
         "timeout",
-        `任务 ${jobId} 跑了 ${Math.round(elapsed / 1000)} 秒还没结束`,
+        `Job ${jobId} still running after ${Math.round(elapsed / 1000)} s`,
       );
     }
     await delay(intervalMs, signal);
@@ -1094,7 +1149,7 @@ function checkDockResult(v: unknown): DockResult {
   const molblock = str(o.molblock);
   if (!molblock.includes("V2000") && !molblock.includes("V3000")) {
     // 没有这一行就不是 MOL/SDF，交给 3Dmol 只会画出一团空白。
-    throw new ApiError("bad-data", "对接返回的不是一个 MOL 块");
+    throw new ApiError("bad-data", "Docking did not return a MOL block");
   }
   return {
     pdb_id: str(o.pdb_id),
@@ -1176,7 +1231,7 @@ export async function waitForDock(
     onTick(elapsed);
     if (job.status !== "running") return job;
     if (elapsed > 300_000) {
-      throw new ApiError("timeout", `对接跑了 ${Math.round(elapsed / 1000)} 秒还没结束`);
+      throw new ApiError("timeout", `Docking still running after ${Math.round(elapsed / 1000)} s`);
     }
     await delay(2000, options.signal);
   }
