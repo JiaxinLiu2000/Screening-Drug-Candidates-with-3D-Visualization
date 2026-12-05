@@ -5,8 +5,17 @@
  * 到齐时一次替换（Board 带一次错落淡入），读者看到的是「表到位了」，不是转圈。
  */
 
-import { useCallback, useId, useMemo, useRef, useState } from "react";
-import { ApiError, getGeneratedCandidates, type GeneratedCandidates, type TargetInfo } from "../../lib/api";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  ApiError,
+  getDemoBatch,
+  getGeneratedCandidates,
+  type DemoBatch,
+  type GeneratedCandidates,
+  type ScreenResult,
+  type TargetInfo,
+} from "../../lib/api";
+import { sliceDemoBatch } from "../../lib/demo";
 import type { Catalogue } from "../../lib/catalogue";
 import { useT } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -42,6 +51,7 @@ export function Launch({
   catalogue,
   run,
   onRun,
+  onDemo,
   onCancel,
 }: {
   targets: TargetInfo[];
@@ -49,6 +59,8 @@ export function Launch({
   run: RunState | null;
   /** own 为 null = 抽样 */
   onRun: (targetId: string | null, own: string[] | null) => void;
+  /** 打开预存的演示批次，不起任务、不等打分。 */
+  onDemo: (demo: DemoBatch, result: ScreenResult) => void;
   onCancel: () => void;
 }) {
   const { draft, setDraft, toast } = useStore();
@@ -119,6 +131,34 @@ export function Launch({
   );
   const tooMany = typed.length > MAX_OWN;
 
+  /**
+   * 预存的演示批次。整份结果在挂载时就取回来（本机实测 29 ms / 95 KB），这样
+   * 按钮按下去是纯本地的一次 setState，没有任何网络在中间。取不到就当没有，
+   * 按钮照常是"跑一次"——这条捷径只负责快，不负责正确性。
+   */
+  const [demo, setDemo] = useState<DemoBatch | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    getDemoBatch({ signal: controller.signal })
+      .then(setDemo)
+      .catch(() => {
+        if (!controller.signal.aborted) setDemo(null);
+      });
+    return () => controller.abort();
+  }, []);
+
+  /**
+   * 框里的分子全都在预存批次里，而且靶点对得上 —— 那就能即时打开。
+   *
+   * 子集算数：启动页上「全选 50 个」和「只要 49 个有位姿的」并排放着，两个都该
+   * 是即时的。顺序也不要紧，切片会按框里的顺序重新编号。多一个不在预存里的分子
+   * 就整批作废，表里不会出现两套计算混排的行。
+   */
+  const demoSlice = useMemo(() => {
+    if (demo === null || demo.target_id !== targetId) return null;
+    return sliceDemoBatch(demo, typed);
+  }, [demo, targetId, typed]);
+
   const run1 = useCallback(() => {
     if (busy || tooMany) return;
     // 搜索中点按钮 = 跑按钮上写的那个（第一个匹配），并把它记为选中
@@ -127,8 +167,14 @@ export function Launch({
       setDraft({ picked: hit });
       setQuery("");
     }
+    // 预存批次只在没在搜别的蛋白时成立：搜索中按钮说的是那个蛋白，
+    // 按下去就得跑那个蛋白，而缓存只有参照靶点的。
+    if (demoSlice !== null && demo !== null && !hit) {
+      onDemo(demo, demoSlice);
+      return;
+    }
     onRun(hit ?? targetId, typed.length > 0 ? typed : null);
-  }, [busy, tooMany, onRun, targetId, typed, matches, setDraft]);
+  }, [busy, tooMany, onRun, onDemo, demo, demoSlice, targetId, typed, matches, setDraft]);
 
   /**
    * 载入生成候选。漏斗数字一律从响应读：256 → 8 → 8 → 7 本身就是结论（字符级模型
@@ -154,7 +200,11 @@ export function Launch({
 
   // 搜索中：按钮写的是 Enter 会跑的那个蛋白（第一个匹配），不是旧的选中项
   const label = matches?.[0]?.gene ?? chosen?.gene ?? "";
-  const idle = typed.length > 0 ? t.runOwn(typed.length) : t.runDraw(DRAW_SIZE, label);
+  const idle = demoSlice
+    ? t.runDemo(typed.length)
+    : typed.length > 0
+      ? t.runOwn(typed.length)
+      : t.runDraw(DRAW_SIZE, label);
   const showProgress = run !== null && run.elapsed >= PROGRESS_AFTER_MS;
   let busyText = idle;
   let progress = 0;
@@ -258,6 +308,9 @@ export function Launch({
             <p className="note" role="status">
               {t.warmup}
             </p>
+          ) : null}
+          {demoSlice && !busy ? (
+            <p className="note">{t.demoNote(chosen?.gene ?? "")}</p>
           ) : null}
           {tooMany ? (
             <p id={`${ownId}-err`} className="note ws-warn" role="status">

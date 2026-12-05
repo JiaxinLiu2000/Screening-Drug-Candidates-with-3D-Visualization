@@ -609,6 +609,40 @@ function checkResult(v: unknown): ScreenResult {
   };
 }
 
+/** 演示用的预存批次：`null` = 这台服务器没有可用的预存结果。 */
+export interface DemoBatch {
+  target_id: string;
+  domain_threshold: number;
+  generated_at: string | null;
+  smiles: string[];
+  result: ScreenResult;
+}
+
+function checkDemoBatch(v: unknown): DemoBatch | null {
+  const o = obj(v, "/api/demo-batch");
+  if (o.batch == null) return null;
+  const b = obj(o.batch, "/api/demo-batch batch");
+  const smiles = arr(b.smiles, "smiles").map((s) => str(s));
+  const result = checkResult(b.result);
+  // 行数和分子数对不上就不是这一批的结果；宁可回落到真的跑一次。
+  if (result.rows.length !== smiles.length) {
+    throw new ApiError("bad-data", "/api/demo-batch: rows do not match smiles");
+  }
+  return {
+    target_id: str(b.target_id),
+    domain_threshold: numOrNull(b.domain_threshold) ?? 0,
+    generated_at: typeof b.generated_at === "string" ? b.generated_at : null,
+    smiles,
+    result,
+  };
+}
+
+/**
+ * 预存的演示批次。失败不抛给界面：它只是让按钮变快的一条捷径，拿不到就照常跑。
+ */
+export const getDemoBatch = (o?: GetOptions) =>
+  get("/api/demo-batch", checkDemoBatch, { timeoutMs: 10_000, ...o });
+
 function checkJob(v: unknown): Job {
   const o = obj(v, "job");
   const status = o.status;

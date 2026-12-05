@@ -1,0 +1,11 @@
+{
+  "name": "report-apa-docx",
+  "private": true,
+  "description": "Builds report-apa.docx, the APA 7th edition typesetting of the final project report.",
+  "scripts": {
+    "build": "node build_apa_docx.js"
+  },
+  "dependencies": {
+    "docx": "^9.5.1"
+  }
+}

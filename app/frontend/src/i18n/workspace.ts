@@ -25,6 +25,9 @@ const en = {
       `${name ? `${name} · ` : ""}${acc}${measured === null ? "" : ` · ${measured} measured pairs`}`,
     runOwn: (n: number) => `Screen ${plural(n, "molecule")}`,
     runDraw: (n: number, gene: string) => `Screen ${n} molecules · ${gene}`,
+    runDemo: (n: number) => `Open the ${n} demo results · instant`,
+    demoNote: (gene: string) =>
+      `These ${gene} scores were computed ahead of time by src/59_prebuild_demo_batch.py, with the same code the button runs. Edit the box to screen them live instead`,
     drawing: (secs: number) => `Drawing molecules · ${secs} s`,
     scoring: (done: number, total: string, secs: number) => `Scored ${done} / ${total} · ${secs} s`,
     cancel: "Cancel",
@@ -241,6 +244,9 @@ const zh: Msgs<typeof en> = {
       `${name ? `${name} · ` : ""}${acc}${measured === null ? "" : ` · ${measured} 条实测`}`,
     runOwn: (n) => `跑框里这 ${n} 个`,
     runDraw: (n, gene) => `抽 ${n} 个来跑 · ${gene}`,
+    runDemo: (n) => `打开这 ${n} 个的预存结果 · 即时`,
+    demoNote: (gene) =>
+      `这批 ${gene} 的分数是 src/59_prebuild_demo_batch.py 提前用同一段代码算好的。改动框里的内容就会改回现场打分`,
     drawing: (secs) => `正在抽分子 · ${secs} 秒`,
     scoring: (done, total, secs) => `已打完 ${done} / ${total} · ${secs} 秒`,
     cancel: "取消",

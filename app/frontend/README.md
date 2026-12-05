@@ -118,6 +118,22 @@ of a demo; only the API knows which ones actually were. A mark that outran the
 disk would promise an instant pocket view and then spend eight minutes docking
 in front of an audience.
 
+### The instant demo batch
+
+`Launch.tsx` fetches `/api/demo-batch` once on mount. When everything in the
+SMILES box is in that prebuilt batch and the chosen target matches it, the
+primary button becomes 「打开这 N 个的预存结果 · 即时」 and clicking it is one
+local `setBatch` — no job, no polling, no network (measured: 451 ms from click
+to a rendered board for all 50, against 43.2 s for a real run on a
+just-started server).
+
+A subset counts: 「全选 50 个」 and 「只要 49 个有位姿的」 sit next to each
+other and both have to be instant, so `src/lib/demo.ts` slices the prebuilt
+rows and renumbers them against the box's order. One molecule that is not in
+the batch voids the whole thing and the button goes back to 「跑框里这 N 个」 —
+a table whose rows came from two different computations would be worse than
+a wait.
+
 ## Layout rules
 
 **The page scrolls; the answer does not move.** The v2 rule "the page never

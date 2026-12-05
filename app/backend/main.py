@@ -35,7 +35,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.backend import pose_cache, pose_jobs, service  # noqa: E402
+from app.backend import demo_batch, pose_cache, pose_jobs, service  # noqa: E402
 from app.backend.errors import (ApiError, DANGER_CODES,  # noqa: E402,F401
                                 error_body)
 
@@ -321,6 +321,26 @@ def screen(request: ScreenRequest) -> dict:
     _POOL.submit(_run_job, job_id,
                  request.model_copy(update={"smiles": cleaned}))
     return {"job_id": job_id, "status": "running", "n_input": len(cleaned)}
+
+
+@app.get("/api/demo-batch")
+def demo_batch_endpoint() -> dict:
+    """The prebuilt scores for the 50 demo molecules, if this build can use them.
+
+    `{"batch": null}` is the ordinary answer on a clone that has not run
+    `src/59_prebuild_demo_batch.py`, or whose models have moved on since it
+    did. It is not an error: the caller's fallback is `POST /api/screen`, the
+    same job the button has always run.
+    """
+    doc = demo_batch.batch()
+    if doc is None:
+        return {"batch": None}
+    return {"batch": {"target_id": doc["target_id"],
+                      "domain_threshold": doc["domain_threshold"],
+                      "generated_at": doc.get("generated_at"),
+                      "seconds": doc.get("seconds"),
+                      "smiles": doc["smiles"],
+                      "result": doc["result"]}}
 
 
 @app.get("/api/screen/{job_id}")

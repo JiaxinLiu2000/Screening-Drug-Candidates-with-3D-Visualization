@@ -636,6 +636,109 @@ class PredictedPose(unittest.TestCase):
         self.assertEqual(response.json()["error"]["code"], "pose_asset_none")
 
 
+class PrebuiltDemoBatch(unittest.TestCase):
+    """GET /api/demo-batch -- the launch screen's shortcut past a cold start.
+
+    The file is built in a temp directory, so none of this needs the real
+    prebuild to have run. What is tested is the refusal rule: the batch is a
+    frozen copy of a computation, and the moment its inputs move it must stop
+    being served rather than be shown under today's label.
+    """
+
+    SMILES = ["CCO", "CCN"]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.client = client()
+
+    def setUp(self) -> None:
+        import tempfile
+        from unittest import mock
+
+        from app.backend import demo_batch
+
+        self.demo_batch = demo_batch
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.examples = self.dir / "demo_examples.json"
+        self.registry = self.dir / "registry.json"
+        self.examples.write_text('{"examples": []}', encoding="utf-8")
+        self.registry.write_text('{"models": []}', encoding="utf-8")
+        for patch in (mock.patch.object(demo_batch, "PATH", self.dir / "demo_batch.json"),
+                      mock.patch.object(demo_batch, "EXAMPLES", self.examples),
+                      mock.patch.object(demo_batch, "REGISTRY", self.registry)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(self._tmp.cleanup)
+        self._reset()
+        self.addCleanup(self._reset)
+
+    def _reset(self) -> None:
+        self.demo_batch._STAMP, self.demo_batch._PARSED = None, None
+
+    def _row(self, index: int) -> dict:
+        return {"input_index": index, "smiles": self.SMILES[index], "error": None,
+                "affinity_kiba_score": 11.0 + index, "toxicity_risk_max": 0.3,
+                "applicability_toxicity": {"nn_tanimoto": 0.5, "nn_index": 0,
+                                           "in_domain": True, "advice": ""},
+                "applicability_affinity": None}
+
+    def _build(self, **overrides) -> None:
+        doc = {
+            "generated_by": "src/59_prebuild_demo_batch.py",
+            "generated_at": "2026-01-01T00:00:00+00:00", "seconds": 1.5,
+            "target_id": "P00533", "domain_threshold": 0.4,
+            "smiles": list(self.SMILES),
+            "examples_sha256": self.demo_batch.digest(self.examples),
+            "registry_sha256": self.demo_batch.digest(self.registry),
+            "result": {"n_input": 2, "n_scored": 2, "n_in_domain": 2,
+                       "target_id": "P00533", "domain_threshold": 0.4,
+                       "affinity_unit": "KIBA", "toxicity_primary": "calibrated",
+                       "endpoints": ["NR-AR"],
+                       "rows": [self._row(0), self._row(1)]},
+        }
+        doc.update(overrides)
+        self.demo_batch.PATH.write_text(json.dumps(doc), encoding="utf-8")
+
+    def _get(self) -> dict | None:
+        response = self.client.get("/api/demo-batch")
+        self.assertEqual(response.status_code, 200)
+        return response.json()["batch"]
+
+    def test_a_fresh_batch_is_served_with_its_rows(self) -> None:
+        self._build()
+        batch = self._get()
+        self.assertEqual(batch["target_id"], "P00533")
+        self.assertEqual(batch["smiles"], self.SMILES)
+        self.assertEqual([r["smiles"] for r in batch["result"]["rows"]], self.SMILES)
+
+    def test_retrained_models_make_the_batch_invisible(self) -> None:
+        """The scores belong to one set of weights, not to the molecules."""
+        self._build()
+        self.registry.write_text('{"models": ["retrained"]}', encoding="utf-8")
+        self._reset()
+        self.assertIsNone(self._get())
+
+    def test_an_edited_demo_set_makes_the_batch_invisible(self) -> None:
+        self._build()
+        self.examples.write_text('{"examples": ["changed"]}', encoding="utf-8")
+        self._reset()
+        self.assertIsNone(self._get())
+
+    def test_rows_that_do_not_match_their_molecules_are_refused(self) -> None:
+        """A row at the wrong index is one molecule's scores under another's name."""
+        self._build()
+        doc = json.loads(self.demo_batch.PATH.read_text(encoding="utf-8"))
+        doc["result"]["rows"][1]["smiles"] = "c1ccccc1"
+        self.demo_batch.PATH.write_text(json.dumps(doc), encoding="utf-8")
+        self._reset()
+        self.assertIsNone(self._get())
+
+    def test_an_absent_file_is_an_ordinary_empty_answer(self) -> None:
+        """A fresh clone has no prebuilt batch; the button runs the real job."""
+        self.assertIsNone(self._get())
+
+
 class PrebuiltPose(unittest.TestCase):
     """The demo's prebuilt EGFR poses, served from a cache built in a temp dir.
 

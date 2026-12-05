@@ -280,6 +280,34 @@ flag in the JSON, which is an intention rather than a file on disk. A clone
 that has not prebuilt anything says so in one line and still works: clicking
 such a molecule falls back to the live "predict binding pose" button.
 
+The scores themselves are prebuilt too, so a demonstration does not open with
+a cold start. Screening these 50 costs 1.6 s with the models in memory and
+43.2 s on a server that has just booted (measured on this laptop; the
+difference is loading the models). `src/59_prebuild_demo_batch.py` runs
+`service.screen` and `main._merge`, the same two functions the live job calls,
+and writes `results/demo_batch.json` (95 KB):
+
+```bash
+python src/59_prebuild_demo_batch.py            # build it, ~26 s
+python src/59_prebuild_demo_batch.py --check    # read it back as the backend does
+```
+
+The launch screen fetches it once and, when everything in the box is in that
+batch and the target matches, the primary button becomes "Open the N demo
+results · instant" and a click renders the board with no job and no network
+(measured in a browser: 451 ms for all 50, 476 ms for the 49 pose-ready ones).
+Any molecule that is not in the batch — one pasted SMILES is enough — turns
+the button back into "Screen N molecules" and runs the real job. A subset is
+served by slicing the prebuilt rows and renumbering them
+(`app/frontend/src/lib/demo.ts`), because a row describes only its own
+molecule.
+
+The batch carries the sha256 of `demo_examples.json` and of
+`models/registry.json`, and `GET /api/demo-batch` re-checks both plus the row
+schema on every read. Retrained weights or an edited demo set make it
+invisible rather than wrong, and the interface falls back to the job it would
+have run anyway. Rebuild it after either changes.
+
 ## Deliberate omissions
 
 - **No queue, no database.** The design sketch had Redis-RQ and PostgreSQL.

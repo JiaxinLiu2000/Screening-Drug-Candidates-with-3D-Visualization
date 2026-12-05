@@ -85,6 +85,17 @@ trained, what was measured, the five findings and the limits of each. Every
 number in it is generated from a committed artefact by `src/37_final_report.py`,
 and an audit check fails if any of them stops agreeing with its source.
 
+**[`docs/report/report.pdf`](docs/report/report.pdf)** - the submitted course
+report, rendered from `docs/report/report.html`.
+**[`docs/report/report-apa.docx`](docs/report/report-apa.docx)** is the same
+report under APA 7th edition conventions (student title block, abstract and
+keywords, unnumbered heading levels, author-date citations, hanging-indent
+reference list, three-rule tables, APA statistical notation), typeset at
+report.pdf's density - 11 pt, single-spaced, 0.75 in margins, title block and
+abstract heading page 1 - so the body is 8 pages; references, the
+contribution statement and the appendices follow it, as in report.pdf.
+Rebuild with `cd docs/report && npm install && node build_apa_docx.js`.
+
 ## Setup
 
 ```bash

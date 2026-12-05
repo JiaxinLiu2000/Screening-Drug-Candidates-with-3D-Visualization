@@ -6,7 +6,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, getSample, submitScreen, waitForJob } from "../../lib/api";
+import {
+  ApiError,
+  getSample,
+  submitScreen,
+  waitForJob,
+  type DemoBatch,
+  type ScreenResult,
+} from "../../lib/api";
 import type { Catalogue } from "../../lib/catalogue";
 import { useLang, useT } from "../../lib/i18n";
 import { useStore, type Batch } from "../../lib/store";
@@ -127,5 +134,30 @@ export function useRun(catalogue: Catalogue) {
     abort.current?.abort();
   }, []);
 
-  return { run, start, cancel };
+  /**
+   * 直接打开预存的演示批次：不起任务、不等打分。
+   *
+   * 分数是 `src/59_prebuild_demo_batch.py` 用同一个 `service.screen` 提前算好的，
+   * 后端在交出来之前已经核过示例文件和模型注册表的指纹 —— 对不上就根本不给，
+   * 启动页于是看不到这条捷径，照常跑真的任务。
+   *
+   * 没有 `truth`：演示的 50 个分子是现成药，不是留出集里抽的，没有"实测值"可比。
+   * `origins` 同理。这和用户自己贴 SMILES 跑出来的批次是一回事。
+   */
+  const openDemo = useCallback(
+    (demo: DemoBatch, result: ScreenResult) => {
+      setBatch({
+        // 行数进 id：全选 50 和只要 49 个有位姿的是两批，"跑过的"列表里要分得开。
+        id: `demo-${demo.generated_at ?? "prebuilt"}-${result.rows.length}`,
+        at: Date.now(),
+        targetId: demo.target_id,
+        targetGene: catalogue.byAccession[demo.target_id]?.gene ?? demo.target_id,
+        seconds: null,
+        result,
+      });
+    },
+    [catalogue, setBatch],
+  );
+
+  return { run, start, cancel, openDemo };
 }

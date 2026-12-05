@@ -24,7 +24,7 @@ export function WorkspacePage() {
   const { targets, catalogue } = useBootData();
   const route = useRoute();
   const { batch, clearBatch, reveal, setReveal } = useStore();
-  const { run, start, cancel } = useRun(catalogue);
+  const { run, start, cancel, openDemo } = useRun(catalogue);
 
   const moleculeIndex = route.name === "molecule" ? route.index : null;
   const moleculeValid =
@@ -68,7 +68,14 @@ export function WorkspacePage() {
         // key = 批次 id：换一批就是一次全新的「第一次出现」（入场动画、排序、展开状态都重来）
         <Board key={batch.id} batch={batch} onNew={clearBatch} />
       ) : (
-        <Launch targets={targets} catalogue={catalogue} run={run} onRun={start} onCancel={cancel} />
+        <Launch
+          targets={targets}
+          catalogue={catalogue}
+          run={run}
+          onRun={start}
+          onDemo={openDemo}
+          onCancel={cancel}
+        />
       )}
       {moleculeValid && moleculeIndex !== null ? (
         <Suspense fallback={null}>

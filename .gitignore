@@ -76,3 +76,8 @@ data/processed/docking/diffdock/
 # deliverable, and a reader who clones this repository must get the PDF itself
 # rather than instructions for producing it. The "build output" argument does
 # not apply to a submission artefact.
+
+# The APA build script's only dependency; report-apa.docx itself is committed
+# for the same reason report.pdf is.
+docs/report/node_modules/
+docs/report/package-lock.json
