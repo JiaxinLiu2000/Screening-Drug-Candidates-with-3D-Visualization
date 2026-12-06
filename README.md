@@ -328,8 +328,8 @@ models/              3 committed models, 229 protein embeddings,
                      applicability reference, registry.json          (committed)
 app/backend/         FastAPI service over the committed models        (committed)
 app/frontend/        React interface                                 (committed)
-docs/slides/         14-slide Chinese deck: index.html + .pptx        (committed)
-docs/progress.html   current status of every deliverable             (committed)
+docs/slides/         20-slide Chinese deck: index.html + .pptx        (committed)
+docs/report/         report.html + report.pdf + report-apa.docx       (committed)
 ```
 
 The training code and the planned web service both import

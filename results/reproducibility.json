@@ -10,7 +10,7 @@
   ],
   "environment": {
     "python": "3.11.17",
-    "interpreter": "C:\\Users\\Admin\\Documents\\lab-test\\.venv\\Scripts\\python.exe",
+    "interpreter": ".venv/Scripts/python.exe",
     "rdkit": "2026.09.1",
     "scikit-learn": "1.9.1",
     "pandas": "3.0.6",

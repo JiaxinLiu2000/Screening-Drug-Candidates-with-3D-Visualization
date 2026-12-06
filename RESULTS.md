@@ -452,7 +452,7 @@ Receptor = spectrum cartoon, erlotinib = cyan sticks, the 20 residues within 5 Ã
 | `hERG-large split index files` | SHA-256 before vs after re-running 02, 03, 04, 12, 18, 05 | identical (20 files) |
 | `hERG + hERG-large stats` | SHA-256 before vs after re-running 02, 03, 04, 12, 18, 05 | identical (2 files) |
 
-Verified on 2026-10-20 with `C:\Users\Admin\Documents\lab-test\.venv\Scripts\python.exe` (Python 3.11.17, rdkit 2026.09.1, scikit-learn 1.9.1, pandas 3.0.6, numpy 2.4.6).
+Verified on 2026-10-20 with `.venv/Scripts/python.exe` (Python 3.11.17, rdkit 2026.09.1, scikit-learn 1.9.1, pandas 3.0.6, numpy 2.4.6).
 
 Separately, `src/15_data_audit.py` runs **67 cross-artefact integrity checks** that recompute each quantity from the artefact it is derived from rather than trusting any script's own assertions â€” summary statistics against per-fit rows, pocket geometry against ligand coordinates, split partitions against the molecule tables, quoted figures against their source tables, and the dependency lock against the installed environment. Current state: **67 passed, 0 failed, 0 skipped** ([`results/DATA_AUDIT.md`](results/DATA_AUDIT.md)).
 

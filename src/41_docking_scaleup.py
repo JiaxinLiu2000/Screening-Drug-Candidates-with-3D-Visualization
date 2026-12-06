@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import traceback
@@ -180,7 +181,11 @@ def dock_one(entry: Path, set_name: str) -> dict:
         })
     except Exception as exc:  # recorded, never silently dropped
         row["error"] = f"{type(exc).__name__}: {exc}"
-        row["traceback_tail"] = traceback.format_exc()[-400:]
+        # Relative to the repository: a traceback is evidence, the directory
+        # the author happened to clone into is not, and this CSV is published.
+        row["traceback_tail"] = (traceback.format_exc()
+                                 .replace(str(paths.ROOT) + os.sep, "")
+                                 .replace(str(paths.ROOT), "")[-400:])
     return row
 
 

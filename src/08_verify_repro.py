@@ -111,9 +111,14 @@ def versions() -> dict[str, str]:
     import rdkit
     import sklearn
 
+    # Only the tail of the interpreter path is recorded. Which environment ran
+    # the check is evidence (`.venv` in place versus the throwaway
+    # `venv-check`); the directories above it are the author's home directory,
+    # and this file is published.
+    interpreter = Path(sys.executable)
     out = {
         "python": sys.version.split()[0],
-        "interpreter": sys.executable,
+        "interpreter": "/".join(interpreter.parts[-3:]),
         "rdkit": rdkit.__version__,
         "scikit-learn": sklearn.__version__,
         "pandas": pandas.__version__,

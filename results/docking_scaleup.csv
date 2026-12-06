@@ -24,17 +24,17 @@ astex,1LPZ_CMB,1LPZ,,32,7542.5258797199995,0.0,0.0,,,False,9.0,-10.683,0.6430281
 astex,1LRH_NLA,1LRH,,14,3272.609886504001,0.0,24.0,E:1;E:2;E:3;E:4;E:5;E:6;F:1;F:2;F:3;F:4;F:5;F:6;G:1;G:2;G:3;G:4;G:5;G:6;H:1;H:2;H:3;H:4;H:5;H:6,,False,9.0,-8.226,0.3530652669777372,0.3530652669777372,1.0,True,True,data\processed\docking\scaleup\astex\1LRH_NLA\1LRH_NLA_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 astex,1M2Z_DEX,1M2Z,,28,5070.304008314999,4.0,0.0,,,False,3.0,-11.007,1.0523364858455133,1.0523364858455133,1.0,True,True,data\processed\docking\scaleup\astex\1M2Z_DEX\1M2Z_DEX_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 astex,1MEH_MOA,1MEH,"RuntimeError: 1MEH_MOA_protein.pdb: cannot parameterise ['A:319', 'A:602'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",23,4504.542303096001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1MEH_MOA_protein.pdb: cannot parameterise ['A:319', 'A:602'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 astex,1MMV_3AR,1MMV,"RuntimeError: 1MMV_3AR_protein.pdb: cannot parameterise ['B:2750'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",15,4119.4098835919995,,,,,,,,,,,,,,"      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1MMV_3AR_protein.pdb: cannot parameterise ['B:2750'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 astex,1MZC_BNE,1MZC,"RuntimeError: 1MZC_BNE_protein.pdb: cannot parameterise ['B:1002'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",35,6045.346244392005,,,,,,,,,,,,,,"      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1MZC_BNE_protein.pdb: cannot parameterise ['B:1002'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -50,7 +50,7 @@ astex,1OQ5_CEL,1OQ5,,26,6871.0909434,1.0,0.0,,,False,9.0,-8.763,0.91419502223015
 astex,1OWE_675,1OWE,,22,6128.059608900001,1.0,0.0,,,False,9.0,-8.271,1.3040685132541403,1.3040685132541403,1.0,True,True,data\processed\docking\scaleup\astex\1OWE_675\1OWE_675_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 astex,1OYT_FSN,1OYT,,30,6278.780388084999,1.0,2.0,I:1;H:601,,False,9.0,-9.084,6.102174820788089,2.17061979941101,4.0,False,False,data\processed\docking\scaleup\astex\1OYT_FSN\1OYT_FSN_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1P2Y_NCT,1P2Y,"RuntimeError: 1P2Y_NCT_protein.pdb: cannot parameterise ['A:430'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",12,2986.1653293780014,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1P2Y_NCT_protein.pdb: cannot parameterise ['A:430'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -59,7 +59,7 @@ astex,1PMN_984,1PMN,,33,7840.299551039999,5.0,0.0,,,False,9.0,-9.619,1.445886372
 astex,1Q1G_MTI,1Q1G,,20,4299.193496159999,0.0,0.0,,,False,8.0,-8.275,5.828650589807665,1.8213187959881803,3.0,False,True,data\processed\docking\scaleup\astex\1Q1G_MTI\1Q1G_MTI_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1Q41_IXM,1Q41,,21,4399.599217999999,6.0,0.0,,,False,9.0,-10.715,6.6955015442488595,0.5460749678334313,3.0,False,True,data\processed\docking\scaleup\astex\1Q41_IXM\1Q41_IXM_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1Q4G_BFL,1Q4G,"RuntimeError: 1Q4G_BFL_protein.pdb: cannot parameterise ['B:1751'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",17,4041.870479262002,,,,,,,,,,,,,,"      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1Q4G_BFL_protein.pdb: cannot parameterise ['B:1751'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -67,7 +67,7 @@ astex,1R1H_BIR,1R1H,,29,7271.664546299998,0.0,3.0,A:752;A:753;A:754,,False,9.0,-
 astex,1R55_097,1R55,,23,4953.25594539,5.0,5.0,B:1;B:2;B:3;B:4;B:5,,False,9.0,-6.789,2.936118223461776,0.6514677272267065,2.0,False,True,data\processed\docking\scaleup\astex\1R55_097\1R55_097_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1R58_AO5,1R58,,23,4928.6505438720005,0.0,0.0,,,False,9.0,-8.773,3.5245430889535903,1.9283064097970177,8.0,False,True,data\processed\docking\scaleup\astex\1R58_AO5\1R58_AO5_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1R9O_FLP,1R9O,"RuntimeError: 1R9O_FLP_protein.pdb: cannot parameterise ['A:500', 'A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",18,4515.55233396,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1R9O_FLP_protein.pdb: cannot parameterise ['A:500', 'A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -80,7 +80,7 @@ astex,1SQN_NDR,1SQN,,22,4263.762244212,18.0,0.0,,,False,5.0,-10.057,1.0744673712
 astex,1T40_ID5,1T40,,28,5820.784199622,0.0,0.0,,,False,9.0,-9.208,3.3973050414316055,3.3973050414316055,1.0,False,False,data\processed\docking\scaleup\astex\1T40_ID5\1T40_ID5_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1T46_STI,1T46,,37,9561.7712,0.0,0.0,,,False,9.0,-13.561,0.8582031839540873,0.8582031839540873,1.0,True,True,data\processed\docking\scaleup\astex\1T46_STI\1T46_STI_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 astex,1T9B_1CS,1T9B,"RuntimeError: 1T9B_1CS_protein.pdb: cannot parameterise ['A:704', 'B:1701', 'B:698'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",23,6030.147248415997,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1T9B_1CS_protein.pdb: cannot parameterise ['A:704', 'B:1701', 'B:698'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -88,7 +88,7 @@ astex,1TOW_CRZ,1TOW,,19,3782.3884037279995,0.0,0.0,,,False,9.0,-7.892,4.60642572
 astex,1TT1_KAI,1TT1,,15,3684.4277927220005,0.0,0.0,,,False,9.0,-7.507,3.22713553271733,2.403401889672997,5.0,False,False,data\processed\docking\scaleup\astex\1TT1_KAI\1TT1_KAI_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 astex,1TZ8_DES,1TZ8,,20,4470.673002960002,60.0,0.0,,,False,9.0,-7.913,0.39433390939425705,0.39433390939425705,1.0,True,True,data\processed\docking\scaleup\astex\1TZ8_DES\1TZ8_DES_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 astex,1U1C_BAU,1U1C,"RuntimeError: 1U1C_BAU_protein.pdb: cannot parameterise ['F:3052'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",20,3799.866467088001,,,,,,,,,,,,,,"      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 1U1C_BAU_protein.pdb: cannot parameterise ['F:3052'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -123,12 +123,12 @@ posebusters,5SD5_HWI,5SD5,,29,6739.158412350001,1.0,0.0,,,True,9.0,-8.839,4.4819
 posebusters,5SIS_JSM,5SIS,,32,8052.510283776,0.0,0.0,,,True,9.0,-9.093,5.3955186028940645,5.3955186028940645,1.0,False,False,data\processed\docking\scaleup\posebusters\5SIS_JSM\5SIS_JSM_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,6M2B_EZO,6M2B,,25,5210.942368188,0.0,0.0,,,True,9.0,-10.527,1.7309190397595098,1.7309190397595098,1.0,True,True,data\processed\docking\scaleup\posebusters\6M2B_EZO\6M2B_EZO_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,6M73_FNR,6M73,"RuntimeError: 6M73_FNR_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",31,6161.4035132280005,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6M73_FNR_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,6T88_MWQ,6T88,"RuntimeError: 6T88_MWQ_protein.pdb: cannot parameterise ['A:607'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",10,2763.580408512,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6T88_MWQ_protein.pdb: cannot parameterise ['A:607'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -145,7 +145,7 @@ posebusters,6XCT_478,6XCT,,35,7901.40720186,6.0,0.0,,,True,9.0,-9.289,9.00435103
 posebusters,6XG5_TOP,6XG5,,21,5086.444197744,0.0,0.0,,,True,9.0,-7.842,0.20762296106992678,0.20762296106992678,1.0,True,True,data\processed\docking\scaleup\posebusters\6XG5_TOP\6XG5_TOP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,6XHT_V2V,6XHT,,34,8533.520522666999,50.0,0.0,,,True,9.0,-8.592,1.2269172419508307,1.2269172419508307,1.0,True,True,data\processed\docking\scaleup\posebusters\6XHT_V2V\6XHT_V2V_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,6XM9_V55,6XM9,"RuntimeError: 6XM9_V55_protein.pdb: cannot parameterise ['A:511'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",11,2946.5266190000016,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6XM9_V55_protein.pdb: cannot parameterise ['A:511'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -161,13 +161,13 @@ posebusters,6YRV_PJ8,6YRV,,17,5117.102831229999,0.0,0.0,,,True,8.0,-7.716,1.1035
 posebusters,6YSP_PAL,6YSP,"RuntimeError: mk_prepare_receptor failed for 6YSP_PAL_protein.pdb even after deleting ['A:401', 'A:402', 'A:403', 'B:401', 'B:402', 'B:403', 'B:404', 'B:405', 'C:402', 'C:403']: lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
     polymer = Polymer.from_pdb_string(
               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
     polymer = cls(
               ^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
     self.monomers, self.log = self._get_monomers(
                               ^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
     raise RuntimeError(m)
 RuntimeError: for residue_key='A:80', 3 have passed: ['HIE', 'HID', 'HIP'] and tied for fewest missing and excess H: HIE HID 
 
@@ -178,23 +178,23 @@ Template padding will be used.
 Traceback (most recent call last):
   File ""<frozen runpy>"", line 198, in _run_module_as_main
   File ""<frozen runpy>"", line 88, in _run_code
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
+  File "".venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
+  File "".venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
     polymer = Polymer.from_pdb_string(
               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
     polymer = cls(
               ^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
     self.monomers, self.log = self._get_monomers(
                               ^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
     raise RuntimeError(m)
 RuntimeError: for residue_key='A:80', 3 have passed: ['HIE', 'HID', 'HIP'] and tied for fewest missing and excess H: HIE HID 
 ",16,4037.8053629759993,,,,,,,,,,,,,,"lymer.py"", line 1291, in __init__
     self.monomers, self.log = self._get_monomers(
                               ^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
     raise RuntimeError(m)
 RuntimeError: for residue_key='A:80', 3 have passed: ['HIE', 'HID', 'HIP'] and tied for fewest missing and excess H: HIE HID 
 
@@ -206,7 +206,7 @@ posebusters,6Z14_Q4Z,6Z14,,18,4633.179805520001,0.0,4.0,J:1101;J:1102;J:1104;J:1
 posebusters,6Z1C_7EY,6Z1C,,22,4701.1483377,35.0,0.0,,,True,9.0,-7.031,4.673404009562112,0.9596250651037952,2.0,False,True,data\processed\docking\scaleup\posebusters\6Z1C_7EY\6Z1C_7EY_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,6Z2C_Q5E,6Z2C,,26,4738.676363784,0.0,0.0,,,True,9.0,-10.374,2.9082774535272464,0.6075256091539281,2.0,False,True,data\processed\docking\scaleup\posebusters\6Z2C_Q5E\6Z2C_Q5E_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,6Z4N_Q7B,6Z4N,"RuntimeError: 6Z4N_Q7B_protein.pdb: cannot parameterise ['B:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",20,4346.208233424,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6Z4N_Q7B_protein.pdb: cannot parameterise ['B:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -216,13 +216,13 @@ posebusters,6ZC3_JOR,6ZC3,,15,3708.8625238219997,6.0,0.0,,,True,9.0,-6.664,0.535
 posebusters,6ZCY_QF8,6ZCY,,33,6196.04287462,31.0,0.0,,,True,9.0,-9.385,0.8581606054470204,0.8581606054470204,1.0,True,True,data\processed\docking\scaleup\posebusters\6ZCY_QF8\6ZCY_QF8_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,6ZK5_IMH,6ZK5,,19,3972.726404723999,0.0,0.0,,,True,9.0,-8.277,5.7371152531130045,2.5658179100305176,4.0,False,False,data\processed\docking\scaleup\posebusters\6ZK5_IMH\6ZK5_IMH_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,6ZPB_3D1,6ZPB,"RuntimeError: 6ZPB_3D1_protein.pdb: cannot parameterise ['A:202', 'A:203'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",18,4139.559293100001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6ZPB_3D1_protein.pdb: cannot parameterise ['A:202', 'A:203'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,6ZR8_QOZ,6ZR8,,33,8656.22803584,0.0,0.0,,,True,9.0,-8.733,10.976981866050183,2.2213728794048793,3.0,False,False,data\processed\docking\scaleup\posebusters\6ZR8_QOZ\6ZR8_QOZ_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,6ZT2_QPK,6ZT2,"RuntimeError: 6ZT2_QPK_protein.pdb: cannot parameterise ['A:302'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",10,2586.7260127679997,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 6ZT2_QPK_protein.pdb: cannot parameterise ['A:302'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -239,12 +239,12 @@ posebusters,7AN5_RDH,7AN5,,15,3548.689945152,0.0,0.0,,,True,5.0,-7.517,1.5566098
 posebusters,7AS1_21G,7AS1,,29,5190.20356608,5.0,0.0,,,True,9.0,-10.618,0.6186556393953948,0.6186556393953948,1.0,True,True,data\processed\docking\scaleup\posebusters\7AS1_21G\7AS1_21G_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7AVI_S2Q,7AVI,,27,6177.421744056,0.0,0.0,,,True,9.0,-8.78,0.467826031457561,0.467826031457561,1.0,True,True,data\processed\docking\scaleup\posebusters\7AVI_S2Q\7AVI_S2Q_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7B0E_C2E,7B0E,"RuntimeError: 7B0E_C2E_protein.pdb: cannot parameterise ['A:413'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",46,10225.100725800003,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7B0E_C2E_protein.pdb: cannot parameterise ['A:413'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7B2C_TP7,7B2C,"RuntimeError: 7B2C_TP7_protein.pdb: cannot parameterise ['A:1209', 'A:305', 'D:291'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",21,5922.26010672,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7B2C_TP7_protein.pdb: cannot parameterise ['A:1209', 'A:305', 'D:291'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -259,7 +259,7 @@ posebusters,7BLA_WCS,7BLA,,32,7923.639550823998,0.0,0.0,,,True,9.0,-7.503,6.2397
 posebusters,7BLG_GAL,7BLG,,12,2878.0659234600002,0.0,0.0,,,True,9.0,-3.978,7.322087548770004,1.2969455198242423,4.0,False,True,data\processed\docking\scaleup\posebusters\7BLG_GAL\7BLG_GAL_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7BMI_U4B,7BMI,,13,2855.0265811199984,17.0,0.0,,,True,7.0,-7.428,0.29455412364837885,0.29455412364837885,1.0,True,True,data\processed\docking\scaleup\posebusters\7BMI_U4B\7BMI_U4B_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7BNH_BEZ,7BNH,"RuntimeError: 7BNH_BEZ_protein.pdb: cannot parameterise ['B:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",9,2323.43510112,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7BNH_BEZ_protein.pdb: cannot parameterise ['B:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -271,7 +271,7 @@ posebusters,7C8Q_DSG,7C8Q,,9,2530.1727952560004,5.0,0.0,,,True,7.0,-5.676,0.8512
 posebusters,7CD9_FVR,7CD9,,33,10358.066979183,0.0,0.0,,,True,9.0,-10.972,5.683541220405059,5.683541220405059,1.0,False,False,data\processed\docking\scaleup\posebusters\7CD9_FVR\7CD9_FVR_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7CIJ_G0C,7CIJ,,21,5152.918772834999,0.0,0.0,,,True,9.0,-7.746,4.867171879498466,0.6355402911081531,2.0,False,True,data\processed\docking\scaleup\posebusters\7CIJ_G0C\7CIJ_G0C_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7CL8_TES,7CL8,"RuntimeError: 7CL8_TES_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",21,4198.286332625,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7CL8_TES_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -282,7 +282,7 @@ posebusters,7CUO_PHB,7CUO,,10,2679.4967393279994,0.0,0.0,,,True,9.0,-7.033,3.327
 posebusters,7D0P_1VU,7D0P,,52,13808.117172599994,20.0,0.0,,,True,9.0,-8.475,2.7073041698164793,2.0701112257510985,5.0,False,False,data\processed\docking\scaleup\posebusters\7D0P_1VU\7D0P_1VU_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7D5C_GV6,7D5C,,31,5801.3698731839995,9.0,0.0,,,True,9.0,-10.151,0.4663821082279145,0.4663821082279145,1.0,True,True,data\processed\docking\scaleup\posebusters\7D5C_GV6\7D5C_GV6_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7D6O_MTE,7D6O,"RuntimeError: 7D6O_MTE_protein.pdb: cannot parameterise ['B:1401', 'B:1404', 'B:1408'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",24,5491.583823911001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7D6O_MTE_protein.pdb: cannot parameterise ['B:1401', 'B:1404', 'B:1408'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -311,14 +311,14 @@ posebusters,7FT9_4MB,7FT9,,14,3035.9278957589995,3.0,0.0,,,True,9.0,-5.83,2.9217
 posebusters,7JG0_GAR,7JG0,,18,4009.4218176459985,1.0,0.0,,,True,9.0,-7.275,1.1007337466042657,1.1007337466042657,1.0,True,True,data\processed\docking\scaleup\posebusters\7JG0_GAR\7JG0_GAR_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7JGW_V9S,7JGW,,45,10365.119190148,0.0,0.0,,,True,9.0,-12.626,1.1532163660831452,1.1532163660831452,1.0,True,True,data\processed\docking\scaleup\posebusters\7JGW_V9S\7JGW_V9S_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7JHQ_VAJ,7JHQ,"RuntimeError: 7JHQ_VAJ_protein.pdb: cannot parameterise ['A:302', 'A:304', 'A:73'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",18,4997.271376188001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7JHQ_VAJ_protein.pdb: cannot parameterise ['A:302', 'A:304', 'A:73'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7JMV_4NC,7JMV,,11,2760.296399712,0.0,1.0,A:302,,False,9.0,-6.022,0.43443586948395974,0.43443586948395974,1.0,True,True,data\processed\docking\scaleup\posebusters\7JMV_4NC\7JMV_4NC_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7JNB_A2G,7JNB,,15,3452.6449528349976,9.0,7.0,A:40;A:207;A:227;A:296;A:429;A:504;A:505,,False,9.0,-4.467,7.122603548745678,1.7247309008387228,4.0,False,True,data\processed\docking\scaleup\posebusters\7JNB_A2G\7JNB_A2G_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7JR8_VH7,7JR8,"RuntimeError: 7JR8_VH7_protein.pdb: cannot parameterise ['B:202'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",28,6384.801932639998,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7JR8_VH7_protein.pdb: cannot parameterise ['B:202'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -334,20 +334,20 @@ posebusters,7KLX_WOV,7KLX,,17,3555.984480378,23.0,0.0,,,True,9.0,-5.759,4.151163
 posebusters,7KM8_WPD,7KM8,,29,6747.953509663999,3.0,0.0,,,True,9.0,-9.227,1.0118236888814691,1.0118236888814691,1.0,True,True,data\processed\docking\scaleup\posebusters\7KM8_WPD\7KM8_WPD_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7KP6_WTP,7KP6,,28,6516.599010893999,1.0,0.0,,,True,9.0,-7.35,6.825080661616397,4.892629861586221,9.0,False,False,data\processed\docking\scaleup\posebusters\7KP6_WTP\7KP6_WTP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7KQU_YOF,7KQU,"RuntimeError: 7KQU_YOF_protein.pdb: cannot parameterise ['B:401', 'B:403'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",14,3731.125850831997,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7KQU_YOF_protein.pdb: cannot parameterise ['B:401', 'B:403'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7KRU_ATP,7KRU,,31,8589.157048570001,0.0,0.0,,,True,9.0,-10.166,1.402448256061347,1.3008706850970064,4.0,True,True,data\processed\docking\scaleup\posebusters\7KRU_ATP\7KRU_ATP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7KZ9_XN7,7KZ9,,11,3267.263320779999,0.0,0.0,,,True,9.0,-6.061,5.650443151111413,1.08631615074058,2.0,False,True,data\processed\docking\scaleup\posebusters\7KZ9_XN7\7KZ9_XN7_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7L00_XCJ,7L00,"RuntimeError: 7L00_XCJ_protein.pdb: cannot parameterise ['A:401', 'A:404'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",27,6952.834891728,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7L00_XCJ_protein.pdb: cannot parameterise ['A:401', 'A:404'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7L03_F9F,7L03,,22,5696.995083648001,10.0,10.0,A:302;A:303;B:501;B:502;B:503;B:504;B:505;B:506;B:507;B:508,,False,4.0,-9.442,1.3316734158093038,1.2855393548342677,2.0,True,True,data\processed\docking\scaleup\posebusters\7L03_F9F\7L03_F9F_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7L5F_XNG,7L5F,"RuntimeError: 7L5F_XNG_protein.pdb: cannot parameterise ['A:302', 'A:303'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",18,5425.182779135997,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7L5F_XNG_protein.pdb: cannot parameterise ['A:302', 'A:303'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -365,13 +365,13 @@ matched with excess inter-residue bond(s): B:158
 Traceback (most recent call last):
   File ""<frozen runpy>"", line 198, in _run_module_as_main
   File ""<frozen runpy>"", line 88, in _run_code
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 976, in main
+  File "".venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
+  File "".venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 976, in main
     pdbqt_tuple = PDBQTWriterLegacy.write_from_polymer(polymer)
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\writer.py"", line 583, in write_from_polymer
+  File "".venv\Lib\site-packages\meeko\writer.py"", line 583, in write_from_polymer
     cls._make_pdbqt_line(
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\writer.py"", line 391, in _make_pdbqt_line
+  File "".venv\Lib\site-packages\meeko\writer.py"", line 391, in _make_pdbqt_line
     raise ValueError(msg)
 ValueError: Can't write PDBQT because atom_type is None.
 Probably, MoleculePreparation was instantiated with a configuration that does not assign atom types.
@@ -403,10 +403,10 @@ posebusters,7M31_TDR,7M31,"RuntimeError: mk_prepare_receptor failed for 7M31_TDR
  [0m
 [RDKit] ERROR:[05:08:03] Explicit valence for atom # 8 O, 3, is greater than permitted
 Traceback (most recent call last):
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2534, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2534, in _pdb_to_residue_mols
     pdbmol, _, missed_altloc, needed_altloc = _aux_altloc_mol_build(
                                               ^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\utils\rdkitutils.py"", line 415, in _aux_altloc_mol_build
+  File "".venv\Lib\site-packages\meeko\utils\rdkitutils.py"", line 415, in _aux_altloc_mol_build
     _ = Chem.SanitizeMol(pdbmol)
         ^^^^^^^^^^^^^^^^^^^^^^^^
 rdkit.Chem.rdchem.AtomValenceException: Explicit valence for atom # 8 O, 3, is greater than permitted
@@ -416,21 +416,21 @@ During handling of the above exception, another exception occurred:
 Traceback (most recent call last):
   File ""<frozen runpy>"", line 198, in _run_module_as_main
   File ""<frozen runpy>"", line 88, in _run_code
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
+  File "".venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
+  File "".venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
     polymer = Polymer.from_pdb_string(
               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1653, in from_pdb_string
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1653, in from_pdb_string
     tmp_raw_input_mols = cls._pdb_to_residue_mols(
                          ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
     raise RuntimeError(msg) 
     ^^^^^^^^^^^^^^^^^^^^^^^
 RuntimeError: unable to build rdkit mol for residue GLU corresponding to key C:520
 ",9,2498.1771730799996,,,,,,,,,,,,,,"r.py"", line 1653, in from_pdb_string
     tmp_raw_input_mols = cls._pdb_to_residue_mols(
                          ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
     raise RuntimeError(msg) 
     ^^^^^^^^^^^^^^^^^^^^^^^
 RuntimeError: unable to build rdkit mol for residue GLU corresponding to key C:520
@@ -445,10 +445,10 @@ posebusters,7MEU_MGP,7MEU,"RuntimeError: mk_prepare_receptor failed for 7MEU_MGP
  [0m
 [RDKit] ERROR:[05:08:20] Explicit valence for atom # 6 C, 5, is greater than permitted
 Traceback (most recent call last):
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2534, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2534, in _pdb_to_residue_mols
     pdbmol, _, missed_altloc, needed_altloc = _aux_altloc_mol_build(
                                               ^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\utils\rdkitutils.py"", line 415, in _aux_altloc_mol_build
+  File "".venv\Lib\site-packages\meeko\utils\rdkitutils.py"", line 415, in _aux_altloc_mol_build
     _ = Chem.SanitizeMol(pdbmol)
         ^^^^^^^^^^^^^^^^^^^^^^^^
 rdkit.Chem.rdchem.AtomValenceException: Explicit valence for atom # 6 C, 5, is greater than permitted
@@ -458,21 +458,21 @@ During handling of the above exception, another exception occurred:
 Traceback (most recent call last):
   File ""<frozen runpy>"", line 198, in _run_module_as_main
   File ""<frozen runpy>"", line 88, in _run_code
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
+  File "".venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
+  File "".venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
     polymer = Polymer.from_pdb_string(
               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1653, in from_pdb_string
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1653, in from_pdb_string
     tmp_raw_input_mols = cls._pdb_to_residue_mols(
                          ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
     raise RuntimeError(msg) 
     ^^^^^^^^^^^^^^^^^^^^^^^
 RuntimeError: unable to build rdkit mol for residue LYS corresponding to key A:192
 ",33,6685.134134705999,,,,,,,,,,,,,,"r.py"", line 1653, in from_pdb_string
     tmp_raw_input_mols = cls._pdb_to_residue_mols(
                          ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2541, in _pdb_to_residue_mols
     raise RuntimeError(msg) 
     ^^^^^^^^^^^^^^^^^^^^^^^
 RuntimeError: unable to build rdkit mol for residue LYS corresponding to key A:192
@@ -495,25 +495,25 @@ posebusters,7N03_ZRP,7N03,,28,5897.5398027,0.0,0.0,,,True,9.0,-9.877,0.707874186
 posebusters,7N4N_0BK,7N4N,,32,7064.1425162000005,1.0,0.0,,,True,9.0,-8.622,5.116889265359617,3.39587308623378,3.0,False,False,data\processed\docking\scaleup\posebusters\7N4N_0BK\7N4N_0BK_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7N4W_P4V,7N4W,,26,5894.740838088001,1.0,0.0,,,True,7.0,-8.321,0.9164473439272035,0.9164473439272035,1.0,True,True,data\processed\docking\scaleup\posebusters\7N4W_P4V\7N4W_P4V_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7N6F_0I1,7N6F,"RuntimeError: 7N6F_0I1_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",26,5591.586648647999,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7N6F_0I1_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7N7B_T3F,7N7B,,35,7128.351766259999,3.0,0.0,,,True,9.0,-10.215,3.381588419759582,1.5462862706407297,3.0,False,True,data\processed\docking\scaleup\posebusters\7N7B_T3F\7N7B_T3F_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7N7H_CTP,7N7H,"RuntimeError: 7N7H_CTP_protein.pdb: cannot parameterise ['A:302'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",29,6716.669205792003,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7N7H_CTP_protein.pdb: cannot parameterise ['A:302'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7NA4_1I9,7NA4,,38,7468.035064832001,0.0,0.0,,,True,9.0,-8.284,0.93712001004494,0.93712001004494,1.0,True,True,data\processed\docking\scaleup\posebusters\7NA4_1I9\7NA4_1I9_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7NB4_U6Q,7NB4,,31,5488.633386908,5.0,0.0,,,True,9.0,-7.566,1.133153392345301,1.133153392345301,1.0,True,True,data\processed\docking\scaleup\posebusters\7NB4_U6Q\7NB4_U6Q_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7NF0_BYN,7NF0,"RuntimeError: 7NF0_BYN_protein.pdb: cannot parameterise ['B:704'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",37,7976.079229584,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7NF0_BYN_protein.pdb: cannot parameterise ['B:704'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7NF3_4LU,7NF3,"RuntimeError: 7NF3_4LU_protein.pdb: cannot parameterise ['A:601'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",36,7950.410579537999,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7NF3_4LU_protein.pdb: cannot parameterise ['A:601'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -531,7 +531,7 @@ posebusters,7NTG_F6R,7NTG,,16,4713.8263123000015,0.0,0.0,,,True,9.0,-6.397,5.661
 posebusters,7NU0_DCL,7NU0,,8,2630.7108294479995,41.0,0.0,,,True,9.0,-5.176,0.5424925304870335,0.5424925304870335,1.0,True,True,data\processed\docking\scaleup\posebusters\7NU0_DCL\7NU0_DCL_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7NUT_GLP,7NUT,,16,3556.648229063999,4.0,0.0,,,True,9.0,-6.689,5.688007532159949,1.3401602324158153,4.0,False,True,data\processed\docking\scaleup\posebusters\7NUT_GLP\7NUT_GLP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7NXO_UU8,7NXO,"RuntimeError: 7NXO_UU8_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",34,8472.530683808998,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7NXO_UU8_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -543,7 +543,7 @@ posebusters,7ODY_DGI,7ODY,,27,6495.8978530680015,0.0,0.0,,,True,5.0,-10.751,0.46
 posebusters,7OEO_V9Z,7OEO,,32,6990.133769951999,0.0,0.0,,,True,9.0,-7.998,5.528705876615678,0.8368676927675377,3.0,False,True,data\processed\docking\scaleup\posebusters\7OEO_V9Z\7OEO_V9Z_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7OFF_VCB,7OFF,,27,4765.4092258559995,0.0,0.0,,,True,9.0,-9.169,0.6186417023729534,0.6186417023729534,1.0,True,True,data\processed\docking\scaleup\posebusters\7OFF_VCB\7OFF_VCB_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7OFK_VCH,7OFK,"RuntimeError: 7OFK_VCH_protein.pdb: cannot parameterise ['A:602'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",35,6965.7984989999995,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7OFK_VCH_protein.pdb: cannot parameterise ['A:602'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -551,7 +551,7 @@ posebusters,7OKC_VFE,7OKC,,29,6269.523907459997,0.0,1.0,A:1002,,False,9.0,-5.571
 posebusters,7OKF_VH5,7OKF,,28,6828.827551035001,7.0,0.0,,,True,9.0,-7.225,0.8363490460899135,0.8363490460899135,1.0,True,True,data\processed\docking\scaleup\posebusters\7OKF_VH5\7OKF_VH5_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7OLI_8HG,7OLI,,20,4554.658516455,25.0,0.0,,,True,9.0,-7.808,5.100790424649241,1.8634702223551594,4.0,False,True,data\processed\docking\scaleup\posebusters\7OLI_8HG\7OLI_8HG_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7OLT_58J,7OLT,"RuntimeError: 7OLT_58J_protein.pdb: cannot parameterise ['A:401', 'A:403', 'A:407'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",23,4754.0410324800005,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7OLT_58J_protein.pdb: cannot parameterise ['A:401', 'A:403', 'A:407'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -570,18 +570,18 @@ posebusters,7P2I_MFU,7P2I,,12,2887.7778688000003,1.0,0.0,,,True,9.0,-5.948,0.326
 posebusters,7P2W_4QR,7P2W,,34,8972.381480398004,4.0,0.0,,,True,9.0,-9.268,3.719144148338914,3.719144148338914,1.0,False,False,data\processed\docking\scaleup\posebusters\7P2W_4QR\7P2W_4QR_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7P4C_5OV,7P4C,,16,3387.594534239999,0.0,0.0,,,True,9.0,-6.249,3.245511660089603,1.930188126503249,9.0,False,True,data\processed\docking\scaleup\posebusters\7P4C_5OV\7P4C_5OV_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7P4J_5JK,7P4J,"RuntimeError: 7P4J_5JK_protein.pdb: cannot parameterise ['A:903', 'A:911'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",29,6613.425160395001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7P4J_5JK_protein.pdb: cannot parameterise ['A:903', 'A:911'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7P4V_DAT,7P4V,,26,5957.133245280001,0.0,0.0,,,True,9.0,-6.742,2.179782820187707,1.7738136489156509,3.0,False,True,data\processed\docking\scaleup\posebusters\7P4V_DAT\7P4V_DAT_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7P5T_5YG,7P5T,"RuntimeError: 7P5T_5YG_protein.pdb: cannot parameterise ['A:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",23,7554.627663800001,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7P5T_5YG_protein.pdb: cannot parameterise ['A:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7P85_5ZG,7P85,"RuntimeError: 7P85_5ZG_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",14,3610.595504175,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7P85_5ZG_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -598,23 +598,23 @@ posebusters,7PT3_3KK,7PT3,,54,15226.067749536003,0.0,0.0,,,False,9.0,-10.115,1.4
 posebusters,7PUV_84Z,7PUV,,24,5236.68159312,13.0,0.0,,,True,9.0,-8.277,2.153294609053171,1.4389139913786422,3.0,False,True,data\processed\docking\scaleup\posebusters\7PUV_84Z\7PUV_84Z_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7Q19_DSM,7Q19,,20,4575.454060319999,0.0,0.0,,,True,9.0,-6.206,4.436227602893195,0.6247321877017862,4.0,False,True,data\processed\docking\scaleup\posebusters\7Q19_DSM\7Q19_DSM_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7Q25_8J9,7Q25,"RuntimeError: 7Q25_8J9_protein.pdb: cannot parameterise ['B:702', 'B:706'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",33,8263.082320538,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7Q25_8J9_protein.pdb: cannot parameterise ['B:702', 'B:706'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7Q27_8KC,7Q27,"RuntimeError: 7Q27_8KC_protein.pdb: cannot parameterise ['A:702', 'A:704', 'A:712'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",35,8226.796699620003,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7Q27_8KC_protein.pdb: cannot parameterise ['A:702', 'A:704', 'A:712'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7Q2B_M6H,7Q2B,,12,2983.2303451499997,3.0,0.0,,,True,9.0,-7.061,1.5767395954035814,1.290221457328628,5.0,True,True,data\processed\docking\scaleup\posebusters\7Q2B_M6H\7Q2B_M6H_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7Q5I_I0F,7Q5I,"RuntimeError: 7Q5I_I0F_protein.pdb: cannot parameterise ['A:680', 'A:904'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",27,8213.787236572001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7Q5I_I0F_protein.pdb: cannot parameterise ['A:680', 'A:904'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7QE4_NGA,7QE4,"RuntimeError: 7QE4_NGA_protein.pdb: cannot parameterise ['B:403'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",15,3454.9223843749987,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7QE4_NGA_protein.pdb: cannot parameterise ['B:403'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -627,7 +627,7 @@ posebusters,7QK0_EBL,7QK0,,38,8293.762072075999,7.0,0.0,,,True,9.0,-6.016,8.9410
 posebusters,7QPP_VDX,7QPP,,30,7211.930147999999,1.0,0.0,,,True,2.0,-12.424,1.1688022759613437,1.1688022759613437,1.0,True,True,data\processed\docking\scaleup\posebusters\7QPP_VDX\7QPP_VDX_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7QSW_CAP,7QSW,,21,4899.771861600003,0.0,0.0,,,True,9.0,-7.748,1.7823940484372478,1.5145347507909606,2.0,True,True,data\processed\docking\scaleup\posebusters\7QSW_CAP\7QSW_CAP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7QTA_URI,7QTA,"RuntimeError: 7QTA_URI_protein.pdb: cannot parameterise ['B:406'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",17,3871.8898741380003,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7QTA_URI_protein.pdb: cannot parameterise ['B:406'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -637,7 +637,7 @@ posebusters,7R6J_2I7,7R6J,,33,6934.75553925,62.0,24.0,C:1;C:2;A:902;A:903;A:904;
 posebusters,7R7R_AWJ,7R7R,,33,6437.9070364399995,4.0,0.0,,,True,9.0,-8.66,0.45142424134063425,0.45142424134063425,1.0,True,True,data\processed\docking\scaleup\posebusters\7R7R_AWJ\7R7R_AWJ_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7R9N_F97,7R9N,,31,5955.887983171998,0.0,0.0,,,True,9.0,-8.249,2.107628843160831,1.2037032794257845,4.0,False,True,data\processed\docking\scaleup\posebusters\7R9N_F97\7R9N_F97_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RC3_SAH,7RC3,"RuntimeError: 7RC3_SAH_protein.pdb: cannot parameterise ['A:407'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",26,6429.149065019998,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7RC3_SAH_protein.pdb: cannot parameterise ['A:407'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -645,7 +645,7 @@ posebusters,7REE_4LY,7REE,,42,8987.91188526,5.0,0.0,,,True,9.0,-10.738,1.1680755
 posebusters,7RH3_59O,7RH3,,34,6799.428342980001,0.0,0.0,,,True,9.0,-7.158,6.690889854047857,4.852288344544274,6.0,False,False,data\processed\docking\scaleup\posebusters\7RH3_59O\7RH3_59O_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RH8_UTP,7RH8,,29,6905.250524639996,1.0,0.0,,,True,9.0,-6.994,2.114519513860681,1.80258086478486,2.0,False,True,data\processed\docking\scaleup\posebusters\7RH8_UTP\7RH8_UTP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RKW_5TV,7RKW,"RuntimeError: 7RKW_5TV_protein.pdb: cannot parameterise ['A:501', 'A:503'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",25,6204.517707416001,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7RKW_5TV_protein.pdb: cannot parameterise ['A:501', 'A:503'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -654,7 +654,7 @@ posebusters,7ROR_69X,7ROR,,35,8329.6183392,0.0,0.0,,,False,3.0,-12.517,0.8316235
 posebusters,7ROU_66I,7ROU,,39,10248.686449204002,0.0,0.0,,,False,9.0,-10.688,2.5096431621010837,2.5096431621010837,1.0,False,False,data\processed\docking\scaleup\posebusters\7ROU_66I\7ROU_66I_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RPZ_6IC,7RPZ,,44,8299.283197589999,2.0,0.0,,,False,5.0,-11.294,0.9899056261882088,0.9899056261882088,1.0,True,True,data\processed\docking\scaleup\posebusters\7RPZ_6IC\7RPZ_6IC_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7RSV_7IQ,7RSV,"RuntimeError: 7RSV_7IQ_protein.pdb: cannot parameterise ['B:902'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",20,4036.186159487999,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7RSV_7IQ_protein.pdb: cannot parameterise ['B:902'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -662,7 +662,7 @@ posebusters,7RUI_7QZ,7RUI,,51,8600.183351096997,0.0,0.0,,,False,9.0,-10.423,2.08
 posebusters,7RWO_7WN,7RWO,,20,4499.982745584,1.0,0.0,,,False,9.0,-8.446,7.249201341453047,0.8329745774210933,6.0,False,True,data\processed\docking\scaleup\posebusters\7RWO_7WN\7RWO_7WN_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RWS_4UR,7RWS,,45,8594.122960896,3.0,0.0,,,False,9.0,-7.036,9.080228990446454,3.006720093711459,3.0,False,False,data\processed\docking\scaleup\posebusters\7RWS_4UR\7RWS_4UR_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7RZL_NPO,7RZL,"RuntimeError: 7RZL_NPO_protein.pdb: cannot parameterise ['A:302', 'B:301', 'B:73'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",10,2761.152933470999,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7RZL_NPO_protein.pdb: cannot parameterise ['A:302', 'B:301', 'B:73'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -680,30 +680,30 @@ posebusters,7SNE_9XR,7SNE,"RuntimeError: mk_prepare_receptor failed for 7SNE_9XR
 Traceback (most recent call last):
   File ""<frozen runpy>"", line 198, in _run_module_as_main
   File ""<frozen runpy>"", line 88, in _run_code
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
+  File "".venv\Scripts\mk_prepare_receptor.exe\__main__.py"", line 10, in <module>
+  File "".venv\Lib\site-packages\meeko\cli\mk_prepare_receptor.py"", line 720, in main
     polymer = Polymer.from_pdb_string(
               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1696, in from_pdb_string
     polymer = cls(
               ^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 1291, in __init__
     self.monomers, self.log = self._get_monomers(
                               ^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
     raise RuntimeError(m)
 RuntimeError: for residue_key='A:35', 3 have passed: ['HIE', 'HID', 'HIP'] and tied for fewest missing and excess H: HIE HID 
 ",45,11005.179115391998,,,,,,,,,,,,,,"lymer.py"", line 1291, in __init__
     self.monomers, self.log = self._get_monomers(
                               ^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\.venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
+  File "".venv\Lib\site-packages\meeko\polymer.py"", line 2279, in _get_monomers
     raise RuntimeError(m)
 RuntimeError: for residue_key='A:35', 3 have passed: ['HIE', 'HID', 'HIP'] and tied for fewest missing and excess H: HIE HID 
 
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7SSM_B7L,7SSM,,25,5197.110698472,17.0,0.0,,,False,9.0,-8.098,7.511133421649849,6.590752034167474,3.0,False,False,data\processed\docking\scaleup\posebusters\7SSM_B7L\7SSM_B7L_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7SUC_COM,7SUC,"RuntimeError: 7SUC_COM_protein.pdb: cannot parameterise ['A:445', 'a:603'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",7,2632.063044776,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7SUC_COM_protein.pdb: cannot parameterise ['A:445', 'a:603'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -716,7 +716,7 @@ posebusters,7T3E_SLB,7T3E,,21,4299.7697202,0.0,0.0,,,False,9.0,-8.061,0.44388540
 posebusters,7T3F_EM0,7T3F,,24,5519.785827431997,0.0,0.0,,,False,9.0,-8.385,1.9015817871514022,1.9015817871514022,1.0,True,True,data\processed\docking\scaleup\posebusters\7T3F_EM0\7T3F_EM0_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7T9O_GEI,7T9O,,41,7242.4137888000005,9.0,0.0,,,False,9.0,-6.604,2.5963268429621853,2.5963268429621853,1.0,False,False,data\processed\docking\scaleup\posebusters\7T9O_GEI\7T9O_GEI_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7TB0_UD1,7TB0,"RuntimeError: 7TB0_UD1_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",39,8772.93532656,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7TB0_UD1_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -727,12 +727,12 @@ posebusters,7THI_PGA,7THI,,9,2970.009172020001,0.0,0.0,,,False,9.0,-5.859,0.7630
 posebusters,7TM6_GPJ,7TM6,,10,2906.812989792,5.0,0.0,,,False,7.0,-5.981,0.4201071666821853,0.4201071666821853,1.0,True,True,data\processed\docking\scaleup\posebusters\7TM6_GPJ\7TM6_GPJ_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7TOM_5AD,7TOM,,18,3829.929267015,2.0,0.0,,,False,6.0,-9.368,0.5387301073875759,0.5387301073875759,1.0,True,True,data\processed\docking\scaleup\posebusters\7TOM_5AD\7TOM_5AD_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7TS6_KMI,7TS6,"RuntimeError: 7TS6_KMI_protein.pdb: cannot parameterise ['B:801', 'B:802'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",17,4725.866924196,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7TS6_KMI_protein.pdb: cannot parameterise ['B:801', 'B:802'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7TSF_H4B,7TSF,"RuntimeError: 7TSF_H4B_protein.pdb: cannot parameterise ['A:801'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",17,3991.2822431679992,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7TSF_H4B_protein.pdb: cannot parameterise ['A:801'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -754,14 +754,14 @@ posebusters,7ULC_56B,7ULC,,33,7474.371230570996,0.0,0.0,,,False,7.0,-9.455,1.237
 posebusters,7UMV_NUU,7UMV,,22,4756.997835379999,1.0,0.0,,,False,9.0,-7.491,0.4812256019511694,0.4812256019511694,1.0,True,True,data\processed\docking\scaleup\posebusters\7UMV_NUU\7UMV_NUU_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7UMW_NAD,7UMW,,44,9936.328458600003,8.0,0.0,,,False,9.0,-12.123,2.557125312723562,1.1206998065226885,2.0,False,True,data\processed\docking\scaleup\posebusters\7UMW_NAD\7UMW_NAD_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7UP3_NZ0,7UP3,"RuntimeError: 7UP3_NZ0_protein.pdb: cannot parameterise ['A:304'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",23,4598.993074030001,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7UP3_NZ0_protein.pdb: cannot parameterise ['A:304'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7UQ3_O2U,7UQ3,,12,3035.0963219849996,3.0,0.0,,,False,9.0,-6.859,4.4346760600392345,0.5992484626084013,2.0,False,True,data\processed\docking\scaleup\posebusters\7UQ3_O2U\7UQ3_O2U_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7USH_82V,7USH,,26,5873.105303912001,0.0,0.0,,,False,9.0,-8.825,7.383916759688312,1.0480449045493703,8.0,False,True,data\processed\docking\scaleup\posebusters\7USH_82V\7USH_82V_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7UTW_NAI,7UTW,"RuntimeError: 7UTW_NAI_protein.pdb: cannot parameterise ['B:401', 'B:404'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",44,11250.2561094,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7UTW_NAI_protein.pdb: cannot parameterise ['B:401', 'B:404'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -772,7 +772,7 @@ posebusters,7V14_ORU,7V14,,35,8232.500255616,0.0,0.0,,,False,9.0,-9.722,0.804324
 posebusters,7V3N_AKG,7V3N,,10,3062.7924521760046,0.0,0.0,,,False,8.0,-6.007,0.5102158195391144,0.5102158195391144,1.0,True,True,data\processed\docking\scaleup\posebusters\7V3N_AKG\7V3N_AKG_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7V3S_5I9,7V3S,,38,8699.740509096002,13.0,0.0,,,False,5.0,-10.677,2.732902499429618,2.732902499429618,1.0,False,False,data\processed\docking\scaleup\posebusters\7V3S_5I9\7V3S_5I9_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7V43_C4O,7V43,"RuntimeError: 7V43_C4O_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",8,2225.1678140999998,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7V43_C4O_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -799,13 +799,13 @@ posebusters,7WQQ_5Z6,7WQQ,,27,6822.433029791998,0.0,0.0,,,False,2.0,-13.343,0.47
 posebusters,7WUX_6OI,7WUX,,17,3848.3926708600006,21.0,0.0,,,False,9.0,-6.025,4.158041895477742,3.200617147331528,3.0,False,False,data\processed\docking\scaleup\posebusters\7WUX_6OI\7WUX_6OI_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7WUY_76N,7WUY,,30,5988.800403365996,0.0,0.0,,,False,6.0,-9.203,2.0541864789690276,1.0680926555585568,2.0,False,True,data\processed\docking\scaleup\posebusters\7WUY_76N\7WUY_76N_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7WY1_D0L,7WY1,"RuntimeError: 7WY1_D0L_protein.pdb: cannot parameterise ['B:503'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",26,7471.9227594,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7WY1_D0L_protein.pdb: cannot parameterise ['B:503'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,7X5N_5M5,7X5N,,30,5667.040156736003,0.0,0.0,,,False,4.0,-10.604,0.9139654409214937,0.9139654409214937,1.0,True,True,data\processed\docking\scaleup\posebusters\7X5N_5M5\7X5N_5M5_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7X9K_8OG,7X9K,"RuntimeError: 7X9K_8OG_protein.pdb: cannot parameterise ['A:207'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",24,4544.699607490001,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7X9K_8OG_protein.pdb: cannot parameterise ['A:207'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -819,7 +819,7 @@ posebusters,7XJN_NSD,7XJN,,9,3005.7430241519996,0.0,0.0,,,False,3.0,-5.614,1.205
 posebusters,7XPO_UPG,7XPO,,36,8929.29565307,6.0,0.0,,,False,9.0,-9.046,6.890711442791,1.8357169379387444,9.0,False,True,data\processed\docking\scaleup\posebusters\7XPO_UPG\7XPO_UPG_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,7XQZ_FPF,7XQZ,,25,6170.020132847999,0.0,0.0,,,False,9.0,-10.184,0.6964378550236726,0.6964378550236726,1.0,True,True,data\processed\docking\scaleup\posebusters\7XQZ_FPF\7XQZ_FPF_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7XRL_FWK,7XRL,"RuntimeError: 7XRL_FWK_protein.pdb: cannot parameterise ['A:601', 'A:603', 'B:301'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",19,4225.338224153,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7XRL_FWK_protein.pdb: cannot parameterise ['A:601', 'A:603', 'B:301'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -834,7 +834,7 @@ posebusters,7ZHP_IQY,7ZHP,,27,6540.180455848001,0.0,0.0,,,False,6.0,-9.394,0.325
 posebusters,7ZL5_IWE,7ZL5,,23,4701.445593840002,0.0,0.0,,,False,9.0,-8.052,1.3909456758552199,1.3909456758552199,1.0,True,True,data\processed\docking\scaleup\posebusters\7ZL5_IWE\7ZL5_IWE_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,True,True,True,True,True,True,True,True,True,False,27.0,1.0
 posebusters,7ZOC_T8E,7ZOC,,15,4474.416905855998,13.0,0.0,,,False,9.0,-7.17,1.7079123413280044,1.7079123413280044,1.0,True,True,data\processed\docking\scaleup\posebusters\7ZOC_T8E\7ZOC_T8E_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,7ZTL_BCN,7ZTL,"RuntimeError: 7ZTL_BCN_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",11,2675.432338208,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7ZTL_BCN_protein.pdb: cannot parameterise ['A:501'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -844,7 +844,7 @@ posebusters,7ZXZ_K9R,7ZXZ,,33,7891.081642079999,0.0,0.0,,,False,9.0,-9.67,4.3962
 posebusters,7ZYS_KNR,7ZYS,,44,8268.456874715997,15.0,0.0,,,False,9.0,-6.163,6.519255040301344,5.38439681902491,8.0,False,False,data\processed\docking\scaleup\posebusters\7ZYS_KNR\7ZYS_KNR_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,False,False,True,True,True,True,False,True,True,True,True,True,True,True,True,True,False,False,27.0,3.0
 posebusters,7ZZB_KGX,7ZZB,,51,9230.199980260002,7.0,0.0,,,False,8.0,-7.959,5.929879003334939,3.1816796368314026,6.0,False,False,data\processed\docking\scaleup\posebusters\7ZZB_KGX\7ZZB_KGX_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,True,True,True,True,True,True,False,False,27.0,1.0
 posebusters,7ZZW_KKW,7ZZW,"RuntimeError: 7ZZW_KKW_protein.pdb: cannot parameterise ['B:601'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",29,6678.979311914999,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 7ZZW_KKW_protein.pdb: cannot parameterise ['B:601'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -858,7 +858,7 @@ posebusters,8AIE_M7L,8AIE,,23,5493.8071975679995,11.0,0.0,,,False,9.0,-8.657,4.4
 posebusters,8AIJ_M9I,8AIJ,,19,3817.673448116,6.0,0.0,,,False,9.0,-6.414,3.511165437450337,2.3733238685782516,3.0,False,False,data\processed\docking\scaleup\posebusters\8AIJ_M9I\8AIJ_M9I_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,8AJX_FUM,8AJX,,8,2622.131162928,1.0,0.0,,,False,9.0,-3.729,0.679661336575624,0.679661336575624,1.0,True,True,data\processed\docking\scaleup\posebusters\8AJX_FUM\8AJX_FUM_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,8AP0_PRP,8AP0,"RuntimeError: 8AP0_PRP_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",22,4749.15988872,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8AP0_PRP_protein.pdb: cannot parameterise ['A:402'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -873,7 +873,7 @@ posebusters,8BRO_R7E,8BRO,,26,6178.731228719999,2.0,0.0,,,False,9.0,-5.399,2.745
 posebusters,8BTI_RFO,8BTI,,15,3203.2641535999996,5.0,15.0,A:501;A:502;A:503;A:504;A:505;A:506;A:507;A:508;A:509;A:511;A:512;A:513;A:514;A:515;A:516,,False,9.0,-7.802,5.3958185717681575,0.8505502514586185,3.0,False,True,data\processed\docking\scaleup\posebusters\8BTI_RFO\8BTI_RFO_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,True,True,False,True,True,True,False,False,27.0,2.0
 posebusters,8C3N_ADP,8C3N,,27,6568.554913791,0.0,1.0,B:2301,,False,9.0,-7.327,1.1922622215252334,1.1922622215252334,1.0,True,True,data\processed\docking\scaleup\posebusters\8C3N_ADP\8C3N_ADP_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,8C5D_GTB,8C5D,"RuntimeError: 8C5D_GTB_protein.pdb: cannot parameterise ['B:306'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",30,8682.138581496001,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8C5D_GTB_protein.pdb: cannot parameterise ['B:306'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -883,13 +883,13 @@ posebusters,8CGC_LMR,8CGC,,9,2468.9515138640004,0.0,0.0,,,False,9.0,-3.164,3.523
 posebusters,8CI0_8EL,8CI0,,26,6440.638375016997,0.0,0.0,,,False,9.0,-6.696,3.886817547571089,2.1965595149717414,3.0,False,False,data\processed\docking\scaleup\posebusters\8CI0_8EL\8CI0_8EL_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,8CNH_V6U,8CNH,,25,5292.020400119999,8.0,0.0,,,False,7.0,-10.499,2.8011132804858683,0.5388054107873207,2.0,False,True,data\processed\docking\scaleup\posebusters\8CNH_V6U\8CNH_V6U_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,8CSD_C5P,8CSD,"RuntimeError: 8CSD_C5P_protein.pdb: cannot parameterise ['B:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",21,4822.858811250004,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8CSD_C5P_protein.pdb: cannot parameterise ['B:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 posebusters,8D19_GSH,8D19,,20,5207.587330679999,0.0,0.0,,,False,9.0,-5.051,7.253473537615823,7.147818386589645,7.0,False,False,data\processed\docking\scaleup\posebusters\8D19_GSH\8D19_GSH_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,8D39_QDB,8D39,"RuntimeError: 8D39_QDB_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",17,3868.7606880000008,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8D39_QDB_protein.pdb: cannot parameterise ['A:502'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -908,7 +908,7 @@ posebusters,8EX2_Q2Q,8EX2,,26,5364.687987680001,4.0,0.0,,,False,9.0,-9.599,3.791
 posebusters,8EXL_799,8EXL,,34,9073.891337133999,48.0,0.0,,,False,9.0,-8.267,1.4987318693997291,1.4987318693997291,1.0,True,True,data\processed\docking\scaleup\posebusters\8EXL_799\8EXL_799_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,8EYE_X4I,8EYE,,33,7604.854978032001,27.0,0.0,,,False,9.0,-12.531,0.9887663497060089,0.9887663497060089,1.0,True,True,data\processed\docking\scaleup\posebusters\8EYE_X4I\8EYE_X4I_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,8F4J_PHO,8F4J,"RuntimeError: 8F4J_PHO_protein.pdb: cannot parameterise ['A:607', 'A:611', 'D:403', 'E:101'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",64,13371.206823449995,,,,,,,,,,,,,,"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8F4J_PHO_protein.pdb: cannot parameterise ['A:607', 'A:611', 'D:403', 'E:101'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -925,7 +925,7 @@ posebusters,8GFD_ZHR,8GFD,,26,5506.397396471999,0.0,0.0,,,False,9.0,-7.068,8.036
 posebusters,8H0M_2EH,8H0M,,9,2929.423134114,0.0,0.0,,,False,9.0,-4.478,4.531049179871765,1.1463051873672647,5.0,False,True,data\processed\docking\scaleup\posebusters\8H0M_2EH\8H0M_2EH_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,False,True,27.0,0.0
 posebusters,8HFN_XGC,8HFN,,24,6237.471935839999,5.0,0.0,,,False,9.0,-8.587,0.4049688397744153,0.4049688397744153,1.0,True,True,data\processed\docking\scaleup\posebusters\8HFN_XGC\8HFN_XGC_vseed1.pdbqt,,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,27.0,0.0
 posebusters,8HO0_3ZI,8HO0,"RuntimeError: 8HO0_3ZI_protein.pdb: cannot parameterise ['A:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.",22,4705.272307574997,,,,,,,,,,,,,,"       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File ""C:\Users\Admin\Documents\lab-test\src\tox21lib\docking.py"", line 141, in prepare_receptor
+  File ""src\tox21lib\docking.py"", line 141, in prepare_receptor
     raise RuntimeError(
 RuntimeError: 8HO0_3ZI_protein.pdb: cannot parameterise ['A:401'], which line the binding site (within 6.0 A of the crystal ligand). Deleting them would change the docking problem, so this complex is excluded.
 ",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
