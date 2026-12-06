@@ -81,26 +81,25 @@ Visualization: What the Benchmark Score Measures</h1>
 
 <div class="abstract">
 <b>Abstract.</b> Virtual screening ranks candidate molecules before any are
-synthesised, and the number that justifies such a tool is a benchmark score. We
-argue that this score is partly a statement about how the test set was built.
-Holding the data, the estimator and the code fixed and varying only the
-distance between training and test molecules, we find four things. The penalty
-is large: Tox21 macro ROC-AUC falls from 0.8324 to 0.7611 between a random and
-a scaffold split, and the Tox21 Challenge's own folds land within 0.0024 of our
-scaffold figure. Capacity does not close the gap — a graph isomorphism network
-ties a random forest at every training-set size tested — and half of the single
-apparent win by a pretrained model disappeared once we tuned one hyperparameter
-of the baseline. Most consequentially, the models cannot detect their own
-failures: abstaining on the half of molecules the classifier is least certain
-about scores PR-AUC 0.2079, worse than abstaining at random (0.3983), while
-abstaining on the half furthest from the training set scores 0.4904. Docking
-repeats the pattern: 15 of 20 top-ranked DiffDock poses for EGFR fall within
-2 Å of the crystal pose, but only 5 are also physically valid. The tool we
-ship — a FastAPI service with a React interface that ranks on both objectives
-and draws the predicted pose — therefore serves the model selected on the
-harder split (Pearson 0.7407) rather than the one that wins the benchmark
-(0.8510), and presents distance to the training set as a column rather than a
-tooltip.
+synthesised, and the number used to justify such a tool is a benchmark score.
+This project asks how much that score depends on how the test set was built,
+and what a screening tool should do about it. We train toxicity and binding
+models on Tox21 and KIBA, hold the data, the estimator and the code fixed, and
+vary only the distance between training and test molecules, reporting every
+configuration under five split protocols and five random seeds. Three findings
+follow. First, the split matters more than the model: Tox21 macro ROC-AUC
+falls from 0.8324 to 0.7611 between a random and a scaffold split, the Tox21
+Challenge's own folds land within 0.0024 of our scaffold figure, and neither
+a graph network nor a pretrained embedding removes the gap. Second, abstaining
+on the molecules a classifier is least certain about discards most of the
+active molecules a screen exists to find, retaining 23.7% of them against
+48.3% for a random rule, while a similarity to the training set computed
+without the model retains 54%. Third, docking accuracy and physical validity
+are different quantities: 15 of 20 top-ranked DiffDock poses for EGFR fall
+within 2 Å of the crystal pose, but only 5 are also valid. We therefore ship a
+FastAPI and React tool that selects its affinity model on a cold-drug split
+rather than a random one and presents distance to the training set beside every
+prediction.
 </div>
 
 <h2>1. Introduction</h2>
@@ -240,9 +239,9 @@ their molecules are fragments or salts we remove.</p>
     <td>the benchmark's own folds (§6.1)</td></tr>
 <tr><td>hERG [3]</td><td class="n">11,052 compounds</td>
     <td>independent replication of the split effect</td></tr>
-<tr><td>KIBA [15]</td><td class="n">2,030 molecules × 229 proteins = <b>117,193</b> pairs</td>
+<tr><td>KIBA [15]</td><td class="n">2,030 molecules, 229 proteins, <b>117,193</b> measured pairs</td>
     <td>binding affinity</td></tr>
-<tr><td>DAVIS [3]</td><td class="n">68 molecules × 379 proteins</td><td>second affinity dataset</td></tr>
+<tr><td>DAVIS [3]</td><td class="n">68 molecules, 379 proteins</td><td>second affinity dataset</td></tr>
 <tr><td>PDBbind v2020 refined set</td><td class="n">5,311 complexes</td>
     <td>external affinity ranking in a physical unit (§6.1)</td></tr>
 <tr><td>PoseBusters / Astex Diverse [11]</td><td class="n">428 + 85 complexes</td>
@@ -316,9 +315,9 @@ rather than on a random one. We claim it is the better choice <i>for this use
 case</i>, not the strongest model available. Of the alternatives we trained, a
 graph isomorphism network never separated from it at any training-set size, and
 the one configuration that beat it on the benchmark, a frozen ESM-2 embedding
-with an MLP head, fell below it once the test molecules were unseen (§6.2). A
-model that wins the leaderboard and loses the regime the tool operates in is
-the wrong thing to ship.</p>
+with an MLP head, fell below it once the test molecules were unseen (§6.2).
+Because the cold-drug setting is closer to how the tool is used than a random
+split is, we selected on that setting.</p>
 
 <h3>4.1 Models</h3>
 
@@ -410,7 +409,7 @@ a whole split, and five seeds is the minimum we treat as reportable because
 single-seed rankings in the multi-task study were overturned when the remaining
 four were run.</p>
 
-<p>Reproducibility is mechanical rather than asserted.
+<p>Reproducibility is checked mechanically.
 <code>src/15_data_audit.py</code> recomputes 75 quantities from the committed
 artefacts and all 75 pass (<code>results/data_audit.json</code>), each
 recomputed from the artefact it derives from rather than from the script that
@@ -425,7 +424,7 @@ notebooks; the scripts named here are the executable record.</p>
 
 <h2>6. Results</h2>
 
-<h3>6.1 The split is worth more than the model</h3>
+<h3>6.1 The split changes the score more than the model does</h3>
 
 <p>Varying only the split protocol produces the penalties in Table 2. On Tox21
 macro ROC-AUC falls 0.0713 between a random and a scaffold split; combining a
@@ -458,7 +457,7 @@ random split. Sources: <code>results/baseline_metrics.csv</code>,
 <code>results/dual_ood_comparison.json</code>.</caption>
 </table>
 
-<p>Two external checks say the harder number is the honest one. The Tox21
+<p>Two external checks support the lower number. The Tox21
 Challenge release carries a <code>CVfold</code> column assigned by the
 organisers, and running the identical pipeline on that release under its own
 folds gives macro ROC-AUC <b>0.7635 ± 0.0231</b> — 0.0024 from our scaffold
@@ -473,16 +472,21 @@ at all falls from 98% to 62%.</p>
 
 <h3>6.2 Capacity and pretraining do not remove the penalty</h3>
 
-<p>The graph network does not beat the fingerprint. Over three seeds and five
-training-set sizes on the Tox21 scaffold split, GIN and the forest stay inside
-each other's error bars at every size, finishing at 0.7665 ± 0.0295 against
+<p>We did not observe a consistent advantage for the graph network over the
+fingerprint at any training-set size we tested. Over five training-set sizes on
+the Tox21 scaffold split, GIN finishes at 0.7665 ± 0.0295 against the forest's
 0.7697 ± 0.0271 on the full 4,915-molecule training fold
 (<code>results/learning_curves.json</code>); a separate single-task GIN control
-reaches 0.7689. This is the ordering a 28-model benchmark reports under
-scaffold splits [8]: on 6,143 molecules the representation is not the
-bottleneck.</p>
+reaches 0.7689. Overlapping error bars do not establish equivalence, and we do
+not claim it — only that the gap we expected to find is not visible here. This
+curve uses three seeds rather than the five we require elsewhere, because each
+point is a separate training run and the full grid is 60 fits; the five-seed
+rule is applied to every claim that ranks one configuration above another. The
+ordering matches what a 28-model benchmark reports under
+scaffold splits [8]: on 6,143 molecules the representation does not appear to
+be the bottleneck.</p>
 
-<p>The one model that did win is one we did not train: a frozen ESM-2 embedding
+<p>The configuration that scored highest is one we did not train: a frozen ESM-2 embedding
 fed to a small MLP reaches Pearson 0.8510 on KIBA-random. How large that win is
 depends on how seriously the baseline is taken, because changing
 <code>max_features</code> from 'sqrt' to 0.3 moves the forest from 0.7841 to
@@ -510,9 +514,9 @@ does in [8]. It is not a clean representation result: CLAMP is pretrained on
 ChEMBL assays whose overlap with Tox21 we cannot check, and 768 dense
 dimensions against 2,048 sparse bits changes capacity as well.</p>
 
-<h3>6.3 The models cannot detect their own failures</h3>
+<h3>6.3 Confidence-based abstention discards the actives</h3>
 
-<p>This is the project's most consequential result, and it is a control
+<p>This is the result we find most consequential, and it is a control
 experiment rather than a model. We rank the scaffold test set by four signals
 and discard the bottom half. Both signals that come from the model leave a
 retained pool <i>harder</i> than the full test set — distance of the predicted
@@ -523,13 +527,23 @@ reference to the model, maximum Tanimoto similarity to the training set,
 improves on full coverage (0.4904), and it does so at every coverage level
 (Figure D1, Table D2).</p>
 
+<p>PR-AUC depends on the positive rate of the pool it is computed on, and each
+rule retains a different number of actives, so the retained pools are not
+directly comparable and the PR-AUC column alone cannot carry the conclusion.
+The second column is the one that does: the confidence rules keep 23.7% and
+23.5% of the actives where a coin flip keeps 48.3% and the similarity rule
+54%. That is a statement about which molecules each rule throws away, and it
+does not depend on the metric. What we measured is therefore that
+confidence-based abstention discards most of the molecules a screen exists to
+find, and that a model-independent distance does not. We did not measure
+whether these signals rank individual <i>errors</i>; selective risk, AURC and
+error-detection AUROC would answer that, and we did not compute them.</p>
 
-
-<p>The mechanism is class imbalance, and §7.1 draws out why it generalises: the
-retained pool holds 23.7% of the actives against 48.3% for a random rule.
-Calibration does not repair this, because calibration is a statement about a
-population and abstention a question about an individual. A screening tool must
-not derive its "do not trust" marker from the model it is hedging.</p>
+<p>The mechanism is class imbalance, and §7.1 draws out why it should recur
+elsewhere. Calibration does not repair it, because calibration is a statement
+about a population and abstention a question about an individual. A screening
+tool should not derive its "do not trust" marker from the model it is
+hedging.</p>
 
 <h3>6.4 Docking: accuracy and physical validity are different numbers</h3>
 
@@ -538,10 +552,12 @@ which cannot support a claim about docking in general. Replacing it with 513
 cross-target complexes, docked by Vina into the crystal pocket, gives 52.8%
 top-pose and 78.5% best-of-nine accuracy within 2 Å over the 447 that produced
 a pose, with 98.4% of top poses physically valid and 52.3%
-accurate and valid at once (<code>results/docking_scaleup.json</code>). Of the
-66 complexes with no pose, 61 were deliberately excluded because residues Meeko
-could not parameterise line the binding site, an exclusion that if anything
-pushes the rate down (Appendix D).
+accurate and valid at once (<code>results/docking_scaleup.json</code>). Two
+denominators are defensible and we report both: 52.8% among the complexes the
+pipeline processed, and 46.0% end to end over all 513, counting the 66 that
+produced no pose as failures. Of those 66, 61 were excluded because residues
+Meeko could not parameterise line the binding site; whether that exclusion
+favours the rate cannot be settled from our data (Appendix D).
 The per-target spread one binding site could never have shown is 62.3% on
 Astex against 50.8% on PoseBusters under one protocol.</p>
 
@@ -578,13 +594,23 @@ molecule.</p>
   four regions named in its corners.</figcaption>
 </figure>
 
-<p>The served path is checked against the training metric rather than for
-absence of errors: the deployed affinity model reproduces Pearson 0.8487 on all
-11,720 held-out KIBA pairs, the figure recorded at training time. That caught a
-predictor feeding raw ESM-2 vectors to a model trained on standardised ones,
-which scored 0.4832 while producing plausible output. A character-level GRU
+<p>Three protocols are easy to confuse here, so we separate them. <b>Selection</b>
+chose Extra Trees on the cold-drug validation folds, and its test score on that
+protocol is Pearson 0.7407 averaged over five seeds. <b>Deployment</b> ships the
+seed-0 fit of that configuration, which scores 0.7073 on its own cold-drug test
+fold; it is the model that produces every affinity number the interface shows.
+<b>Serving verification</b> is a separate check on the two committed neural
+paths, scored on the 11,720 pairs of the random-split test fold: the frozen
+ESM-2 MLP reproduces Pearson 0.8487 and the multi-task GIN 0.6834, each
+matching the metric recorded when it was trained. That check is worth running
+because it caught a predictor feeding raw ESM-2 vectors to a model trained on
+standardised ones, which scored 0.4832 while producing plausible output. The
+0.7407 and 0.8487 figures therefore describe different models on different
+splits and should not be compared with each other.</p>
+
+<p>A character-level GRU
 fine-tuned on KIBA strings closes the loop: of its 7 novel parsable molecules
-the tool marks almost all untrustworthy, the correct answer for a generator
+the tool marks almost all untrustworthy, the expected answer for a generator
 rewarded for novelty (Appendix D).</p>
 
 <h2>7. Discussion</h2>
@@ -611,11 +637,12 @@ and severely imbalanced gives a high-capacity encoder very little to fit that
 is not already encoded in the substructure indicator, which is why the learning
 curves of §6.2 show the graph network and the forest converging rather than
 separating: at 4,915 training molecules the gap is −0.0032, inside a
-seed-to-seed spread of 0.02–0.03. The representation was never the binding
-constraint, so effort spent on it could not have paid.</p>
+seed-to-seed spread of 0.02–0.03. On this dataset the representation does not
+appear to be what limits accuracy, which is why we spent the remaining effort
+on the split and the baseline instead.</p>
 
-<p>The failure of confidence-based abstention, by contrast, is a general
-property, and the argument for that does not mention molecules. A classifier
+<p>The abstention result rests on a mechanism that is not specific to
+chemistry. A classifier
 fitted at a 3–18% positive rate places most of its minority class near the
 decision boundary and most of the majority class far from it, so any rule that
 keeps the confident half keeps mostly predicted negatives: §6.3 measures 23.7%
@@ -660,15 +687,15 @@ competitor, which halved a result we would otherwise have overclaimed;
 committing split index files rather than recomputing them, which made
 experiments from different months comparable; and checking the serving path
 against the training metric rather than that the model loads, which caught the
-standardisation bug of §6.5. We also learned the cost of a benchmark too small
-to disagree with: our 20-structure docking set had been pre-cleaned by hand,
+standardisation bug of §6.5. We also found that our first docking benchmark was
+too small to contradict us: the 20-structure set had been pre-cleaned by hand,
 and widening it to 513 complexes exposed a preparation failure mode affecting a
 third of external complexes.</p>
 
 <h3>7.3 Limitations and future work</h3>
 
 <p>Five limitations bound every claim above. <b>This is not state of the
-art</b>: we trail the neural baselines of Table 4, and an off-the-shelf frozen
+art</b>: we trail the neural baselines of Table D1, and an off-the-shelf frozen
 embedding beat everything we trained. <b>The applicability threshold is a
 choice</b>: <i>s</i>(<i>m</i>) = 0.4 was fixed before the abstention study and
 is optimal for no particular cost ratio, so it is a live slider and §6.3
@@ -698,8 +725,10 @@ the hardest split the use case permits, paired with an input-space
 applicability gate — what we ship, at Pearson 0.7407
 on cold-drug rather than the 0.8510 available on a random split. We would not
 use the frozen protein embedding where new molecules are the point (0.5820 on
-cold-drug). More <i>labels</i> is the wrong axis: a thousand molecules from
-unseen scaffolds would be worth more than ten thousand analogues.</p>
+cold-drug). Our results also suggest that scaffold diversity in the training
+set matters more for generalisation than the number of structurally similar
+molecules added, though we did not run the controlled comparison that would
+establish how the two trade off.</p>
 
 <p>An organisation running this at scale should make three infrastructural
 choices before any modelling choice: commit the split indices, so results from
@@ -879,8 +908,10 @@ preferentially discards actives
 <figure class="wide">
   <img src="../../figures/abstention_risk_coverage.png"
        alt="Two line plots. Left: macro PR-AUC on the retained pool against coverage for four abstention signals; the Tanimoto signal rises as coverage falls while the two model-confidence signals fall below the random baseline. Right: fraction of actives retained against coverage, showing the confidence signals discarding actives fastest.">
-  <figcaption>Figure D1. Risk–coverage curves, Tox21 scaffold split (§6.3).
-  Left: macro PR-AUC on the molecules kept. Right: what each rule throws away.
+  <figcaption>Figure D1. Performance–coverage curves, Tox21 scaffold split
+  (§6.3). The vertical axis on the left is macro PR-AUC on the retained pool,
+  not a risk, so these are not risk–coverage curves in the selective-prediction
+  sense. Right: what each rule throws away.
   The two model-derived signals sit below random at every coverage below 1.0
   (<code>results/abstention.json</code>).</figcaption>
 </figure>
@@ -900,13 +931,60 @@ targets quoted in the text are those with at least five scored ligands
 <p class="small"><b>Docking exclusions (§6.4).</b> The 61 complexes excluded
 because Meeko could not parameterise residues lining the binding site carry
 slightly smaller ligands than the scored ones (23.3 against 25.3 heavy atoms),
-while larger ligands are measurably harder within the scored set (24.2 heavy
-atoms for hits against 26.5 for misses, <i>p</i> = 0.024). The exclusion
-therefore removes easier cases than average, so it cannot have inflated the
-52.8% success rate (<code>results/docking_scaleup.json</code>).</p>
+a difference that is not significant (<i>p</i> = 0.178), while within the
+scored set larger ligands are measurably harder (24.2 heavy atoms for hits
+against 26.5 for misses, <i>p</i> = 0.024). Ligand size therefore gives no
+evidence that the exclusions removed difficult cases, but size is one factor
+among several and the residues that defeated parameterisation may themselves
+correlate with docking difficulty, so the direction of the effect on the 52.8%
+rate cannot be determined from these data. The end-to-end rate over all 513
+complexes is 46.0% (<code>results/docking_scaleup.json</code>).</p>
 <p class="small"><b>Generated molecules (§6.5).</b> The character-level GRU
 sampled 256 SMILES strings, of which 8 parsed in RDKit (3.125%), all 8 distinct
 and 7 absent from its training subsets. Of those 7, one falls inside the
 toxicity applicability domain and none inside the affinity domain
 (<code>experiments/smiles_generation/</code>).</p>
+
+<h3 class="excluded-from-page-limit">E. Model configurations</h3>
+<p class="small">Every value below is the one the committed code uses; the
+source file is named so a reader can check it rather than take our word for
+it.</p>
+<table class="tall">
+<thead><tr><th>Component</th><th>Configuration</th><th>Source</th></tr></thead>
+<tr><td>Toxicity random forest</td>
+    <td><code>RandomForestClassifier</code>, 500 trees, <code>class_weight='balanced'</code>,
+        <code>max_features='sqrt'</code>, one fit per endpoint; the tuned variant of §6.2 sets
+        <code>max_features=0.3</code></td>
+    <td><code>tox21lib/baseline.py</code>, <code>src/35_tuned_floor.py</code></td></tr>
+<tr><td>Affinity Extra Trees (shipped)</td>
+    <td><code>ExtraTreesRegressor</code>, 100 trees, <code>max_features='sqrt'</code>, no tuning;
+        features are Morgan r=2 2,048 bits plus the standardised mean-pooled ESM-2 vector;
+        fitted on the <code>kiba_cold_drug_seed0</code> training fold</td>
+    <td><code>tox21lib/algosearch.py</code>, <code>models/registry.json</code></td></tr>
+<tr><td>GIN encoder</td>
+    <td>4 <code>GINEConv</code> layers with bond features, hidden and output width 256,
+        dropout 0.1, batch normalisation, readout concatenating mean and max pooling</td>
+    <td><code>tox21lib/models.py</code></td></tr>
+<tr><td>Neural training</td>
+    <td>AdamW, learning rate 1e-3, weight decay 1e-5, batch size 256, at most 30 epochs,
+        early stopping on the validation objective with patience 5</td>
+    <td><code>tox21lib/train.py</code></td></tr>
+<tr><td>Losses</td>
+    <td>Masked binary cross-entropy over the label cells that were measured; mean squared
+        error for affinity; the multi-task objective adds them with the affinity weight drawn
+        from {0.1, 0.5, 2, 5}</td>
+    <td><code>tox21lib/models.py</code>, <code>tox21lib/train.py</code></td></tr>
+<tr><td>Protein representation</td>
+    <td><code>esm2_t33_650M_UR50D</code>, frozen, mean-pooled over residues with the
+        attention mask, standardised before use</td>
+    <td><code>tox21lib/protein_embed.py</code></td></tr>
+<tr><td>Calibration</td>
+    <td>Isotonic regression fitted per endpoint on the validation fold</td>
+    <td><code>src/28_tox_reliability.py</code></td></tr>
+<tr><td>Seeds</td>
+    <td>Seeds 0–4 for every reported comparison; seeds 0–2 for the learning curves of §6.2</td>
+    <td><code>splits/</code>, <code>results/learning_curves.json</code></td></tr>
+<caption>Table E1. Model and training configuration, with the file that defines
+each value.</caption>
+</table>
 </html>

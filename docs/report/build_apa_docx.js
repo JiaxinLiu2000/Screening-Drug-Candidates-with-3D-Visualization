@@ -214,23 +214,22 @@ const titlePage = [
 const abstractPage = [
   h1("Abstract"),
   para(
-    "Virtual screening ranks candidate molecules before any are synthesized, and the number that " +
-    "justifies such a tool is a benchmark score. We argue that this score is partly a statement about " +
-    "how the test set was built. Holding the data, the estimator, and the code fixed and varying only " +
-    "the distance between training and test molecules, we find four things. The penalty is large: " +
-    "Tox21 macro ROC-AUC falls from .8324 to .7611 between a random and a scaffold split, and the " +
-    "Tox21 Challenge's own folds land within .0024 of our scaffold figure. Capacity does not close " +
-    "the gap, because a graph isomorphism network ties a random forest at every training-set size " +
-    "tested, and half of the single apparent win by a pretrained model disappeared once we tuned one " +
-    "hyperparameter of the baseline. Most consequentially, the models cannot detect their own " +
-    "failures: abstaining on the half of molecules the classifier is least certain about scores " +
-    "PR-AUC .2079, worse than abstaining at random (.3983), whereas abstaining on the half furthest " +
-    "from the training set scores .4904. Docking repeats the pattern, as 15 of 20 top-ranked DiffDock " +
-    "poses for epidermal growth factor receptor fall within 2 Å of the crystal pose but only 5 are " +
-    "also physically valid. The tool we ship, a FastAPI service with a React interface that ranks " +
-    "on both objectives and draws the predicted pose, therefore serves the model selected on the " +
-    "harder split (Pearson *r* = .7407) rather than the one that wins the benchmark " +
-    "(*r* = .8510), and presents distance to the training set as a column rather than a tooltip."),
+    "Virtual screening ranks candidate molecules before any are synthesized, and the number used to " +
+    "justify such a tool is a benchmark score. This project asks how much that score depends on how " +
+    "the test set was built, and what a screening tool should do about it. We train toxicity and " +
+    "binding models on Tox21 and KIBA, hold the data, the estimator, and the code fixed, and vary " +
+    "only the distance between training and test molecules, reporting every configuration under five " +
+    "split protocols and five random seeds. Three findings follow. First, the split matters more " +
+    "than the model: Tox21 macro ROC-AUC falls from .8324 to .7611 between a random and a scaffold " +
+    "split, the Tox21 Challenge's own folds land within .0024 of our scaffold figure, and neither a " +
+    "graph network nor a pretrained embedding removes the gap. Second, abstaining on the molecules a " +
+    "classifier is least certain about discards most of the active molecules a screen exists to " +
+    "find, retaining 23.7% of them against 48.3% for a random rule, whereas a similarity to the " +
+    "training set computed without the model retains 54%. Third, docking accuracy and physical " +
+    "validity are different quantities: 15 of 20 top-ranked DiffDock poses for epidermal growth " +
+    "factor receptor fall within 2 Å of the crystal pose, but only 5 are also valid. We therefore " +
+    "ship a FastAPI and React tool that selects its affinity model on a cold-drug split rather than " +
+    "a random one and presents distance to the training set beside every prediction."),
   para(
     "*Keywords*: virtual screening, molecular docking, distribution shift, scaffold split, " +
     "applicability domain", { indent: { firstLine: INDENT } }),
@@ -295,16 +294,16 @@ const bodyContent = [
     "encoder with a graph network (Nguyen et al., 2019), but both evaluate under random splits of the " +
     "interaction matrix, where most test pairs contain a molecule and a protein seen elsewhere in " +
     "training."),
-  body("Three recent studies supply the controls that make our negative results interpretable rather " +
-    "than merely disappointing. Praski et al. (2025) evaluated 28 pretrained molecular embedding " +
+  body("Three recent studies supply the controls our negative results need. Praski et al. (2025) " +
+    "evaluated 28 pretrained molecular embedding " +
     "models across 25 classification datasets and found that every neural model except one " +
     "(CheMeleon) failed to outperform the classical count-based ECFP fingerprint. Kartic et al. " +
     "(2026) audited Tox21-style benchmarks for leakage and reported scaffold-split penalties across " +
     "four model classes together with calibration and applicability-domain analysis. Chung et al. " +
-    "(2026) reported that affinity architecture rankings reverse when both entities shift at once; we " +
-    "agree with the first two studies and fail to reproduce the third, because under a dual hold-out " +
-    "the ranking in our hands dissolved into seed noise instead. Buttenschoen et al. (2024) showed " +
-    "that deep-learning docking frequently produces chemically impossible poses whose root-mean-square " +
+    "(2026) reported that affinity architecture rankings reverse when both entities shift at once; " +
+    "we agree with the first two studies but did not reproduce the third, because under a dual " +
+    "hold-out the ranking in our hands dissolved into seed noise. Buttenschoen et al. (2024) showed " +
+    "that deep-learning docking often produces chemically impossible poses whose root-mean-square " +
     "deviation (RMSD) looks acceptable, and they supply the check battery we use."),
   h2("Public Implementations of the Same Data"),
   body("Public notebooks on Tox21 are a useful control group, because they show what the default " +
@@ -347,7 +346,7 @@ const bodyContent = [
       ["Tox21 (Z. Wu et al., 2018), via Therapeutics Data Commons (Huang et al., 2021)", "7,831 compounds → 6,143 after standardization", "12 toxicity endpoints"],
       ["Tox21 Challenge release (Ebner et al., 2026)", "8,337 after standardization", "The benchmark's own folds"],
       ["hERG (Huang et al., 2021)", "11,052 compounds", "Independent replication of the split effect"],
-      ["KIBA (Tang et al., 2014)", "2,030 molecules × 229 proteins = 117,193 pairs", "Binding affinity"],
+      ["KIBA (Tang et al., 2014)", "2,030 molecules, 229 proteins, 117,193 measured pairs", "Binding affinity"],
       ["DAVIS (Huang et al., 2021)", "68 molecules × 379 proteins", "Second affinity dataset"],
       ["PDBbind v2020 refined set", "5,311 complexes", "External affinity ranking in a physical unit"],
       ["PoseBusters and Astex Diverse (Buttenschoen et al., 2024)", "428 + 85 complexes", "Pose-accuracy benchmark"],
@@ -382,12 +381,11 @@ const bodyContent = [
     number: 1,
     title: "The Distribution of Bemis-Murcko Scaffold Group Sizes in the Cleaned Tox21 Set",
     file: "figures/scaffold_distribution.png",
-    width: 488, height: 166,
-    note: "Computed from the committed scaffold assignment (splits/scaffolds.csv, " +
-      "src/60_scaffold_distribution.py). The left panel plots group size against rank and the right " +
-      "panel the cumulative share of the dataset. One scaffold group holds 21% of the molecules and " +
-      "the hundred largest hold 42%, so a draw that is uniform over molecules is not uniform over " +
-      "chemotypes.",
+    width: 420, height: 143,
+    note: "Computed from splits/scaffolds.csv by src/60_scaffold_distribution.py. Left: group size " +
+      "against rank. Right: cumulative share of the dataset. One group holds 21% of the molecules " +
+      "and the hundred largest hold 42%, so a draw that is uniform over molecules is not uniform " +
+      "over chemotypes.",
   }),
   body("The same gradient appears as a continuous quantity on the affinity side, where it can be " +
     "paired with accuracy. For one untuned random forest on KIBA the median nearest-training-molecule " +
@@ -406,8 +404,8 @@ const bodyContent = [
     "this use case*, not the strongest model available. Of the alternatives we trained, a graph " +
     "isomorphism network never separated from it at any training-set size, and the one configuration " +
     "that beat it on the benchmark, a frozen ESM-2 embedding with a multilayer perceptron head, fell " +
-    "below it once the test molecules were unseen. A model that wins the leaderboard and loses the " +
-    "regime the tool operates in is the wrong thing to ship."),
+    "below it once the test molecules were unseen. Because the cold-drug setting is closer to how " +
+    "the tool is used than a random split is, we selected on that setting."),
   h2("Models"),
   body("The problem the baseline solves is that a reported gain must be measured against a competitor " +
     "that was actually tried. We fit a random forest on the fingerprint: a bootstrap ensemble of CART " +
@@ -464,16 +462,15 @@ const bodyContent = [
   body("Folds are 80/10/10 for Tox21 and over " +
     "pairs for KIBA; toxicity metrics are macro-averaged over the 12 endpoints within a seed, and " +
     "every ± is the sample standard deviation across seeds rather than across endpoints or bootstrap " +
-    "replicates. That distinction matters for reading every table below: a bootstrap interval would " +
-    "describe sampling error within one partition, whereas the spread we report is the spread across " +
-    "whole partitions, which is the quantity a reader deciding whether a difference is real needs."),
+    "replicates. The distinction matters for every table below: a bootstrap interval would describe " +
+    "sampling error within one partition, whereas this spread is across whole partitions."),
   body("Model selection never touches a test fold: we decide hyperparameters, early-stopping epochs, " +
     "and the choice between configurations on the validation fold, and we chose the multi-task loss " +
     "weight, for example, from {0.1, 0.5, 2, 5} by mean best validation objective over five seeds and " +
     "locked it before any test run. Paired comparisons are paired on the seed, because a seed is a " +
     "whole split, and five seeds is the minimum we treat as reportable, because single-seed rankings " +
     "in the multi-task study were overturned when the remaining four were run."),
-  body("Reproducibility is mechanical rather than asserted. The data audit " +
+  body("Reproducibility is checked mechanically. The data audit " +
     "(src/15_data_audit.py) recomputes 75 quantities from the committed artifacts and all 75 pass " +
     "(results/data_audit.json), each recomputed from the artifact it derives from rather than from " +
     "the script that wrote it, and a check that matches nothing fails rather than passing vacuously; " +
@@ -485,7 +482,7 @@ const bodyContent = [
     "The project has no notebooks; the scripts named here are the executable record."),
 
   h1("Results"),
-  h2("The Split Is Worth More Than the Model"),
+  h2("The Split Changes the Score More Than the Model Does"),
   body("Varying only the split protocol produces the penalties in Table 2. On Tox21, macro ROC-AUC " +
     "falls .0713 between a random and a scaffold split; combining a test-set bootstrap with the " +
     "spread across the five committed splits gives 95% CI [.0413, .1013], which excludes zero. The " +
@@ -506,13 +503,12 @@ const bodyContent = [
       ["KIBA, Pearson *r*, cold-drug → cold-drug and cold-target", ".6926", ".4902", ".2024"],
     ],
     note: "Each row varies only the split. Rows 3 and 4 are the same untuned forest " +
-      "(max_features = 'sqrt'), so they are comparable with each other; the tuned forest reaches " +
-      ".8219 on random and .7289 on cold-drug and was never run on scaffold-cold-drug. Row 5 is the " +
-      "mean of four tree configurations over five seeds against their own cold-drug mean, not against " +
-      "a random split. Sources: results/baseline_metrics.csv, results/binding_followups.csv, and " +
-      "results/dual_ood_comparison.json.",
+      "(max_features = 'sqrt'); the tuned forest reaches .8219 on random and .7289 on cold-drug and " +
+      "was never run on scaffold-cold-drug. Row 5 is the mean of four tree configurations over five " +
+      "seeds against their own cold-drug mean. Sources: results/baseline_metrics.csv, " +
+      "results/binding_followups.csv, results/dual_ood_comparison.json.",
   }),
-  body("Two external checks say the harder number is the honest one. The Tox21 Challenge release " +
+  body("Two external checks support the lower number. The Tox21 Challenge release " +
     "carries a cross-validation fold column assigned by the organizers, and running the identical " +
     "pipeline on that release under its own folds gives macro ROC-AUC **.7635 ± .0231**, which is " +
     ".0024 from our scaffold figure and .0689 below our random one, so the benchmark's own " +
@@ -523,17 +519,22 @@ const bodyContent = [
     "held-out KIBA fold, and the share of targets ordered in the right direction at all falls from " +
     "98% to 62%."),
   h2("Capacity and Pretraining Do Not Remove the Penalty"),
-  body("The graph network does not beat the fingerprint. Over three seeds and five training-set sizes " +
-    "on the Tox21 scaffold split, GIN and the forest stay inside each other's error bars at every " +
-    "size, finishing at .7665 ± .0295 against .7697 ± .0271 on the full 4,915-molecule training fold " +
-    "(results/learning_curves.json); a separate single-task GIN control reaches .7689. This is the " +
-    "ordering a 28-model benchmark reports under scaffold splits (Praski et al., 2025): on 6,143 " +
-    "molecules the representation is not the bottleneck."),
-  body("The one model that did win is one we did not train: a frozen ESM-2 embedding fed to a small " +
-    "MLP reaches Pearson *r* = .8510 on KIBA-random. How large that win is depends on how seriously " +
-    "the baseline is taken, because changing max_features from 'sqrt' to 0.3 moves the forest from " +
-    ".7841 to .8219 and cuts the MLP's lead from +.0669 to +.0291; untuned, we would have reported a " +
-    "win twice as large and believed it. The embedding is also fragile where it matters: the same " +
+  body("We did not observe a consistent advantage for the graph network over the fingerprint at any " +
+    "training-set size we tested. Over five training-set sizes " +
+    "on the Tox21 scaffold split, GIN finishes at .7665 ± .0295 against the forest's " +
+    ".7697 ± .0271 on the full 4,915-molecule training fold " +
+    "(results/learning_curves.json); a separate single-task GIN control reaches .7689. Overlapping " +
+    "error bars do not establish equivalence, and we do not claim it, only that the gap we expected " +
+    "to find is not visible here. This curve uses three seeds rather than the five we require " +
+    "elsewhere, because each point is a separate training run and the full grid is 60 fits; the " +
+    "five-seed rule is applied to every claim that ranks one configuration above another. The " +
+    "ordering matches what a 28-model benchmark reports under scaffold splits (Praski et al., 2025): " +
+    "on 6,143 molecules the representation does not appear to be the bottleneck."),
+  body("The configuration that scored highest is one we did not train: a frozen ESM-2 embedding fed to a small " +
+    "MLP reaches Pearson *r* = .8510 on KIBA-random. The size of that lead depends on how well the " +
+    "baseline is tuned: changing max_features from 'sqrt' to 0.3 moves the forest from " +
+    ".7841 to .8219 and cuts the lead from +.0669 to +.0291. The embedding is also fragile where " +
+    "it matters: the same " +
     "model scores .5820 on cold-drug, below the forest's .7324, and giving every protein a different " +
     "protein's embedding costs only .0467 Pearson *r* on the random split, so that channel behaves " +
     "as an identity lookup rather than a description of the binding site " +
@@ -544,37 +545,43 @@ const bodyContent = [
     "toxicity leads every shared arm, and the .0869 gap we first measured belonged to training order " +
     "rather than to gradient interference, which the projection method of Yu et al. (2020) repairs " +
     "to no effect (Appendix D). The one " +
-    "exception to the null result is a pretrained bioactivity embedding: CLAMP (Seidl et al., 2023) " +
-    "beats binary Morgan " +
-    "bits on the Tox21 scaffold test fold by +.0835 PR-AUC (.3763 → .4598) and +.0819 ROC-AUC, " +
-    "winning 5 of 5 seeds, paired *t* test *p* = .002, two to four times the seed spread, and it is " +
-    "the one model in our hands that behaves as CheMeleon does in Praski et al. (2025). It is not a " +
-    "clean representation result: CLAMP is pretrained on ChEMBL assays whose overlap with Tox21 we " +
-    "cannot check, and 768 dense dimensions against 2,048 sparse bits changes capacity as well."),
-  h2("The Models Cannot Detect Their Own Failures"),
-  body("This is the project's most consequential result, and it is a control experiment rather than a " +
+    "exception is a pretrained bioactivity embedding: CLAMP (Seidl et al., 2023) beats binary " +
+    "Morgan bits on the Tox21 scaffold test fold by +.0835 PR-AUC (.3763 → .4598) and +.0819 " +
+    "ROC-AUC, winning 5 of 5 seeds (paired *t* test *p* = .002), two to four times the seed " +
+    "spread. It is not a clean representation result: CLAMP is pretrained on ChEMBL assays whose " +
+    "overlap with Tox21 we cannot check, and 768 dense dimensions against 2,048 sparse bits " +
+    "changes capacity as well."),
+  h2("Confidence-Based Abstention Discards the Actives"),
+  body("This is the result we find most consequential, and it is a control experiment rather than a " +
     "model. We rank the scaffold test set by four signals and discard the bottom half. Both " +
     "signals that come from the model leave a retained pool *harder* than the full test set: " +
     "distance of the predicted probability from .5 scores .2079 and disagreement among forest trees " +
     ".2024, against a full-coverage baseline of .3806, and both are beaten by discarding half the " +
-    "molecules at random (.3983). Only the signal computed without reference to the model, maximum " +
-    "Tanimoto similarity to the training set, improves on " +
-    "full coverage (.4904), and it does so at every coverage level (Figure D1, Table D2)."),
-  body("The mechanism is class imbalance, and the discussion draws out why it generalizes: the " +
-    "retained pool holds 23.7% of the actives " +
-    "against 48.3% for a random rule. Calibration does not repair this, because calibration is a " +
+    "molecules at random (.3983). Only maximum Tanimoto similarity to the training set, computed " +
+    "without reference to the model, improves on full coverage (.4904), at every coverage level " +
+    "(Figure D1, Table D2)."),
+  body("PR-AUC depends on the positive rate of the pool it is computed on, and each rule retains a " +
+    "different number of actives, so the PR-AUC column alone cannot carry the conclusion. The " +
+    "second column can: the confidence rules keep 23.7% and 23.5% of the actives where a coin flip " +
+    "keeps 48.3% and the similarity rule 54%. That is a statement about which molecules each rule " +
+    "discards and does not depend on the metric. We did not measure whether these signals rank " +
+    "individual *errors*; selective risk, the area under the risk-coverage curve and " +
+    "error-detection AUROC would answer that, and we did not compute them."),
+  body("The mechanism is class imbalance, and the discussion draws out why it should recur " +
+    "elsewhere. Calibration does not repair it, because calibration is a " +
     "statement about a population and abstention a question about an individual. A screening tool " +
-    "must not derive its do-not-trust marker from the model it is hedging."),
+    "should not derive its do-not-trust marker from the model it is hedging."),
   h2("Docking: Accuracy and Physical Validity Are Different Numbers"),
   body("Our first docking benchmark was 20 co-crystal structures of one protein, which cannot support " +
     "a claim about docking in general. Replacing it with 513 cross-target complexes, docked by Vina " +
     "into the crystal pocket, gives 52.8% top-pose and 78.5% best-of-nine accuracy within 2 Å over " +
     "the 447 that produced a pose, with 98.4% of top poses physically valid and 52.3% accurate and " +
-    "valid at once (results/docking_scaleup.json). Of the 66 complexes with no pose, 61 were " +
-    "deliberately excluded because residues Meeko could not parameterize line the binding site, an " +
-    "exclusion that if anything pushes the rate down (Appendix D). The per-target spread " +
-    "one binding site could never have shown is 62.3% on Astex against 50.8% on PoseBusters under one " +
-    "protocol."),
+    "valid at once (results/docking_scaleup.json). We report both defensible denominators: 52.8% " +
+    "among the complexes the pipeline processed, and 46.0% end to end over all 513. Of the 66 with " +
+    "no pose, 61 were excluded because residues Meeko could not parameterize line the binding site; " +
+    "whether that exclusion favors the rate cannot be settled from our data (Appendix D). The " +
+    "per-target spread one binding site could never have shown is 62.3% on Astex against 50.8% on " +
+    "PoseBusters."),
   body("Blind docking separates the two axes more sharply. On the 20 EGFR co-crystals, DiffDock " +
     "searching the whole receptor places **15 of 20** top-ranked poses within 2 Å, against 8 of 20 " +
     "for the historical Vina runs with the pocket supplied, but only 7 of 20 are PoseBusters-valid " +
@@ -587,17 +594,22 @@ const bodyContent = [
     "non-kinase controls, resolved by name through the PubChem application programming interface " +
     "(Kim et al., 2023). Its behavior follows from the results rather than from " +
     "taste. The verdict is stated first and negatively, as 6 of 50 molecules sit inside both " +
-    "applicability domains, and the applicability map plots each molecule's toxicity-side against its " +
-    "binding-side similarity with both thresholds drawn as lines, so the user sees the gate rather " +
-    "than being told about it; the threshold is a slider that rejudges every row live. A molecule " +
-    "outside a domain keeps its row and its rank with the score withheld, because dropping rows " +
-    "remaps every later prediction onto the wrong molecule."),
-  body("We check the served path against the training metric rather than for absence of errors: the " +
-    "deployed affinity model reproduces Pearson *r* = .8487 on all 11,720 held-out KIBA pairs, the " +
-    "figure recorded at training time. That caught a predictor feeding raw ESM-2 vectors to a model " +
-    "trained on standardized ones, which scored .4832 while producing plausible output. A " +
+    "applicability domains, and the applicability map plots each molecule's toxicity-side against " +
+    "its binding-side similarity with both thresholds drawn as lines; the threshold is a slider " +
+    "that rejudges every row live. A molecule outside a domain keeps its row and its rank with the " +
+    "score withheld, because dropping rows remaps every later prediction onto the wrong molecule."),
+  body("Three protocols are easy to confuse here. **Selection** chose Extra Trees on the cold-drug " +
+    "validation folds; its test score on that protocol is Pearson *r* = .7407 over five seeds. " +
+    "**Deployment** ships the seed-0 fit, which scores *r* = .7073 on its own cold-drug test fold " +
+    "and produces every affinity number the interface shows. **Serving verification** is a separate " +
+    "check on the two committed neural paths over the 11,720 pairs of the random-split test fold: " +
+    "the frozen ESM-2 MLP reproduces *r* = .8487 and the multi-task GIN *r* = .6834, each matching " +
+    "its training-time metric. It caught a predictor feeding raw ESM-2 vectors to a model trained " +
+    "on standardized ones, which scored .4832 while producing plausible output. The .7407 and .8487 " +
+    "figures describe different models on different splits and are not comparable."),
+  body("A " +
     "character-level gated recurrent unit fine-tuned on KIBA strings closes the loop: of its 7 novel " +
-    "parsable molecules the tool marks almost all untrustworthy, the correct answer for a generator " +
+    "parsable molecules the tool marks almost all untrustworthy, the expected answer for a generator " +
     "rewarded for novelty (Appendix D)."),
   ...apaFigure({
     number: 2,
@@ -612,69 +624,63 @@ const bodyContent = [
 
   h1("Discussion"),
   h2("Why These Methods Fit These Data, and Where the Finding Transfers"),
-  body("The fingerprint-plus-forest combination is matched to the data rather than a concession. A " +
-    "Morgan fingerprint is a sparse binary indicator of local substructures and an axis-aligned tree " +
-    "asks exactly the question that representation answers; with 6,143 molecules, 2,156 scaffolds, " +
-    "and positive rates near 3%, the effective sample size for a rare endpoint is a few hundred " +
-    "actives, one to two orders of magnitude below where a trained graph encoder repays its " +
-    "parameters, and the learning curves show the two methods converging rather than diverging as " +
-    "data are added. A practitioner facing a dataset that is small, highly structured, and severely " +
-    "imbalanced should budget effort for the split and the baseline rather than the architecture."),
-  body("What made that pairing work is a property of this dataset rather than of chemistry in " +
-    "general, and it is visible in Figure 1. The 6,143 molecules carry 12 sparse binary labels with " +
-    "18.7% of the cells never measured and positive rates between 3.08% and 18.32%, and they are " +
-    "drawn from 2,156 scaffold groups whose sizes span three decades. A dataset that is small, " +
-    "correlated in blocks and severely imbalanced gives a high-capacity encoder very little to fit " +
-    "that is not already encoded in the substructure indicator, which is why the learning curves " +
-    "show the graph network and the forest converging rather than separating: at 4,915 training " +
-    "molecules the gap is −.0032, inside a seed-to-seed spread of .02 to .03. The representation was " +
-    "never the binding constraint, so effort spent on it could not have paid."),
-  body("The failure of confidence-based abstention, by contrast, is a general property, and the " +
+  body("The fingerprint-and-trees pairing is matched to these data rather than a concession. A " +
+    "Morgan fingerprint is a sparse binary indicator of local substructures and an axis-aligned " +
+    "tree asks exactly the question that representation answers; with 6,143 molecules, 2,156 " +
+    "scaffolds, and positive rates near 3%, the effective sample size for a rare endpoint is a few " +
+    "hundred actives, one to two orders of magnitude below where a trained graph encoder repays its " +
+    "parameters. A practitioner facing data that are small, highly structured and severely " +
+    "imbalanced should budget effort for the split and the baseline before the architecture."),
+  body("What makes that pairing fit is a property of this dataset rather than of chemistry in " +
+    "general, and it is visible in Figure 1: 12 sparse binary labels with 18.7% of the cells never " +
+    "measured, positive rates between 3.08% and 18.32%, and 2,156 scaffold groups whose sizes span " +
+    "three decades. Data that are small, correlated in blocks and severely imbalanced give a " +
+    "high-capacity encoder little to fit that the substructure indicator does not already encode, " +
+    "which is why the learning curves show the graph network and the forest converging: at 4,915 " +
+    "training molecules the gap is −.0032, inside a seed-to-seed spread of .02 to .03. On this " +
+    "dataset the representation does not appear to be what limits accuracy."),
+  body("The abstention result rests on a mechanism that is not specific to chemistry, and the " +
     "argument for it does not mention molecules. A classifier fitted at a 3% to 18% positive rate " +
     "places most of its minority class near the decision boundary and most of the majority class far " +
     "from it, so any rule that keeps the confident half keeps mostly predicted negatives: we measure " +
     "23.7% of the actives retained against 48.3% for a coin flip. Nothing in that reasoning depends " +
     "on the input being a molecule, only on the label distribution, so we expect the same inversion " +
     "wherever the positive class is both rare and the reason the model exists."),
-  body("Three domains outside chemistry have that shape. Fraud detection, rare-disease triage and " +
-    "defect detection all train on a rare positive class that is the whole point of the model, and " +
-    "all three are usually served with a confidence score. Our result says that score will abstain " +
-    "on the cases the system exists to catch, and that the repair is available without retraining " +
-    "anything: a distance or density signal computed in the input space, judged against the training " +
-    "set rather than against the model's own output."),
-  body("The boundary of that claim is the metric. Chemistry is a convenient place to measure " +
-    "it because the input space has a standard metric; a domain without one would need a learned " +
-    "density estimate, which reintroduces the dependence we removed. The split finding likewise " +
-    "applies wherever rows are grouped by a latent entity that is not a column of the table, such as " +
-    "the scaffold here or the patient or hospital in a clinical table. The transferable part is the " +
-    "procedure: identify the grouping variable, count how many groups straddle the default split (140 " +
-    "to 168 of 2,156 here), and report the same model under both protocols."),
+  body("Fraud detection, rare-disease triage and defect detection have that shape: each trains on a " +
+    "rare positive class that is the point of the model, and each is usually served with a " +
+    "confidence score. Our result says that score will abstain on the cases the system exists to " +
+    "catch, and that the repair needs no retraining, only a distance or density signal computed in " +
+    "the input space and judged against the training set."),
+  body("The boundary of that claim is the metric. Chemistry is convenient because its input space " +
+    "has a standard one; a domain without it would need a learned density estimate, which " +
+    "reintroduces the dependence we removed. The split finding applies wherever rows are grouped by " +
+    "a latent entity that is not a column of the table, such as the scaffold here or the patient in " +
+    "a clinical table, and the transferable part is the procedure: identify the grouping variable, " +
+    "count how many groups straddle the default split (140 to 168 of 2,156 here), and report the " +
+    "same model under both protocols."),
   h2("Comparison With Published Systems, and What the Project Taught Us"),
   body("Table D1 places our tuned forest next to four published KIBA results. Our concordance index " +
     "of .8420 passes KronRLS (.782) and SimBoost (.836) and trails DeepDTA (.863) and GraphDTA " +
     "(.891); on mean squared error we trail SimBoost as well, so quoting only the ranking metric " +
     "would be cherry-picking. The comparison is not like-for-like " +
-    "because each published figure uses its authors' own split and preprocessing. Stating it anyway " +
-    "fixes our position: we do not claim state of the art, and all five rows describe a random split " +
-    "that none of them varies, which is the protocol this paper argues is the least informative one " +
-    "available."),
-  body("Three practices earned their cost: treating the baseline as a real competitor, which halved a " +
-    "result we would otherwise have overclaimed; committing split index files rather than recomputing " +
-    "them, which made experiments from different months comparable; and checking the serving path " +
-    "against the training metric rather than that the model loads, which caught the standardization " +
-    "bug described above. We also learned the cost of a benchmark too small to disagree with: our " +
-    "20-structure docking set had been precleaned by hand, and widening it to 513 complexes exposed a " +
-    "preparation failure mode affecting a third of external complexes."),
+    "because each published figure uses its authors' own split and preprocessing. We do not claim " +
+    "state of the art, and all five rows describe a random split that none of them varies."),
+  body("Three practices were worth their cost: tuning the baseline before comparing against it, " +
+    "which halved a result we would otherwise have overclaimed; committing split index files " +
+    "rather than recomputing them, which made experiments from different months comparable; and " +
+    "checking the serving path against the training metric, which caught the standardization bug " +
+    "described above. Our first docking benchmark also turned out to be too small to contradict " +
+    "us: widening the hand-cleaned 20-structure set to 513 complexes exposed a preparation failure " +
+    "mode affecting a third of external complexes."),
   h2("Limitations and Future Work"),
   body("Five limitations bound every claim above. First, **this is not state of the art**: we trail " +
     "the neural baselines of Table D1, and an off-the-shelf frozen embedding beat everything we " +
-    "trained. Second, **the applicability threshold is a choice**: *s*(*m*) = .4 was fixed before the " +
-    "abstention study and is optimal for no particular cost ratio, so it is a live slider, and the " +
-    "abstention results above report the threshold-free ranking of signals instead. Third, " +
-    "**evaluation breadth is limited**: blind docking on one target, toxicity on one dataset with one " +
-    "replication, and affinity on two benchmarks with one external set. Fourth, **there is no " +
-    "prospective validation**, because PDBbind's measurements predate the model. Finally, **the open " +
-    "directions are representational**: CLAMP has not been carried to affinity, and the " +
+    "trained. Second, **the applicability threshold is a choice**: *s*(*m*) = .4 was fixed before " +
+    "the abstention study and is optimal for no particular cost ratio, so it is a live slider. " +
+    "Third, **evaluation breadth is limited**: blind docking on one target, toxicity on one dataset " +
+    "with one replication, and affinity on two benchmarks with one external set. Fourth, **there is " +
+    "no prospective validation**, because PDBbind's measurements predate the model. Finally, **the " +
+    "open directions are representational**: CLAMP has not been carried to affinity, and the " +
     "protein channel needs a representation of the binding site rather than of the sequence."),
 
   h1("Conclusion"),
@@ -682,22 +688,20 @@ const bodyContent = [
     "training molecules. The degradation is large (.0713 macro ROC-AUC on Tox21 and .1810 Pearson " +
     "*r* on KIBA under a scaffold-cold-drug hold-out), it belongs to the task rather than to our " +
     "splitting code, because the Tox21 Challenge's own folds agree with our scaffold split to within " +
-    ".0024, and no model we tried removes it. The corollary is harder: the models cannot tell when " +
-    "they are inside that regime, because model confidence ranked worse than a random abstention rule " +
-    "whereas a distance computed without the model ranked best. A benchmark score is partly a " +
-    "statement about how the test set was built, and a tool reporting only the score inherits that " +
-    "ambiguity silently."),
+    ".0024, and no model we tried removes it. Model confidence also ranked worse than a random " +
+    "abstention rule, whereas a distance computed without the model ranked best, so a tool " +
+    "reporting only its benchmark score inherits that ambiguity silently."),
   body("For a practitioner, we recommend a fingerprint-plus-tree model selected on the hardest split " +
     "the use case permits, paired with an input-space applicability gate, which is what we ship, at " +
-    "Pearson *r* = .7407 on cold-drug rather than the .8510 available on a random split. We would not " +
-    "use the frozen protein embedding where new molecules are the point (*r* = .5820 on cold-drug). " +
-    "More *labels* is the wrong axis: a thousand molecules from unseen scaffolds would be worth more " +
-    "than 10,000 analogues."),
-  body("An organization running this at scale should make three infrastructural choices before any " +
-    "modeling choice: commit the split indices, so results from different quarters stay comparable; " +
-    "compute the applicability signal in the same service that computes the prediction, so a consumer " +
-    "cannot obtain one without the other; and evaluate the serving path against the training metric " +
-    "at deployment time."),
+    "Pearson *r* = .7407 on cold-drug rather than the .8510 available on a random split. We would " +
+    "not use the frozen protein embedding where new molecules are the point (*r* = .5820 on " +
+    "cold-drug), and our results suggest that scaffold diversity matters more for generalization " +
+    "than adding structurally similar molecules, though we did not run the comparison that would " +
+    "establish the trade-off."),
+  body("An organization running this at scale should commit the split indices, so results from " +
+    "different quarters stay comparable; compute the applicability signal in the same service that " +
+    "computes the prediction, so a consumer cannot obtain one without the other; and evaluate the " +
+    "serving path against the training metric at deployment time."),
 ];
 
 /* ---------------------------------------------------------------- references */
@@ -854,10 +858,11 @@ const appendixD = [
   }),
   ...apaFigure({
     number: "D1",
-    title: "Risk-Coverage Curves for Four Abstention Signals on the Tox21 Scaffold Split",
+    title: "Performance-Coverage Curves for Four Abstention Signals on the Tox21 Scaffold Split",
     file: "figures/abstention_risk_coverage.png",
     width: 488, height: 195,
-    note: "The left panel shows macro PR-AUC on the molecules kept, and the right panel shows what " +
+    note: "The vertical axis on the left is macro PR-AUC on the retained pool, not a risk, so these " +
+      "are not risk-coverage curves in the selective-prediction sense. The right panel shows what " +
       "each rule throws away. The two model-derived signals sit below random at every coverage below " +
       "1.0. Source: results/abstention.json.",
   }),
@@ -873,14 +878,60 @@ const appendixD = [
     "ligands (results/pdbbind_external.json)."),
   body("**Docking exclusions.** The 61 complexes excluded because Meeko could not parameterize " +
     "residues lining the binding site carry slightly smaller ligands than the scored ones (23.3 " +
-    "against 25.3 heavy atoms), while larger ligands are measurably harder within the scored set " +
-    "(24.2 heavy atoms for hits against 26.5 for misses, *p* = .024). The exclusion therefore " +
-    "removes easier cases than average, so it cannot have inflated the 52.8% success rate " +
+    "against 25.3 heavy atoms), a difference that is not significant (*p* = .178), while within the " +
+    "scored set larger ligands are measurably harder " +
+    "(24.2 heavy atoms for hits against 26.5 for misses, *p* = .024). Ligand size therefore gives " +
+    "no evidence that the exclusions removed difficult cases, but size is one factor among several " +
+    "and the residues that defeated parameterization may themselves correlate with docking " +
+    "difficulty, so the direction of the effect on the 52.8% rate cannot be determined from these " +
+    "data. The end-to-end rate over all 513 complexes is 46.0% " +
     "(results/docking_scaleup.json)."),
   body("**Generated molecules.** The character-level gated recurrent unit sampled 256 SMILES " +
     "strings, of which 8 parsed in RDKit (3.125%), all 8 distinct and 7 absent from its training " +
     "subsets. Of those 7, one falls inside the toxicity applicability domain and none inside the " +
     "affinity domain (experiments/smiles_generation/)."),
+];
+
+/* Appendix E answers "how was this trained", which the body has no room for. */
+const appendixE = [
+  h1Break("Appendix E"),
+  h1("Model Configurations"),
+  body("Every value below is the one the committed code uses; the source file is named so a reader " +
+    "can check it rather than take our word for it."),
+  ...apaTable({
+    number: "E1",
+    title: "Model and Training Configuration, With the File That Defines Each Value",
+    widths: [2400, 5280, 2400],
+    textCols: true,
+    allowBreak: true,
+    header: ["Component", "Configuration", "Source"],
+    rows: [
+      ["Toxicity random forest",
+       "RandomForestClassifier, 500 trees, class_weight='balanced', max_features='sqrt', one fit per endpoint; the tuned variant sets max_features = 0.3",
+       "tox21lib/baseline.py; src/35_tuned_floor.py"],
+      ["Affinity Extra Trees (shipped)",
+       "ExtraTreesRegressor, 100 trees, max_features='sqrt', no tuning; Morgan r=2 2,048 bits plus the standardized mean-pooled ESM-2 vector; fitted on the kiba_cold_drug_seed0 training fold",
+       "tox21lib/algosearch.py; models/registry.json"],
+      ["GIN encoder",
+       "4 GINEConv layers with bond features, hidden and output width 256, dropout 0.1, batch normalization, readout concatenating mean and max pooling",
+       "tox21lib/models.py"],
+      ["Neural training",
+       "AdamW, learning rate 1e-3, weight decay 1e-5, batch size 256, at most 30 epochs, early stopping on the validation objective with patience 5",
+       "tox21lib/train.py"],
+      ["Losses",
+       "Masked binary cross-entropy over the label cells that were measured; mean squared error for affinity; the multi-task objective adds them with the affinity weight drawn from {0.1, 0.5, 2, 5}",
+       "tox21lib/models.py; tox21lib/train.py"],
+      ["Protein representation",
+       "esm2_t33_650M_UR50D, frozen, mean-pooled over residues with the attention mask, standardized before use",
+       "tox21lib/protein_embed.py"],
+      ["Calibration",
+       "Isotonic regression fitted per endpoint on the validation fold",
+       "src/28_tox_reliability.py"],
+      ["Seeds",
+       "Seeds 0-4 for every reported comparison; seeds 0-2 for the learning curves",
+       "splits/; results/learning_curves.json"],
+    ],
+  }),
 ];
 
 /* ------------------------------------------------------------------ document */
@@ -931,6 +982,7 @@ const doc = new Document({
       ...appendixB,
       ...appendixC,
       ...appendixD,
+      ...appendixE,
     ],
   }],
 });
