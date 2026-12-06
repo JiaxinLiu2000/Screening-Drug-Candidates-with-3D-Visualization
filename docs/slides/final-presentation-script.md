@@ -46,18 +46,19 @@ Before recording:
 
 ## Slide 4 · Related work
 
-> Two papers gave us the yardstick. DeepDTA and GraphDTA both report concordance
-> index on KIBA, so we recomputed that metric on our own folds: our tuned random
-> forest reaches 0.842, above the classical baselines and below both neural
-> papers. We did not reach the state of the art and we do not claim to.
+> So who has done better on this? Two papers gave us the yardstick. DeepDTA and
+> GraphDTA both report concordance index on KIBA, so we recomputed that metric
+> on our own folds: our tuned random forest reaches 0.842, above the classical
+> baselines and below both neural papers. We did not reach the state of the art
+> and we do not claim to.
 
-> The second is Otter-Knowledge. It freezes a protein language model, pairs it
-> with a molecular fingerprint, and reports Pearson 0.852. We rebuilt that
-> recipe and measured 0.851, so the paper reproduces.
+> The second is Otter-Knowledge. It pairs a frozen protein language model with a
+> fingerprint and reports Pearson 0.852. We measured 0.851, so it reproduces.
 
 ## Slide 5 · Data
 
-> Five sources, one pipeline, one pattern. Each row is the same standardiser,
+> Before any of that, the data. Five sources, one pipeline, one pattern. Each
+> row is the same standardiser,
 > the same fingerprint, the same forest; only the data changes. The easy column
 > is a random split, the hard column holds something back, and the gap is
 > negative in every row.
@@ -68,7 +69,8 @@ Before recording:
 
 ## Slide 6 · Processing
 
-> A molecule arrives as a line of text, so every one takes these five steps.
+> Those rows arrive as text, not as molecules, so every one takes these five
+> steps.
 > Eight strings out of seven thousand are not chemistry at all, two hundred and
 > forty-three compounds appear twice under different names, and fourteen hundred
 > fall outside the size and element range we model.
@@ -80,7 +82,8 @@ Before recording:
 
 ## Slide 7 · Split design
 
-> This is the single most useful analysis we ran. One dataset, one model, five
+> The split is what settles what a score means. This is the single most useful
+> analysis we ran. One dataset, one model, five
 > definitions of held out, and Pearson correlation moves from 0.82 to 0.49.
 
 > The subtlety is in rows two and four. A held-out molecule is not a held-out
@@ -97,33 +100,37 @@ Before recording:
 
 ## Slide 9 · Learning curve — hidden, restore only if ahead of schedule
 
-> With two hundred and forty-six training molecules the graph network was
+> Capacity was the obvious suspect, so we varied the training size. With two
+> hundred and forty-six training molecules the graph network was
 > slightly ahead. With the full training set the forest was slightly ahead.
 > Across the sizes we tested we did not see a consistent winner.
 
 ## Slide 10 · The ranking changed on new molecules
 
-> On random pairs the neural model came out ahead. On new molecules its
-> correlation dropped to point five eight, below the tuned forest. That is
-> closer to how people would use the app, so we chose the model on validation
-> splits that held out entire molecules.
+> Size was not what decided it; the split was. On random pairs the neural model
+> came out ahead. On new molecules its correlation dropped to point five eight,
+> below the tuned forest. That is closer to how people use the app, so we chose
+> on validation splits that held out whole molecules.
 
 ## Slide 11 · Shuffled embeddings — hidden, restore only if ahead of schedule
 
-> We gave every protein another protein's embedding. On random pairs the score
+> If the protein side carries so little, ask what else the model knows. We gave
+> every protein another protein's embedding. On random pairs the score
 > fell by about five hundredths, which suggests the model could still recognise
 > familiar proteins after we shuffled what each vector stood for.
 
 ## Slide 12 · Which molecules each rule discards
 
-> We kept half the test set. Filtering by model confidence kept twenty-four
+> The other half is knowing when not to answer. We kept half the test set.
+> Filtering by model confidence kept twenty-four
 > percent of the active labels. Random selection kept forty-eight. Keeping the
 > molecules most similar to the training set did best here, at fifty-four
 > percent.
 
 ## Slide 13 · Poses
 
-> Fifteen of twenty predicted poses landed within two ångströms of the crystal
+> The 3D half is docking. Fifteen of twenty predicted poses landed within two
+> ångströms of the crystal
 > pose. Only five passed both that distance check and the physical-validity
 > checks.
 
@@ -133,7 +140,7 @@ Before recording:
 
 | Time | Screen | Say |
 | --- | --- | --- |
-| 0–7 s | Click **Select all 50**, then **Screen 50 molecules** | "Target is EGFR, the lung-cancer receptor, and these are fifty known drugs." |
+| 0–7 s | Click **Select all 50**, then **Screen 50 molecules** | "All of that sits behind one screen. Target is EGFR, the lung-cancer receptor, and these are fifty known drugs." |
 | 7–19 s | Point at the threshold, then the applicability map | "At the default threshold, six of the fifty are inside both models' domains. Each dot is one molecule; the axes are its similarity to each model's training set, and dragging the threshold re-judges every row live." |
 | 19–32 s | Open a result, then the Pocket tab | "Here is gefitinib: a calibrated toxicity panel, and under the Pocket tab a predicted pose, docked in advance in the same container the live button uses." |
 
@@ -146,8 +153,8 @@ molecules.*
 
 ## Slide 15 · What changed in the tool
 
-> The split changed which model we chose. The filtering experiment changed what
-> we show next to every prediction.
+> Back to the four things we expected. The split changed which model we chose.
+> The filtering experiment changed what we show next to every prediction.
 
 ## Slide 16 · Close
 
@@ -162,22 +169,22 @@ slide a moment, then stop recording.*
 
 | Slide | Words | At 145 wpm |
 | --- | ---: | ---: |
-| Slide 2 | 73 | 0:30 |
-| Slide 3 | 72 | 0:30 |
-| Slide 4 | 87 | 0:36 |
-| Slide 5 | 80 | 0:33 |
+| Slide 2 | 74 | 0:31 |
+| Slide 3 | 71 | 0:29 |
+| Slide 4 | 85 | 0:35 |
+| Slide 5 | 84 | 0:35 |
 | Slide 6 | 83 | 0:34 |
-| Slide 7 | 72 | 0:30 |
+| Slide 7 | 77 | 0:32 |
 | Slide 8 | 46 | 0:19 |
-| Slide 9 (hidden) | 36 | 0:15 |
-| Slide 10 | 46 | 0:19 |
-| Slide 11 (hidden) | 38 | 0:16 |
-| Slide 12 | 40 | 0:17 |
-| Slide 13 | 26 | 0:11 |
-| Slide 14 | 82 | 0:34 |
-| Slide 15 | 19 | 0:08 |
+| Slide 9 (hidden) | 46 | 0:19 |
+| Slide 10 | 52 | 0:22 |
+| Slide 11 (hidden) | 47 | 0:19 |
+| Slide 12 | 45 | 0:19 |
+| Slide 13 | 29 | 0:12 |
+| Slide 14 | 106 | 0:44 |
+| Slide 15 | 25 | 0:10 |
 | Slide 16 | 2 | 0:01 |
-| **Total, hidden slides excluded** | **730** | **5:02** |
+| **Total, hidden slides excluded** | **779** | **5:22** |
 
 Durations are measured from this script at 145 words per minute and do not
 include slide transitions, the switch to the browser, or the pause the app takes
