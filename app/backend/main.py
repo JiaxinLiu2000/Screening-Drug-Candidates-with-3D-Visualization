@@ -35,7 +35,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.backend import demo_batch, pose_cache, pose_jobs, service  # noqa: E402
+from app.backend import (demo_batch, interactions, pose_cache,  # noqa: E402
+                         pose_jobs, service)
 from app.backend.errors import (ApiError, DANGER_CODES,  # noqa: E402,F401
                                 error_body)
 
@@ -671,3 +672,50 @@ def predicted_pose_asset(pdb_id: str, kind: str) -> Response:
         raise ApiError(404, "pose_asset_missing",
                        f"{path.name} is not in receptors/benchmark_v2/.")
     return Response(content=path.read_bytes(), media_type=media_type)
+
+
+class InteractionsRequest(BaseModel):
+    """Which receptor the ligand was drawn against, and the ligand itself.
+
+    The ligand travels as a MOL block rather than as SMILES because the answer
+    is about the coordinates on screen: the same molecule in a different pose
+    contacts different residues, and a SMILES carries no pose at all.
+    """
+    pdb_id: str
+    #: Which directory the receptor came from, named after the route that
+    #: served it. The client sends the one it drew, so the contacts can never
+    #: be computed against a receptor the reader is not looking at.
+    source: str = Field(pattern="^(structure|pose)$")
+    molblock: str
+
+
+@app.post("/api/interactions")
+def interaction_contacts(request: InteractionsRequest) -> dict:
+    """Geometric contacts between the drawn ligand and the receptor around it.
+
+    Computed per request rather than cached: the slowest of the 49 prebuilt
+    demo poses takes 59 ms, and a cache would answer only for poses that
+    existed when it was built, leaving every live docking result without the
+    layer the interface has just learned to draw.
+
+    This says nothing about whether the pose is right. Applied to a wrong pose
+    it reports a tidy set of hydrogen bonds, which is why the caption beside
+    the view states the criteria rather than the conclusion.
+    """
+    if request.source == "structure":
+        receptor = _structure_file(request.pdb_id, "receptor")
+    else:
+        if request.pdb_id not in set(_ARCHIVED_POSES.values()):
+            raise ApiError(404, "pose_asset_none",
+                           f"no archived receptor for {request.pdb_id!r}.")
+        receptor = _POSE_DIR / f"{request.pdb_id}{_POSE_FILES['receptor'][0]}"
+        if not receptor.is_file():
+            raise ApiError(404, "pose_asset_missing",
+                           f"{receptor.name} is not in receptors/benchmark_v2/.")
+
+    try:
+        found = interactions.detect(receptor.read_text(), request.molblock)
+    except ValueError as exc:
+        raise ApiError(422, "molblock_unparseable", str(exc)) from exc
+
+    return {"pdb_id": request.pdb_id, "source": request.source, **found}

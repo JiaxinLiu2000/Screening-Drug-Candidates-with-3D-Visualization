@@ -1207,15 +1207,28 @@ function PocketCaption({
 }) {
   const t = useT(MOLECULE);
   if (pose) {
-    return <>{rich(t.pocketCap.pose(pose.method, pose.source, pose.pdb_id))}</>;
+    return (
+      <>
+        {rich(t.pocketCap.pose(pose.method, pose.source, pose.pdb_id))}
+        {rich(t.pocketCap.contacts)}
+        {rich(t.pocketCap.contactsPose)}
+      </>
+    );
   }
   if (vinaPose) {
-    return <>{rich(t.pocketCap.vina(vinaPose.vina_score.toFixed(2)))}</>;
+    return (
+      <>
+        {rich(t.pocketCap.vina(vinaPose.vina_score.toFixed(2)))}
+        {rich(t.pocketCap.contacts)}
+        {rich(t.pocketCap.contactsPose)}
+      </>
+    );
   }
   return (
     <>
       {vinaRunning ? t.pocketCap.running : ""}
       {rich(t.pocketCap.crystal)}
+      {rich(t.pocketCap.contacts)}
       {archived.state === "loading" ? t.pocketCap.lookup : ""}
       {archived.state === "fail" ? t.pocketCap.lookupFail(archived.reason) : ""}
     </>

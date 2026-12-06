@@ -120,6 +120,7 @@ use (`shipped`, `fitted` or `absent`), and the provenance page repeats it.
 | GET | `/api/pose-jobs/availability` | whether this host can run DiffDock, and how long it would take |
 | POST | `/api/pose-jobs` | dock one molecule into the prepared EGFR receptor |
 | GET | `/api/pose-jobs/{job_id}` | poll a docking job |
+| POST | `/api/interactions` | non-covalent contacts between a drawn ligand and the receptor around it |
 
 `domain_threshold` travels with the molecule request because the results table
 owns it: without it the detail page judged every molecule at 0.4 and could
@@ -215,6 +216,41 @@ and compiled geometric extensions; AMD's ROCm Windows preview supports this
 laptop's gfx1150 only through PyTorch 2.9.1, and the XDNA NPU reaches models
 through ONNX, which this diffusion model has no export for. CPU is the local
 path, and it works — the 485 s figure above is from this laptop.
+
+## What holds the ligand in the pocket
+
+The pocket view draws dashed lines to the residues the ligand touches, from
+`POST /api/interactions` (`app/backend/interactions.py`). Seven kinds are
+reported: hydrogen bonds, polar contacts, hydrophobic contacts, π stacking,
+π–cation, salt bridges and halogen bonds. Every one is a distance and, where
+the criterion has one, an angle; the cutoffs are module constants so a reader
+can check them against the literature. Computed per request rather than
+cached — the slowest of the 49 prebuilt demo poses takes 59 ms, and a cache
+would leave every live docking result without the layer.
+
+**This is not evidence that the pose is right.** Applied to a wrong pose it
+reports a tidy set of hydrogen bonds, which is why the caption states the
+criteria instead of a conclusion, and says so again when the ligand on screen
+is a prediction rather than a crystal ligand.
+
+PLIP and ProLIF do this well and are not used: both pull a protonation stack
+(OpenBabel, or PDBFixer with OpenMM) that nothing else here needs and that
+does not install cleanly on the machine the demo runs on. The protein side is
+handled with residue templates instead.
+
+Hydrogens decide what may be called a hydrogen bond. The prepared receptors
+carry heavy atoms only, so the backbone amide and the planar side-chain
+nitrogens get their one determinate hydrogen built here, and the ligand's come
+from RDKit on the pose's own coordinates. The hydroxyls of serine, threonine
+and tyrosine and the lysine ammonium are free to rotate, so no angle about
+them is honest: those are reported as `polar`, never as `hbond`, with a note
+saying why. Histidine is reported under both tautomers because the crystal
+does not say which one it is.
+
+The known answer the tests pin: both archived co-crystals must reproduce the
+quinazoline hinge hydrogen bond to the backbone amide (Met769 in 1M17 and
+4HJO, Met793 in 3POZ). A cutoff change that loses it is a regression even if
+the endpoint still answers 200.
 
 ## The demo set
 

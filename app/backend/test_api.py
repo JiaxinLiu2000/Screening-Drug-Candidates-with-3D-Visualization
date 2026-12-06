@@ -1136,5 +1136,87 @@ class PoseIdentity(unittest.TestCase):
         self.assertIsNone(self.refusal(self.PYROTINIB, self.mol(self.PYROTINIB)))
 
 
+class Interactions(unittest.TestCase):
+    """POST /api/interactions -- what holds the ligand in the pocket.
+
+    The criteria are geometric, so the test is a known answer rather than a
+    smoke check: every quinazoline EGFR inhibitor hydrogen-bonds to the hinge
+    backbone amide, and both archived co-crystals must reproduce it. A change
+    to a cutoff that loses that bond is a regression even if the endpoint
+    still returns 200.
+    """
+
+    #: The hinge residue, in the numbering each structure uses.
+    HINGE = {"1M17": "Met769", "4HJO": "Met769", "3POZ": "Met793"}
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.c = client()
+
+    def post(self, pdb_id: str, source: str, molblock: str):
+        return self.c.post("/api/interactions", json={
+            "pdb_id": pdb_id, "source": source, "molblock": molblock})
+
+    def crystal(self, pdb_id: str) -> str:
+        return (ROOT / "receptors" / f"{pdb_id}_ligand.sdf").read_text()
+
+    def test_both_co_crystals_find_the_hinge_hydrogen_bond(self) -> None:
+        for pdb_id in ("1M17", "4HJO"):
+            with self.subTest(pdb_id=pdb_id):
+                r = self.post(pdb_id, "structure", self.crystal(pdb_id))
+                self.assertEqual(r.status_code, 200, r.text)
+                hbonds = {c["label"] for c in r.json()["contacts"]
+                          if c["kind"] == "hbond"}
+                self.assertIn(self.HINGE[pdb_id], hbonds)
+
+    def test_a_hydrogen_bond_carries_a_distance_and_an_angle(self) -> None:
+        """A bond reported without its angle is a polar contact mislabelled."""
+        r = self.post("1M17", "structure", self.crystal("1M17"))
+        for c in r.json()["contacts"]:
+            with self.subTest(kind=c["kind"], label=c["label"]):
+                self.assertLessEqual(c["distance"], 6.0)
+                if c["kind"] == "hbond":
+                    self.assertIsNotNone(c["angle"])
+                    self.assertGreaterEqual(c["angle"], 130.0)
+                    self.assertLessEqual(c["distance"], 3.5)
+
+    def test_a_rotatable_donor_is_never_called_a_hydrogen_bond(self) -> None:
+        """Serine, threonine, tyrosine and lysine hydrogens are not placed, so
+        no angle exists and the contact may only be reported as polar."""
+        r = self.post("1M17", "structure", self.crystal("1M17"))
+        for c in r.json()["contacts"]:
+            if c["note"] == "rotatable donor":
+                self.assertEqual(c["kind"], "polar")
+                self.assertIsNone(c["angle"])
+
+    def test_the_residue_summary_matches_the_contacts(self) -> None:
+        body = self.post("4HJO", "structure", self.crystal("4HJO")).json()
+        from_contacts = {(c["chain"], c["resi"]) for c in body["contacts"]}
+        from_summary = {(r["chain"], r["resi"]) for r in body["residues"]}
+        self.assertEqual(from_contacts, from_summary)
+        self.assertEqual(body["n_contacts"], len(body["contacts"]))
+
+    def test_ligand_atom_indices_stay_inside_the_molblock(self) -> None:
+        """The viewer maps these onto its own atom array; an index past the end
+        silently highlights nothing."""
+        molblock = self.crystal("1M17")
+        n_atoms = int(molblock.splitlines()[3][:3])
+        for c in self.post("1M17", "structure", molblock).json()["contacts"]:
+            for i in c["ligand_atoms"]:
+                self.assertLess(i, n_atoms)
+
+    def test_an_unknown_structure_is_404_and_a_bad_molblock_is_422(self) -> None:
+        self.assertEqual(self.post("ZZZZ", "structure", self.crystal("1M17"))
+                         .status_code, 404)
+        self.assertEqual(self.post("1M17", "structure", "not chemistry")
+                         .status_code, 422)
+
+    def test_an_unknown_receptor_source_is_refused(self) -> None:
+        """Only the two routes that serve receptors may be named, so no request
+        can ask for contacts against a file the reader is not looking at."""
+        self.assertEqual(self.post("1M17", "../../etc", self.crystal("1M17"))
+                         .status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()

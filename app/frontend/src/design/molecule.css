@@ -598,6 +598,41 @@
   box-shadow: 0 0 0 1.5px var(--danger), var(--shadow-1);
 }
 
+/* 相互作用图例：只列当前画面里真有的种类。有对接条时抬高，免得压住它 */
+.v3-legend {
+  position: absolute;
+  left: var(--sp-2);
+  bottom: var(--sp-2);
+  max-width: calc(100% - 2 * var(--sp-2));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), var(--edge);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+}
+.v3-legend[data-dock] {
+  bottom: 64px;
+}
+.v3-legend[data-k="fail"] {
+  pointer-events: auto;
+}
+.v3-legend-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 颜色由行内 color 给（画布用的同一个解析值）；线本身跟着 currentColor */
+.v3-legend-sw {
+  width: 18px;
+  border-top: 2px dashed currentColor;
+}
+
 /* ---------------------------------------------------------------- 口袋 / 对接 */
 .ms-dockc {
   display: grid;

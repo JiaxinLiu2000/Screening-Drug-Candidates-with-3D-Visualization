@@ -138,6 +138,10 @@ const en = {
       "Showing the experimental co-crystal: the receptor with its own crystal ligand. That small molecule is **not** yours, and your molecule has **not** been docked into it",
     lookup: ". Checking for an archived pose…",
     lookupFail: (reason: string) => `. Archived pose lookup failed: ${reason}`,
+    contacts:
+      ". Dashed lines mark contacts found by **geometric criteria** (distance and angle cut-offs) applied to the coordinates as drawn; they are not measurements of binding",
+    contactsPose:
+      ". Because the ligand here is a predicted pose, these contacts are **only as right as the pose**: a wrong pose gives wrong contacts",
   },
   dock: {
     checking: "Checking whether this server can predict poses…",
@@ -249,8 +253,38 @@ const en = {
     spinOn: "Auto-rotate",
     spinOff: "Stop rotating",
     reset: "Reset view",
-    nearOn: "Show only the pocket, within 5 Å",
-    nearOff: "Show the whole chain",
+    detailLabel: "Protein detail",
+    detail: {
+      chain: { short: "Chain", label: "Whole chain" },
+      pocket: { short: "Pocket", label: "Only residues within 5 Å of the ligand" },
+      contacts: { short: "Contacts", label: "Only the residues that make a contact with the ligand" },
+    },
+    layerLabel: "Interaction lines",
+    layer: {
+      off: { short: "No lines", label: "Hide the interaction lines" },
+      polar: { short: "H-bonds", label: "Hydrogen bonds and polar contacts only" },
+      all: { short: "All", label: "Every kind of contact" },
+    },
+    labelsLabel: "Residue labels",
+    labels: {
+      off: { short: "No labels", label: "Hide residue labels" },
+      on: { short: "Labels", label: "Label the contacting residues" },
+    },
+    contactKinds: {
+      hbond: "Hydrogen bond",
+      polar: "Polar contact",
+      hydrophobic: "Hydrophobic",
+      pi_stack: "π stacking",
+      pi_cation: "π–cation",
+      salt_bridge: "Salt bridge",
+      halogen: "Halogen bond",
+    },
+    legendLabel: "Interaction legend",
+    legendNote: "Dashed lines are geometric criteria applied to the drawn coordinates, not measurements",
+    contactTitle: (label: string, distance: number, angle: number | null) =>
+      `${label}: ${distance.toFixed(2)} Å${angle === null ? "" : `, ${angle.toFixed(0)}°`}`,
+    interactionsFail: "Interaction lines unavailable",
+    interactionsFailTitle: (why: string) => `Could not compute the interactions, so the structure is drawn without them: ${why}`,
     pickStructure: "Choose another structure",
     retry: "Retry",
     noShapeTitle: "No 3D shape for this molecule",
@@ -410,6 +444,10 @@ const zh: Msgs<typeof en> = {
       "现在画的是实验解出的共晶：受体加它自己的晶体配体，这个小分子**不是**你投入的，**也没有**把你的分子对接进去",
     lookup: "。正在查有没有归档位姿…",
     lookupFail: (reason) => `。归档位姿没查到：${reason}`,
+    contacts:
+      "。虚线是**按几何判据**（距离和角度阈值）在所画坐标上找出的接触，不是对结合的测量",
+    contactsPose:
+      "。这里的配体是预测位姿，所以这些接触**只和位姿一样可靠**：位姿错了，接触也是错的",
   },
   dock: {
     checking: "正在确认这台服务器能不能做位姿预测…",
@@ -520,8 +558,38 @@ const zh: Msgs<typeof en> = {
     spinOn: "自动旋转",
     spinOff: "停止旋转",
     reset: "回到初始视角",
-    nearOn: "只看口袋附近 5 Å",
-    nearOff: "显示整条链",
+    detailLabel: "蛋白显示范围",
+    detail: {
+      chain: { short: "整条链", label: "显示整条链" },
+      pocket: { short: "口袋", label: "只显示配体 5 Å 以内的残基" },
+      contacts: { short: "接触", label: "只显示和配体有接触的残基" },
+    },
+    layerLabel: "相互作用连线",
+    layer: {
+      off: { short: "不连线", label: "隐藏相互作用连线" },
+      polar: { short: "氢键", label: "只画氢键和极性接触" },
+      all: { short: "全部", label: "画出所有种类的接触" },
+    },
+    labelsLabel: "残基标签",
+    labels: {
+      off: { short: "无标签", label: "隐藏残基标签" },
+      on: { short: "标签", label: "标出有接触的残基" },
+    },
+    contactKinds: {
+      hbond: "氢键",
+      polar: "极性接触",
+      hydrophobic: "疏水接触",
+      pi_stack: "π 堆积",
+      pi_cation: "π–阳离子",
+      salt_bridge: "盐桥",
+      halogen: "卤键",
+    },
+    legendLabel: "相互作用图例",
+    legendNote: "虚线是按几何判据在所画坐标上算出来的，不是测量值",
+    contactTitle: (label, distance, angle) =>
+      `${label}：${distance.toFixed(2)} Å${angle === null ? "" : `，${angle.toFixed(0)}°`}`,
+    interactionsFail: "相互作用连线不可用",
+    interactionsFailTitle: (why) => `相互作用没算出来，所以只画了结构本身：${why}`,
     pickStructure: "换一个结构",
     retry: "再试一次",
     noShapeTitle: "这个分子还没有立体形状",

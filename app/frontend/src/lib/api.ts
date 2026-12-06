@@ -1291,3 +1291,142 @@ export async function cancelDockJob(jobId: string): Promise<void> {
     // 后端没了或任务早结束了，两种都不用管。
   }
 }
+
+/* ------------------------------------------------------ 配体—蛋白相互作用 */
+
+/** 接触的种类。后端按几何判据给出，顺序即图例顺序。 */
+export const CONTACT_KINDS = [
+  "hbond",
+  "polar",
+  "hydrophobic",
+  "pi_stack",
+  "pi_cation",
+  "salt_bridge",
+  "halogen",
+] as const;
+
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+
+export interface Contact {
+  kind: ContactKind;
+  chain: string;
+  resi: number;
+  resn: string;
+  label: string;
+  /** Å。 */
+  distance: number;
+  /** 度；这一类没有角度判据时是 null。 */
+  angle: number | null;
+  /** 蛋白侧锚点：原子中心，或环 / 电荷基团的质心。 */
+  protein: [number, number, number];
+  ligand: [number, number, number];
+  protein_atom: string | null;
+  /** 配体原子在 molblock 原子块里的位置（0 起），不是 3Dmol 的全局 index。 */
+  ligand_atoms: number[];
+  note: string | null;
+}
+
+export interface ContactResidue {
+  chain: string;
+  resi: number;
+  resn: string;
+  label: string;
+  kinds: ContactKind[];
+}
+
+export interface Interactions {
+  pdb_id: string;
+  source: "structure" | "pose";
+  n_contacts: number;
+  contacts: Contact[];
+  residues: ContactResidue[];
+}
+
+function isContactKind(v: unknown): v is ContactKind {
+  return (CONTACT_KINDS as readonly unknown[]).includes(v);
+}
+
+function point(v: unknown, what: string): [number, number, number] {
+  const a = arr(v, what);
+  const x = numOrNull(a[0]);
+  const y = numOrNull(a[1]);
+  const z = numOrNull(a[2]);
+  if (a.length !== 3 || x === null || y === null || z === null) {
+    throw new ApiError("bad-data", `${what}: not a 3-vector`);
+  }
+  return [x, y, z];
+}
+
+function checkInteractions(v: unknown): Interactions {
+  const o = obj(v, "/api/interactions");
+  const source = o.source;
+  if (source !== "structure" && source !== "pose") {
+    throw new ApiError("bad-data", "/api/interactions: unknown source");
+  }
+  const contacts = arr(o.contacts, "/api/interactions contacts").map((c): Contact => {
+    const k = obj(c, "contact");
+    if (!isContactKind(k.kind)) {
+      throw new ApiError("bad-data", `contact: unknown kind ${String(k.kind)}`);
+    }
+    return {
+      kind: k.kind,
+      chain: str(k.chain),
+      resi: numOrNull(k.resi) ?? 0,
+      resn: str(k.resn),
+      label: str(k.label),
+      distance: numOrNull(k.distance) ?? 0,
+      angle: numOrNull(k.angle),
+      protein: point(k.protein, "contact.protein"),
+      ligand: point(k.ligand, "contact.ligand"),
+      protein_atom: typeof k.protein_atom === "string" ? k.protein_atom : null,
+      ligand_atoms: arr(k.ligand_atoms, "contact.ligand_atoms").flatMap((i) => {
+        const n = numOrNull(i);
+        return n === null ? [] : [n];
+      }),
+      note: typeof k.note === "string" ? k.note : null,
+    };
+  });
+  const residues = arr(o.residues, "/api/interactions residues").map((r): ContactResidue => {
+    const k = obj(r, "contact residue");
+    return {
+      chain: str(k.chain),
+      resi: numOrNull(k.resi) ?? 0,
+      resn: str(k.resn),
+      label: str(k.label),
+      kinds: arr(k.kinds, "contact residue kinds").filter(isContactKind),
+    };
+  });
+  return {
+    pdb_id: str(o.pdb_id),
+    source,
+    n_contacts: numOrNull(o.n_contacts) ?? contacts.length,
+    contacts,
+    residues,
+  };
+}
+
+/**
+ * 这个配体在这个受体里的非共价接触（几何判据，不是实验测量）。
+ *
+ * 幂等、只读，但不重试：它是画图的附加层，失败了就不画，不值得让口袋多等。
+ */
+export async function getInteractions(
+  args: { pdbId: string; source: "structure" | "pose"; molblock: string },
+  options: { signal?: AbortSignal } = {},
+): Promise<Interactions> {
+  const response = await request(
+    "/api/interactions",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pdb_id: args.pdbId,
+        source: args.source,
+        molblock: args.molblock,
+      }),
+    },
+    30_000,
+    options.signal,
+  );
+  return checkInteractions(await response.json());
+}
