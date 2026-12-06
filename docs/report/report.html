@@ -621,7 +621,10 @@ and the learning curves of §6.2 bear it out: at 4,915 training molecules the
 gap between the graph network and the forest is −0.0032, inside a seed-to-seed
 spread of 0.02–0.03. On this dataset the representation does not appear to be
 what limits accuracy, so we spent the remaining effort on the split and the
-baseline.</p>
+baseline. We would give the same advice for any dataset with this shape: when
+the labels are few, grouped and heavily imbalanced, the split protocol and a
+tuned baseline decide more of the reported number than the architecture
+does.</p>
 
 <p>The abstention finding may depend less on chemistry than on the label
 distribution. A classifier

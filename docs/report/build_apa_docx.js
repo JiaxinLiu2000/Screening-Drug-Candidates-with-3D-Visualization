@@ -628,7 +628,9 @@ const bodyContent = [
     "learning curves bear it out: at 4,915 training molecules the gap between the graph network and " +
     "the forest is −.0032, inside a seed-to-seed spread of .02 to .03. On this dataset the " +
     "representation does not appear to be what limits accuracy, so we spent the remaining effort on " +
-    "the split and the baseline."),
+    "the split and the baseline. We would give the same advice for any dataset with this shape: " +
+    "when the labels are few, grouped and heavily imbalanced, the split protocol and a tuned " +
+    "baseline decide more of the reported number than the architecture does."),
   body("The abstention finding may depend less on chemistry than on the label distribution. A " +
     "classifier fitted at a 3% to 18% positive rate " +
     "places most of its minority class near the decision boundary and most of the majority class far " +
