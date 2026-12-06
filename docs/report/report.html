@@ -134,15 +134,12 @@ returns, per molecule, a predicted binding score, a predicted probability of
 being flagged on each of twelve toxicity assays, and an explicit statement of
 whether the molecule is close enough to the training data for either number to
 be worth reading; for human EGFR it also displays a predicted binding pose. We
-defend the claim that the third output is the main result:
-on our own data, model confidence is a worse guide to the model's errors than a
-coin flip, while a similarity computed without the model is a good one.</p>
+defend the claim that the third output is the main result: on the Tox21
+scaffold split, filtering by model confidence retained fewer active labels than
+random filtering at the same coverage, while filtering by similarity to the
+training set retained more.</p>
 
-<p>The tool the proposal promised exists. Section 6.5 is it, with §6.4 the
-docking evaluation underneath it. What decides whether it is worth using turned
-out to be not its architecture but how far its score falls when the test set is
-built differently, so this report treats that penalty as the main result and
-the tool as the thing that has to survive it.</p>
+
 
 <h2>2. Related work</h2>
 
@@ -209,10 +206,9 @@ from 0.713 to 0.906 [14].</p>
 split, a single seed, and no measurement of how far the test molecules are from
 the training molecules. Their scores sit around our own random-split forest
 (0.8324) and roughly 0.05 above our scaffold-split forest, which is the margin
-we attribute to the split rather than the model. Our work is not better at
-their task; it is better at the question of what the number means, because the
-same estimator is reported under five split protocols, five seeds, an
-independent dataset and the benchmark's own folds.</p>
+we attribute to the split rather than the model. We extend these comparisons by
+evaluating the same estimator under five split protocols and five seeds, on an
+independent dataset, and on the benchmark's own folds.</p>
 
 <h2>3. Data and data analysis</h2>
 
@@ -321,9 +317,8 @@ split is, we selected on that setting.</p>
 
 <h3>4.1 Models</h3>
 
-<p>The problem the baseline solves is that a reported gain must be measured
-against a competitor that was actually tried. We fit a random forest on the
-fingerprint: a bootstrap ensemble of CART trees whose splits maximise the
+<p>We fit a random forest on the fingerprint: a bootstrap ensemble of CART
+trees whose splits maximise the
 decrease in Gini impurity <i>G</i>(<i>S</i>) = 1 − Σ<sub><i>k</i></sub>
 <i>p</i><sub><i>k</i></sub><sup>2</sup> over a random subset of candidate bits,
 predicting the mean of per-tree class frequencies. Two properties make it the
@@ -340,7 +335,8 @@ Graph Isomorphism Network [17] from scratch on the molecular graph. GIN updates
 each atom by <i>h</i><sub><i>v</i></sub><sup>(<i>k</i>)</sup> =
 MLP<sup>(<i>k</i>)</sup>((1+ε)·<i>h</i><sub><i>v</i></sub><sup>(<i>k</i>−1)</sup>
 + Σ<sub><i>u</i>∈N(<i>v</i>)</sub><i>h</i><sub><i>u</i></sub><sup>(<i>k</i>−1)</sup>)
-and sum-pools atoms into a molecule vector; the sum aggregator and injective
+then reads the graph out by concatenating mean-pooled and max-pooled atom
+vectors. The sum over neighbours and the injective
 MLP make it as discriminative as the Weisfeiler–Lehman test, the theoretical
 reason to expect it to dominate a hashed fingerprint computed by a truncated
 version of the same procedure. The cost is four orders of magnitude more
@@ -530,17 +526,14 @@ improves on full coverage (0.4904), and it does so at every coverage level
 <p>PR-AUC depends on the positive rate of the pool it is computed on, and each
 rule retains a different number of actives, so the retained pools are not
 directly comparable and the PR-AUC column alone cannot carry the conclusion.
-The second column is the one that does: the confidence rules keep 23.7% and
-23.5% of the actives where a coin flip keeps 48.3% and the similarity rule
-54%. That is a statement about which molecules each rule throws away, and it
-does not depend on the metric. What we measured is therefore that
-confidence-based abstention discards most of the molecules a screen exists to
-find, and that a model-independent distance does not. We did not measure
+At 50% coverage, confidence-based filtering retained 23.7% of the actives and
+tree disagreement 23.5%, against 48.3% under random filtering and 54% under the
+similarity rule. That is a count of which molecules each rule discards, so it
+does not depend on the metric. We did not measure
 whether these signals rank individual <i>errors</i>; selective risk, AURC and
 error-detection AUROC would answer that, and we did not compute them.</p>
 
-<p>The mechanism is class imbalance, and §7.1 draws out why it should recur
-elsewhere. Calibration does not repair it, because calibration is a statement
+<p>Calibration does not repair this, because calibration is a statement
 about a population and abstention a question about an individual. A screening
 tool should not derive its "do not trust" marker from the model it is
 hedging.</p>
@@ -574,9 +567,8 @@ structures; the pose a user would be shown is usable in a quarter of cases.</p>
 <p>Figure 2 shows the tool, a FastAPI service over the committed models with a
 React interface, on the 50-molecule demonstration set: 24 EGFR or HER2
 inhibitors, 16 other kinase drugs and 10 non-kinase controls, resolved by name
-through the PubChem API [24]. Its behaviour follows
-from the results. The verdict is stated first and
-negatively, as 6 of 50 molecules sit inside both applicability domains, and the
+through the PubChem API [24]. Only 6 of the 50 demonstration molecules fell
+inside both applicability domains, and the verdict states that first. The
 applicability map plots each molecule's toxicity-side against its binding-side
 similarity with both thresholds drawn as lines, so the user sees the gate
 rather than being told about it; the threshold is a slider that re-judges every
@@ -617,54 +609,45 @@ rewarded for novelty (Appendix D).</p>
 
 <h3>7.1 Why these methods fit this data, and where the finding transfers</h3>
 
-<p>The fingerprint-plus-forest combination is matched to the data rather than a
-concession. A Morgan fingerprint is a sparse binary indicator of local
-substructures and an axis-aligned tree asks exactly the question that
-representation answers; with 6,143 molecules, 2,156 scaffolds and positive
-rates near 3%, the effective sample size for a rare endpoint is a few hundred
-actives, one to two orders of magnitude below where a trained graph encoder
-repays its parameters, and the learning curves show the two methods converging
-rather than diverging as data is added. A practitioner facing a dataset that is
-small, highly structured and severely imbalanced should budget effort for the
-split and the baseline rather than the architecture.</p>
+<p>A Morgan fingerprint is a sparse binary indicator of local substructures,
+and an axis-aligned tree asks exactly the question that representation answers:
+does this molecule contain this substructure. The data suit that pairing.
+The 6,143 molecules carry 12 sparse binary labels with 18.7% of the cells never
+measured and positive rates between 3.08% and 18.32%, and they fall into 2,156
+scaffold groups whose sizes span three decades (Figure 1), so the effective
+sample size for a rare endpoint is a few hundred actives. That is one to two
+orders of magnitude below where a trained graph encoder repays its parameters,
+and the learning curves of §6.2 bear it out: at 4,915 training molecules the
+gap between the graph network and the forest is −0.0032, inside a seed-to-seed
+spread of 0.02–0.03. On this dataset the representation does not appear to be
+what limits accuracy, so we spent the remaining effort on the split and the
+baseline.</p>
 
-<p>What made that pairing work is a property of this dataset rather than of
-chemistry in general, and it is visible in Figure 1. The 6,143 molecules carry
-12 sparse binary labels with 18.7% of the cells never measured and positive
-rates between 3.08% and 18.32%, and they are drawn from 2,156 scaffold groups
-whose sizes span three decades. A dataset that is small, correlated in blocks
-and severely imbalanced gives a high-capacity encoder very little to fit that
-is not already encoded in the substructure indicator, which is why the learning
-curves of §6.2 show the graph network and the forest converging rather than
-separating: at 4,915 training molecules the gap is −0.0032, inside a
-seed-to-seed spread of 0.02–0.03. On this dataset the representation does not
-appear to be what limits accuracy, which is why we spent the remaining effort
-on the split and the baseline instead.</p>
-
-<p>The abstention result rests on a mechanism that is not specific to
-chemistry. A classifier
+<p>The abstention finding may depend less on chemistry than on the label
+distribution. A classifier
 fitted at a 3–18% positive rate places most of its minority class near the
-decision boundary and most of the majority class far from it, so any rule that
-keeps the confident half keeps mostly predicted negatives: §6.3 measures 23.7%
-of the actives retained against 48.3% for a coin flip. Nothing in that
-reasoning depends on the input being a molecule, only on the label
-distribution, so we expect the same inversion wherever the positive class is
-both rare and the reason the model exists.</p>
+decision boundary and most of the majority class far from it, so a rule that
+keeps the confident half keeps mostly predicted negatives. That is the shape of
+our measurement in §6.3, where confidence-based filtering retained 23.7% of the
+actives against 48.3% for a random rule, and nothing in the reasoning is
+specific to molecules.</p>
 
-<p>Three domains outside chemistry have that shape. Fraud detection,
-rare-disease triage and defect detection all train on a rare positive class
-that is the whole point of the model, and all three are usually served with a
-confidence score. Our result says that score will abstain on the cases the
-system exists to catch, and that the repair is available without retraining
-anything: a distance or density signal computed in the input space, judged
-against the training set rather than against the model's own output.</p>
+<p>Fraud detection, rare-disease triage and defect
+detection share that shape: a rare positive class that is the point of the
+model, usually served with a confidence score. Whether the same inversion
+appears there is a question our data cannot answer, but it is one worth
+checking, and the repair we used needs no retraining, only a distance or
+density signal computed in the input space and judged against the training
+set.</p>
 
 <p>The boundary of that claim is the metric. Chemistry is a
 convenient place to measure it because the input space has a standard metric; a
 domain without one would need a learned density estimate, which reintroduces
-the dependence we removed. The split finding likewise applies wherever rows are
-grouped by a latent entity that is not a column of the table, such as the scaffold
-here, the patient or hospital in a clinical table. The transferable part is the
+the dependence we removed.</p>
+
+<p>The split finding transfers on different grounds. It applies wherever rows
+are grouped by a latent entity that is not a column of the table, such as the
+scaffold here or the patient in a clinical table, and what carries over is the
 procedure: identify the grouping variable, count how many groups straddle the
 default split (140–168 of 2,156 here), and report the same model under both
 protocols.</p>
@@ -756,8 +739,9 @@ Tox21 challenge. <i>Journal of Chemical Information and Modeling</i>,
 66(18):11547–11555, 2026. arXiv:2511.14744.</li>
 <li>Öztürk, H., Özgür, A., Ozkirimli, E. DeepDTA: Deep drug–target binding
 affinity prediction. <i>Bioinformatics</i>, 34(17):i821–i829, 2018.</li>
-<li>Nguyen, T. et al. GraphDTA: Predicting drug–target binding affinity with
-graph neural networks. bioRxiv 684662v2, 2019.</li>
+<li>Nguyen, T., Le, H., Quinn, T. P., Nguyen, T., Le, T. D., Venkatesh, S.
+GraphDTA: Predicting drug–target binding affinity with graph neural networks.
+<i>Bioinformatics</i>, 37(8):1140–1147, 2021.</li>
 <li>Praski, M., Adamczyk, J., Czech, W. Benchmarking pretrained molecular
 embedding models for molecular representation learning. arXiv:2508.06199, 2025
 (revised 2026).</li>
@@ -946,9 +930,6 @@ toxicity applicability domain and none inside the affinity domain
 (<code>experiments/smiles_generation/</code>).</p>
 
 <h3 class="excluded-from-page-limit">E. Model configurations</h3>
-<p class="small">Every value below is the one the committed code uses; the
-source file is named so a reader can check it rather than take our word for
-it.</p>
 <table class="tall">
 <thead><tr><th>Component</th><th>Configuration</th><th>Source</th></tr></thead>
 <tr><td>Toxicity random forest</td>

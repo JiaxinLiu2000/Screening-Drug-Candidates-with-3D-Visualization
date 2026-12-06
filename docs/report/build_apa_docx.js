@@ -264,13 +264,9 @@ const bodyContent = [
     "toxicity assays, and an explicit statement of whether the molecule is close enough to the " +
     "training data for either number to be worth reading; for human epidermal growth factor receptor " +
     "(EGFR) it also displays a predicted binding pose. We defend the claim that the third output is " +
-    "the main result: on our own data, model confidence is a worse guide to the " +
-    "model's errors than a coin flip, whereas a similarity computed without the model is a good one."),
-  body("The tool the proposal promised exists. The application section below is it, with the " +
-    "docking evaluation underneath it. What decides whether it is worth using turned out to be " +
-    "not its architecture but how far its score falls when the test set is built differently, so " +
-    "this report treats that penalty as the main result and the tool as the thing that has to " +
-    "survive it."),
+    "the main result: on the Tox21 scaffold split, filtering by model confidence retained fewer " +
+    "active labels than random filtering at the same coverage, while filtering by similarity to the " +
+    "training set retained more."),
 
   h1("Related Work"),
   h2("Published Literature"),
@@ -291,7 +287,7 @@ const bodyContent = [
   body("On the affinity side, DeepDTA " +
     "introduced the convolutional encoder pair for drug SMILES and protein sequences with the " +
     "concordance index as the ranking metric (Öztürk et al., 2018) and GraphDTA replaced the drug " +
-    "encoder with a graph network (Nguyen et al., 2019), but both evaluate under random splits of the " +
+    "encoder with a graph network (Nguyen et al., 2021), but both evaluate under random splits of the " +
     "interaction matrix, where most test pairs contain a molecule and a protein seen elsewhere in " +
     "training."),
   body("Three recent studies supply the controls our negative results need. Praski et al. (2025) " +
@@ -321,10 +317,9 @@ const bodyContent = [
   body("All three are competent and all three share one property: a single random split, a single " +
     "seed, and no measurement of how far the test molecules are from the training molecules. Their " +
     "scores sit around our own random-split forest (.8324) and roughly .05 above our scaffold-split " +
-    "forest, which is the margin we attribute to the split rather than the model. Our work is not " +
-    "better at their task; it is better at the question of what the number means, because we report " +
-    "the same estimator under five split protocols, five seeds, an independent dataset, and the " +
-    "benchmark's own folds."),
+    "forest, which is the margin we attribute to the split rather than the model. We extend these " +
+    "comparisons by evaluating the same estimator under five split protocols and five seeds, on an " +
+    "independent dataset, and on the benchmark's own folds."),
 
   h1("Data and Data Analysis"),
   body("Molecules are supplied as SMILES strings, a text encoding of atoms and bonds. All datasets " +
@@ -407,8 +402,7 @@ const bodyContent = [
     "below it once the test molecules were unseen. Because the cold-drug setting is closer to how " +
     "the tool is used than a random split is, we selected on that setting."),
   h2("Models"),
-  body("The problem the baseline solves is that a reported gain must be measured against a competitor " +
-    "that was actually tried. We fit a random forest on the fingerprint: a bootstrap ensemble of CART " +
+  body("We fit a random forest on the fingerprint: a bootstrap ensemble of CART " +
     "trees whose splits maximize the decrease in Gini impurity *G*(*S*) = 1 − Σ_{k} *p*_{k}^{2} over " +
     "a random subset of candidate bits, predicting the mean of per-tree class frequencies. Two " +
     "properties make it the right baseline: a split on one bit asks whether " +
@@ -420,7 +414,8 @@ const bodyContent = [
   body("To test whether a learned representation beats that fixed one, we train a graph isomorphism " +
     "network (GIN; Xu et al., 2019) from scratch on the molecular graph. GIN updates each atom by " +
     "*h*_{v}^{(k)} = MLP^{(k)}((1 + ε) · *h*_{v}^{(k−1)} + Σ_{u ∈ N(v)} *h*_{u}^{(k−1)}) and " +
-    "sum-pools atoms into a molecule vector; the sum aggregator and injective multilayer perceptron " +
+    "then reads the graph out by concatenating mean-pooled and max-pooled atom vectors. The sum " +
+    "over neighbours and the injective multilayer perceptron " +
     "(MLP) make it as discriminative as the Weisfeiler-Lehman test, which is the theoretical reason " +
     "to expect it to dominate a hashed fingerprint computed by a truncated version of the same " +
     "procedure. The cost is four orders of magnitude more parameters trained on 4,915 molecules. " +
@@ -561,14 +556,13 @@ const bodyContent = [
     "without reference to the model, improves on full coverage (.4904), at every coverage level " +
     "(Figure D1, Table D2)."),
   body("PR-AUC depends on the positive rate of the pool it is computed on, and each rule retains a " +
-    "different number of actives, so the PR-AUC column alone cannot carry the conclusion. The " +
-    "second column can: the confidence rules keep 23.7% and 23.5% of the actives where a coin flip " +
-    "keeps 48.3% and the similarity rule 54%. That is a statement about which molecules each rule " +
-    "discards and does not depend on the metric. We did not measure whether these signals rank " +
-    "individual *errors*; selective risk, the area under the risk-coverage curve and " +
-    "error-detection AUROC would answer that, and we did not compute them."),
-  body("The mechanism is class imbalance, and the discussion draws out why it should recur " +
-    "elsewhere. Calibration does not repair it, because calibration is a " +
+    "different number of actives, so the PR-AUC column alone cannot carry the conclusion. At 50% " +
+    "coverage, confidence-based filtering retained 23.7% of the actives and tree disagreement " +
+    "23.5%, against 48.3% under random filtering and 54% under the similarity rule. That is a count " +
+    "of which molecules each rule discards, so it does not depend on the metric. We did not measure " +
+    "whether these signals rank individual *errors*; selective risk, the area under the " +
+    "risk-coverage curve and error-detection AUROC would answer that, and we did not compute them."),
+  body("Calibration does not repair this, because calibration is a " +
     "statement about a population and abstention a question about an individual. A screening tool " +
     "should not derive its do-not-trust marker from the model it is hedging."),
   h2("Docking: Accuracy and Physical Validity Are Different Numbers"),
@@ -592,9 +586,9 @@ const bodyContent = [
   body("Figure 2 shows the tool, a FastAPI service over the committed models with a React interface, " +
     "on the 50-molecule demonstration set: 24 EGFR or HER2 inhibitors, 16 other kinase drugs and 10 " +
     "non-kinase controls, resolved by name through the PubChem application programming interface " +
-    "(Kim et al., 2023). Its behavior follows from the results rather than from " +
-    "taste. The verdict is stated first and negatively, as 6 of 50 molecules sit inside both " +
-    "applicability domains, and the applicability map plots each molecule's toxicity-side against " +
+    "(Kim et al., 2023). Only 6 of the 50 demonstration molecules fell inside both applicability " +
+    "domains, and the verdict states that first. The " +
+    "applicability map plots each molecule's toxicity-side against " +
     "its binding-side similarity with both thresholds drawn as lines; the threshold is a slider " +
     "that rejudges every row live. A molecule outside a domain keeps its row and its rank with the " +
     "score withheld, because dropping rows remaps every later prediction onto the wrong molecule."),
@@ -624,38 +618,34 @@ const bodyContent = [
 
   h1("Discussion"),
   h2("Why These Methods Fit These Data, and Where the Finding Transfers"),
-  body("The fingerprint-and-trees pairing is matched to these data. A " +
-    "Morgan fingerprint is a sparse binary indicator of local substructures and an axis-aligned " +
-    "tree asks exactly the question that representation answers; with 6,143 molecules, 2,156 " +
-    "scaffolds, and positive rates near 3%, the effective sample size for a rare endpoint is a few " +
-    "hundred actives, one to two orders of magnitude below where a trained graph encoder repays its " +
-    "parameters. A practitioner facing data that are small, highly structured and severely " +
-    "imbalanced should budget effort for the split and the baseline before the architecture."),
-  body("What makes that pairing fit is a property of this dataset rather than of chemistry in " +
-    "general, and it is visible in Figure 1: 12 sparse binary labels with 18.7% of the cells never " +
-    "measured, positive rates between 3.08% and 18.32%, and 2,156 scaffold groups whose sizes span " +
-    "three decades. Data that are small, correlated in blocks and severely imbalanced give a " +
-    "high-capacity encoder little to fit that the substructure indicator does not already encode, " +
-    "which is why the learning curves show the graph network and the forest converging: at 4,915 " +
-    "training molecules the gap is −.0032, inside a seed-to-seed spread of .02 to .03. On this " +
-    "dataset the representation does not appear to be what limits accuracy."),
-  body("The abstention result rests on a mechanism that is not specific to chemistry, and the " +
-    "argument for it does not mention molecules. A classifier fitted at a 3% to 18% positive rate " +
+  body("A Morgan fingerprint is a sparse binary indicator of local substructures, and an " +
+    "axis-aligned tree asks exactly the question that representation answers: does this molecule " +
+    "contain this substructure. The data suit that pairing. The 6,143 molecules carry 12 sparse " +
+    "binary labels with 18.7% of the cells never measured and positive rates between 3.08% and " +
+    "18.32%, and they fall into 2,156 scaffold groups whose sizes span three decades (Figure 1), so " +
+    "the effective sample size for a rare endpoint is a few hundred actives. That is one to two " +
+    "orders of magnitude below where a trained graph encoder repays its parameters, and the " +
+    "learning curves bear it out: at 4,915 training molecules the gap between the graph network and " +
+    "the forest is −.0032, inside a seed-to-seed spread of .02 to .03. On this dataset the " +
+    "representation does not appear to be what limits accuracy, so we spent the remaining effort on " +
+    "the split and the baseline."),
+  body("The abstention finding may depend less on chemistry than on the label distribution. A " +
+    "classifier fitted at a 3% to 18% positive rate " +
     "places most of its minority class near the decision boundary and most of the majority class far " +
-    "from it, so any rule that keeps the confident half keeps mostly predicted negatives: we measure " +
-    "23.7% of the actives retained against 48.3% for a coin flip. Nothing in that reasoning depends " +
-    "on the input being a molecule, only on the label distribution, so we expect the same inversion " +
-    "wherever the positive class is both rare and the reason the model exists."),
-  body("Fraud detection, rare-disease triage and defect detection have that shape: each trains on a " +
-    "rare positive class that is the point of the model, and each is usually served with a " +
-    "confidence score. Our result says that score will abstain on the cases the system exists to " +
-    "catch, and that the repair needs no retraining, only a distance or density signal computed in " +
-    "the input space and judged against the training set."),
+    "from it, so a rule that keeps the confident half keeps mostly predicted negatives. That is the " +
+    "shape of our measurement above, where confidence-based filtering retained 23.7% of the actives " +
+    "against 48.3% for a random rule, and nothing in the reasoning is specific to molecules."),
+  body("Fraud detection, rare-disease triage and defect detection share that shape: a " +
+    "rare positive class that is the point of the model, usually served with a " +
+    "confidence score. Whether the same inversion appears there is a question our data cannot " +
+    "answer, but it is one worth checking, and the repair we used needs no retraining, only a " +
+    "distance or density signal computed in the input space and judged against the training set."),
   body("The boundary of that claim is the metric. Chemistry is convenient because its input space " +
     "has a standard one; a domain without it would need a learned density estimate, which " +
-    "reintroduces the dependence we removed. The split finding applies wherever rows are grouped by " +
+    "reintroduces the dependence we removed."),
+  body("The split finding transfers on different grounds. It applies wherever rows are grouped by " +
     "a latent entity that is not a column of the table, such as the scaffold here or the patient in " +
-    "a clinical table, and the transferable part is the procedure: identify the grouping variable, " +
+    "a clinical table, and what carries over is the procedure: identify the grouping variable, " +
     "count how many groups straddle the default split (140 to 168 of 2,156 here), and report the " +
     "same model under both protocols."),
   h2("Comparison With Published Systems, and What the Project Taught Us"),
@@ -718,7 +708,7 @@ const REFERENCES = [
   "Landrum, G. (n.d.). *RDKit: Open-source cheminformatics* [Computer software]. https://www.rdkit.org",
   "Lin, Z., Akin, H., Rao, R., Hie, B., Zhu, Z., Lu, W., Smetanin, N., Verkuil, R., Kabeli, O., Shmueli, Y., dos Santos Costa, A., Fazel-Zarandi, M., Sercu, T., Candido, S., & Rives, A. (2023). Evolutionary-scale prediction of atomic-level protein structure with a language model. *Science*, *379*(6637), 1123-1130. https://doi.org/10.1126/science.ade2574",
   "Mayr, A., Klambauer, G., Unterthiner, T., & Hochreiter, S. (2016). DeepTox: Toxicity prediction using deep learning. *Frontiers in Environmental Science*, *3*, Article 80. https://doi.org/10.3389/fenvs.2015.00080",
-  "Nguyen, T., Le, H., Quinn, T. P., Nguyen, T., Le, T. D., & Venkatesh, S. (2019). *GraphDTA: Predicting drug-target binding affinity with graph neural networks*. bioRxiv. https://doi.org/10.1101/684662",
+  "Nguyen, T., Le, H., Quinn, T. P., Nguyen, T., Le, T. D., & Venkatesh, S. (2021). GraphDTA: Predicting drug-target binding affinity with graph neural networks. *Bioinformatics*, *37*(8), 1140-1147. https://doi.org/10.1093/bioinformatics/btaa921",
   "Öztürk, H., Özgür, A., & Ozkirimli, E. (2018). DeepDTA: Deep drug-target binding affinity prediction. *Bioinformatics*, *34*(17), i821-i829. https://doi.org/10.1093/bioinformatics/bty593",
   "Praski, M., Adamczyk, J., & Czech, W. (2025). *Benchmarking pretrained molecular embedding models for molecular representation learning*. arXiv. https://arxiv.org/abs/2508.06199",
   "Seidl, P., Vall, A., Hochreiter, S., & Klambauer, G. (2023). Enhancing activity prediction models in drug discovery with the ability to understand human language. In *Proceedings of the 40th International Conference on Machine Learning*. https://arxiv.org/abs/2303.03363",
@@ -833,7 +823,7 @@ const appendixD = [
       ["KronRLS (Öztürk et al., 2018)", ".782", "0.411"],
       ["SimBoost, gradient-boosted trees (Öztürk et al., 2018)", ".836", "0.222"],
       ["DeepDTA, CNN + CNN (Öztürk et al., 2018)", ".863", "0.194"],
-      ["GraphDTA, GIN (Nguyen et al., 2019)", ".891", "0.139"],
+      ["GraphDTA, GIN (Nguyen et al., 2021)", ".891", "0.139"],
       ["This work, tuned random forest", ".8420", "0.2297"],
     ],
     note: "CI = concordance index; MSE = mean squared error. Published figures use the authors' own " +
@@ -896,8 +886,6 @@ const appendixD = [
 const appendixE = [
   h1Break("Appendix E"),
   h1("Model Configurations"),
-  body("Every value below is the one the committed code uses; the source file is named so a reader " +
-    "can check it rather than take our word for it."),
   ...apaTable({
     number: "E1",
     title: "Model and Training Configuration, With the File That Defines Each Value",
