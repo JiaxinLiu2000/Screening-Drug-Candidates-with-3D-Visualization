@@ -40,9 +40,8 @@ Before recording:
 > against two hundred and twenty-nine proteins. Only a quarter of that matrix
 > has ever been measured in a laboratory.
 
-> The fourth number is ours. When our tool scores fifty well-known drugs, it
-> stands behind six of them. The other forty-four get a prediction with a
-> warning attached.
+> The fourth number is the one the demo answers: of those fifty, how many does
+> the tool actually stand behind?
 
 ## Slide 4 · Related work
 
@@ -52,20 +51,15 @@ Before recording:
 > baselines and below both neural papers. We did not reach the state of the art
 > and we do not claim to.
 
-> The second is Otter-Knowledge. It pairs a frozen protein language model with a
+> The second, Otter-Knowledge, pairs a frozen protein language model with a
 > fingerprint and reports Pearson 0.852. We measured 0.851, so it reproduces.
 
 ## Slide 5 · Data
 
 > Before any of that, the data. Five sources, one pipeline, one pattern. Each
-> row is the same standardiser,
-> the same fingerprint, the same forest; only the data changes. The easy column
-> is a random split, the hard column holds something back, and the gap is
-> negative in every row.
-
-> Row three is the control that convinced us. The original Tox21 challenge ships
-> its own official folds. On those we score 0.764, two thousandths from our
-> scaffold split and seven hundredths below our random one.
+> row is the same standardiser, the same fingerprint, the same forest; only the
+> data changes. The easy column is a random split, the hard column holds
+> something back, and the gap is negative in every row.
 
 ## Slide 6 · Processing
 
@@ -140,9 +134,9 @@ Before recording:
 
 | Time | Screen | Say |
 | --- | --- | --- |
-| 0–7 s | Click **Select all 50**, then **Screen 50 molecules** | "All of that sits behind one screen. Target is EGFR, the lung-cancer receptor, and these are fifty known drugs." |
-| 7–19 s | Point at the threshold, then the applicability map | "At the default threshold, six of the fifty are inside both models' domains. Each dot is one molecule; the axes are its similarity to each model's training set, and dragging the threshold re-judges every row live." |
-| 19–32 s | Open a result, then the Pocket tab | "Here is gefitinib: a calibrated toxicity panel, and under the Pocket tab a predicted pose, docked in advance in the same container the live button uses." |
+| 0–12 s | The launch screen: target picker, **How to read a row**, the example list | "All of that sits behind it. Target first: 229 proteins, 222 measured pairs for EGFR. The panel on the right is the key to a row — the bar is the measured range with the prediction on it, hatching means out of domain and the score stays hidden, and the two chips are the toxicity side and the binding side. Fifty molecules: 24 EGFR or HER2 drugs, 16 other kinase drugs, 10 controls. Select all fifty, screen." |
+| 12–26 s | The verdict, the applicability map, the threshold slider, the table | "Six of fifty are trusted by both models; 34 fail the toxicity domain and 24 the binding one. The map is every molecule on its similarity to the two training sets, the threshold is 0.40, and the slider re-judges all fifty live. The table is those six, with binding on the measured scale and the worst toxicity endpoint beside it." |
+| 26–40 s | Open rank 2 (M01), then the **Pocket** tab | "Both sides clear the threshold, 0.41 and 0.68, and binding is 13.57. Under the Pocket tab, the predicted pose: dashed lines to Met793, Thr790 and Lys745. Geometric contacts on the coordinates as drawn — only as right as the pose." |
 
 *Do not press **Predict binding pose**. That starts a live DiffDock job, about
 ten minutes on CPU. If anything is slow, stop clicking and talk.*
@@ -170,9 +164,9 @@ slide a moment, then stop recording.*
 | Slide | Words | At 145 wpm |
 | --- | ---: | ---: |
 | Slide 2 | 74 | 0:31 |
-| Slide 3 | 71 | 0:29 |
-| Slide 4 | 85 | 0:35 |
-| Slide 5 | 84 | 0:35 |
+| Slide 3 | 63 | 0:26 |
+| Slide 4 | 83 | 0:34 |
+| Slide 5 | 49 | 0:20 |
 | Slide 6 | 83 | 0:34 |
 | Slide 7 | 77 | 0:32 |
 | Slide 8 | 46 | 0:19 |
@@ -181,14 +175,15 @@ slide a moment, then stop recording.*
 | Slide 11 (hidden) | 47 | 0:19 |
 | Slide 12 | 45 | 0:19 |
 | Slide 13 | 29 | 0:12 |
-| Slide 14 | 106 | 0:44 |
+| Slide 14 | 191 | 1:19 |
 | Slide 15 | 25 | 0:10 |
 | Slide 16 | 2 | 0:01 |
-| **Total, hidden slides excluded** | **779** | **5:22** |
+| **Total, hidden slides excluded** | **819** | **5:39** |
 
 Durations are measured from this script at 145 words per minute and do not
 include slide transitions, the switch to the browser, or the pause the app takes
-to return results. Record the first half, measure it, then decide about slides 9
-and 11: restore them only if slides 2 to 7 came in under 2:40. If the recording
-runs long, cut the second paragraph of slides 3, 5 and 6 first, since the slide
-already shows those numbers.
+to return results. The demo is the longest section on purpose; slides 9 and 11
+are hidden and slide 5's Tox21 control was cut to pay for it. Record the first
+half, measure it, then decide: restore 9 and 11 only if slides 2 to 7 came in
+under 2:40. If the recording runs long, cut the second paragraph of slide 6
+first, since the slide already shows those numbers.
