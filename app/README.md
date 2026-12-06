@@ -38,7 +38,12 @@ Toxicity and binding are judged separately, because they are different models
 with different training sets: a molecule can resemble one and not the other.
 `n_in_domain` in the response counts toxicity only (`service.screen()`), so the
 interface derives its own tally rather than reusing it — see
-`app/frontend/src/lib/trust.ts`.
+`app/frontend/src/lib/trust.ts`. That tally is the figure the report quotes
+(6 of the 50 demo molecules at threshold 0.4), and a number formed in the
+browser traces to nothing, so `src/59_prebuild_demo_batch.py` records it in
+`results/demo_batch.json` under `verdict` and `src/15_data_audit.py`
+("Demo verdict") recomputes it from the rows and compares it with every written
+copy: the report, the APA build and the defence script.
 
 ## Setup
 

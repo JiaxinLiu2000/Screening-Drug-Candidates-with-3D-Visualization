@@ -1,9 +1,15 @@
 {
   "generated_by": "src/59_prebuild_demo_batch.py",
-  "generated_at": "2026-12-04T19:29:20+00:00",
-  "seconds": 26.17,
+  "generated_at": "2026-12-06T00:12:53+00:00",
+  "seconds": 10.36,
   "target_id": "P00533",
   "domain_threshold": 0.4,
+  "verdict": {
+    "trusted_both": 6,
+    "in_domain_toxicity": 16,
+    "in_domain_affinity": 26,
+    "definition": "trusted_both counts molecules inside the toxicity and the affinity applicability domain at domain_threshold; result.n_in_domain counts the toxicity domain alone"
+  },
   "smiles": [
     "COc1cc2ncnc(Nc3ccc(F)c(Cl)c3)c2cc1OCCCN1CCOCC1",
     "C#Cc1cccc(Nc2ncnc3cc(OCCOC)c(OCCOC)cc23)c1",

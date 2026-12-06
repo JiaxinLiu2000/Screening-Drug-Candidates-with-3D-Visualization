@@ -39,6 +39,35 @@ SELF = "src/59_prebuild_demo_batch.py"
 #: poses are all about.
 TARGET = "P00533"
 
+def verdict(result: dict) -> dict:
+    """The counts the launch board shows, under the interface's definition.
+
+    `service.screen` returns `n_in_domain`, which counts the toxicity domain
+    only, so the headline the interface states -- how many molecules are inside
+    *both* domains -- existed nowhere but in the browser
+    (`app/frontend/src/lib/trust.ts`). The report quotes that headline, so it is
+    recorded here, next to the rows it is computed from, and re-derived by
+    `src/15_data_audit.py`.
+
+    The threshold is the one the batch was screened at, so `in_domain` as the
+    backend decided it is authoritative; the frontend only recomputes when the
+    reader moves the slider.
+    """
+    def inside(domain: object) -> bool:
+        return isinstance(domain, dict) and domain.get("in_domain") is True
+
+    rows = result["rows"]
+    tox = [inside(r.get("applicability_toxicity")) for r in rows]
+    aff = [inside(r.get("applicability_affinity")) for r in rows]
+    return {
+        "trusted_both": sum(1 for t, a in zip(tox, aff) if t and a),
+        "in_domain_toxicity": sum(tox),
+        "in_domain_affinity": sum(aff),
+        "definition": "trusted_both counts molecules inside the toxicity and "
+                      "the affinity applicability domain at domain_threshold; "
+                      "result.n_in_domain counts the toxicity domain alone",
+    }
+
 
 def build(threshold: float) -> int:
     from app.backend import demo_batch, main, service
@@ -60,12 +89,14 @@ def build(threshold: float) -> int:
               f"scored, starting with {failed[0]}", file=sys.stderr)
         return 1
 
+    counts = verdict(result)
     doc = {
         "generated_by": SELF,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "seconds": round(seconds, 2),
         "target_id": TARGET,
         "domain_threshold": threshold,
+        "verdict": counts,
         "smiles": smiles,
         # Not decoration: the reader refuses the file when either has moved on.
         "examples_sha256": demo_batch.digest(demo_batch.EXAMPLES),
@@ -81,7 +112,10 @@ def build(threshold: float) -> int:
     size_kb = demo_batch.PATH.stat().st_size / 1024
     print(f"wrote {demo_batch.PATH.relative_to(ROOT)} "
           f"({size_kb:.0f} KB, {result['n_scored']}/{result['n_input']} scored, "
-          f"{result['n_in_domain']} in domain) in {seconds:.1f} s.")
+          f"{counts['trusted_both']} trusted by both models, "
+          f"{counts['in_domain_toxicity']} in the toxicity domain, "
+          f"{counts['in_domain_affinity']} in the affinity domain) "
+          f"in {seconds:.1f} s.")
     return 0
 
 
@@ -99,9 +133,24 @@ def check() -> int:
               "reason is on the warning line above.", file=sys.stderr)
         return 1
     rows = doc["result"]["rows"]
+    recorded = doc.get("verdict")
+    derived = verdict(doc["result"])
+    if recorded is None:
+        print("the file predates the verdict block; rebuild it with "
+              f"`python {SELF}`.", file=sys.stderr)
+        return 1
+    disagree = {k: (recorded.get(k), v) for k, v in derived.items()
+                if k != "definition" and recorded.get(k) != v}
+    if disagree:
+        print("the recorded verdict does not describe the rows: "
+              + "; ".join(f"{k} says {a}, rows give {b}"
+                          for k, (a, b) in disagree.items()), file=sys.stderr)
+        return 1
     print(f"ok: {len(rows)} rows for {doc['target_id']} at threshold "
-          f"{doc['domain_threshold']}, built {doc.get('generated_at', '?')}.")
-    return 0
+          f"{doc['domain_threshold']}, built {doc.get('generated_at', '?')}; "
+          f"{derived['trusted_both']} trusted by both models "
+          f"({derived['in_domain_toxicity']} toxicity, "
+          f"{derived['in_domain_affinity']} affinity).")
 
 
 def main_() -> int:

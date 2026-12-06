@@ -1553,6 +1553,96 @@ def _():
            else "both hand-written copies agree"))
 
 
+def _spell(n: int) -> str:
+    """English for a number below 100, as the defence script writes it."""
+    ones = ("zero", "one", "two", "three", "four", "five", "six", "seven",
+            "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+            "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+    tens = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy",
+            "eighty", "ninety")
+    if n < 20:
+        return ones[n]
+    return tens[n // 10] + ("" if n % 10 == 0 else f"-{ones[n % 10]}")
+
+
+@check("Demo verdict", "the headline the report quotes is the one the rows give")
+def _():
+    """The one number in the report that is computed in the browser.
+
+    `service.screen` returns `n_in_domain`, the toxicity domain only. The
+    verdict the interface states, and the report quotes -- how many of the 50
+    demo molecules sit inside *both* applicability domains -- is an
+    intersection that `app/frontend/src/lib/trust.ts` forms at render time, so
+    until `src/59_prebuild_demo_batch.py` started recording it no artefact held
+    it. Recomputed here from the committed rows and compared against every copy
+    a reader sees: the recorded block, the submitted report, the APA build and
+    the defence script.
+    """
+    batch_path = paths.ROOT / "results" / "demo_batch.json"
+    if not batch_path.exists():
+        return None, (f"{rel(batch_path)} absent; run "
+                      f"src/59_prebuild_demo_batch.py")
+    doc = json.loads(batch_path.read_text(encoding="utf-8"))
+    rows = doc["result"]["rows"]
+
+    def inside(domain: object) -> bool:
+        return isinstance(domain, dict) and domain.get("in_domain") is True
+
+    tox = [inside(r.get("applicability_toxicity")) for r in rows]
+    aff = [inside(r.get("applicability_affinity")) for r in rows]
+    derived = {
+        "trusted_both": sum(1 for t, a in zip(tox, aff) if t and a),
+        "in_domain_toxicity": sum(tox),
+        "in_domain_affinity": sum(aff),
+    }
+    n = len(rows)
+    both = derived["trusted_both"]
+
+    problems = []
+    recorded = doc.get("verdict")
+    if not isinstance(recorded, dict):
+        problems.append("demo_batch.json records no verdict block")
+    else:
+        for key, value in derived.items():
+            if recorded.get(key) != value:
+                problems.append(f"verdict.{key} says {recorded.get(key)}, "
+                                f"the rows give {value}")
+    if doc["result"].get("n_in_domain") != derived["in_domain_toxicity"]:
+        problems.append(f"result.n_in_domain says "
+                        f"{doc['result'].get('n_in_domain')}, the toxicity "
+                        f"domain holds {derived['in_domain_toxicity']}")
+
+    # The copies a reader sees. Each is hand-written prose, which is exactly
+    # why it is parsed from the file rather than trusted.
+    quoted = {
+        "docs/report/report.html": [f"{both} of {n} molecules sit inside both",
+                                    f"{both} of {n} trusted by both models"],
+        "docs/report/build_apa_docx.js": [f"{both} of {n} molecules sit inside both"],
+        "docs/slides/final-presentation-script.md": [
+            f"{_spell(both).capitalize()} of {_spell(n)} trusted by both models",
+            f"{_spell(n - derived['in_domain_toxicity']).capitalize()} are outside",
+        ],
+    }
+    for name, phrases in quoted.items():
+        path = paths.ROOT / name
+        if not path.exists():
+            problems.append(f"{name} absent")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for phrase in phrases:
+            if phrase not in text:
+                problems.append(f"{name} does not say '{phrase}'")
+
+    return not problems, (
+        f"{n} demo molecules at threshold {doc['domain_threshold']} against "
+        f"{doc['target_id']}: {both} inside both domains "
+        f"({derived['in_domain_toxicity']} toxicity, "
+        f"{derived['in_domain_affinity']} affinity); "
+        + ("; ".join(problems) if problems
+           else "the recorded verdict, the report, the APA build and the "
+                "defence script all agree"))
+
+
 @check("Target sets", "the draw pool and the model cover the same proteins")
 def _():
     """Everything that can be selected must be drawable and scorable.
