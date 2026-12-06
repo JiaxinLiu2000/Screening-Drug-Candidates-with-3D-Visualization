@@ -1,0 +1,13 @@
+{
+  "generated_by": "src/60_scaffold_distribution.py",
+  "source": "splits/scaffolds.csv",
+  "n_molecules": 6143,
+  "n_groups": 2156,
+  "n_singleton_groups": 1658,
+  "n_acyclic_molecules": 862,
+  "largest_group_size": 1260,
+  "largest_group_scaffold": "c1ccccc1",
+  "share_in_largest_group": 0.2051,
+  "share_in_top_10_groups": 0.2784,
+  "share_in_top_100_groups": 0.4219
+}
