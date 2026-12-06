@@ -1,198 +1,186 @@
 # Presentation script
 
 Deck: `docs/slides/final-presentation-en.pptx` (16 slides, Rhine Lab template).
-Target length **5:00**, hard limits 4:00–6:00. Word counts assume ~145 words per minute.
+Target **5:00**, hard limits 4:00–6:00. Word counts assume ~145 words per minute.
+
+The Word copy handed in with the recording is `Final Presentation Script.docx`;
+this file is the same script in the repository. Slides 9 and 11 are hidden in
+the slide show and restored only if the first half comes in short.
 
 Before recording:
-1. Backend on `:18731`, frontend on `:18732`, one warm-up run already done (first request takes ~15 s).
-2. Browser open on the launch screen, EGFR selected, **Example molecules** panel closed.
-3. Slide 1 auto-advances after about six seconds. Start the recording on slide 2, not slide 1.
-4. Never read a slide aloud. Every line below adds something the slide does not say.
+
+1. Backend on `:18731`, frontend on `:18732`, one warm-up run already done. The
+   first request after a cold start takes about fifteen seconds.
+2. Browser open on the launch screen with EGFR selected and the **Example
+   molecules** panel closed.
+3. Slides 9 and 11 are hidden in the slide show. They are the learning curve and
+   the embedding shuffle; restore them only if the recorded first half comes in
+   under 2:40.
+4. Slide 1 auto-advances after about six seconds. Start recording on slide 2.
+5. Never read a slide aloud. Every line below adds something the slide does not
+   say.
 
 ---
 
-## Slide 2 · Title (0:00–0:15)
+## Slide 2 · Title
 
-> Finding a drug is a search problem with a brutal budget. About fourteen of every hundred
-> candidates that reach a human trial are approved, and the industry spends roughly two and a
-> half billion dollars for each one that survives. We built a tool that ranks molecules against a
-> protein before any of that money is spent, and spends most of its effort on the harder question:
+> Finding a drug is a search problem with a brutal budget. About fourteen of
+> every hundred candidates that reach a human trial are approved, and the
+> industry spends roughly two and a half billion dollars for each one that
+> survives. We built a tool that ranks molecules against a protein before any of
+> that money is spent, and spends most of its effort on the harder question:
 > when is the ranking not worth believing.
 
-Hold eye contact here. Do not say "today I will talk about".
+*Hold eye contact. Do not say "today I will talk about".*
 
-## Slide 3 · Why screening (0:15–0:50)
+## Slide 3 · Why screening
 
-> Those two numbers set the economics. The third one is the data we have: a hundred and
-> seventeen thousand measured drug–protein pairs, two thousand molecules against two hundred and
-> twenty-nine proteins. Only a quarter of that matrix has ever been measured in a laboratory, and
-> filling in the rest is exactly what a model is for.
->
-> The fourth number is ours, and it is the honest one. When our own tool scores fifty well-known
-> drugs, it stands behind six of them. The other forty-four get a prediction with a warning
-> attached, and that warning is the part of this project we are most confident in.
+> Those two numbers set the economics. The third is the data we have: a hundred
+> and seventeen thousand measured drug–protein pairs, two thousand molecules
+> against two hundred and twenty-nine proteins. Only a quarter of that matrix
+> has ever been measured in a laboratory.
 
-## Slide 4 · Related work (0:50–1:20)
+> The fourth number is ours. When our tool scores fifty well-known drugs, it
+> stands behind six of them. The other forty-four get a prediction with a
+> warning attached.
 
-> Two papers gave us the yardstick. DeepDTA and GraphDTA both report concordance index on the
-> KIBA benchmark, so we recomputed that same metric on our own folds: our tuned random forest
-> reaches 0.842, which sits above the classical baselines and below both neural papers. We did not
-> reach the state of the art and we do not claim to.
->
-> The second is Otter-Knowledge. It freezes a protein language model, pairs it with a plain
-> molecular fingerprint, and reports Pearson 0.852. We rebuilt that recipe and measured 0.851, so
-> the paper reproduces. Then we asked a question it does not ask, and that became our third result.
->
-> The third card is a repository we read and deliberately did not imitate. Its docking function
-> falls back to a heuristic score when the real engine fails, and still labels the output
-> `vina_score`. Every number our application shows names the method that produced it.
+## Slide 4 · Related work
 
-## Slide 5 · Data (1:20–1:45)
+> Two papers gave us the yardstick. DeepDTA and GraphDTA both report concordance
+> index on KIBA, so we recomputed that metric on our own folds: our tuned random
+> forest reaches 0.842, above the classical baselines and below both neural
+> papers. We did not reach the state of the art and we do not claim to.
 
-> Five sources, one pipeline, one pattern. Each row is the same standardiser, the same
-> fingerprint, the same forest; only the data changes. The easy column is a random split, the hard
-> column holds something back, and the gap is negative in every row.
->
-> Row three is the control that convinced us. The original Tox21 challenge ships its own official
-> folds. Run on those, we score 0.764, which is two thousandths from our scaffold split and seven
-> hundredths below our random one. The hard number was the honest one all along.
+> The second is Otter-Knowledge. It freezes a protein language model, pairs it
+> with a molecular fingerprint, and reports Pearson 0.852. We rebuilt that
+> recipe and measured 0.851, so the paper reproduces.
 
-## Slide 6 · Processing (1:45–2:05)
+## Slide 5 · Data
 
-> A molecule arrives as a line of text, so every one of them takes these five steps. Eight strings
-> out of seven thousand are not chemistry at all. Two hundred and forty-three compounds appear
-> twice under different names and get merged by a majority vote over their labels. Fourteen hundred
-> are outside the size and element range we are willing to model.
->
-> That last filter matters later: the forest confidently predicts ninety-four percent
-> mitochondrial toxicity for cyclohexanol, a molecule with seven heavy atoms that this filter
-> removed from training. The model has no idea it is extrapolating. Something else has to know.
+> Five sources, one pipeline, one pattern. Each row is the same standardiser,
+> the same fingerprint, the same forest; only the data changes. The easy column
+> is a random split, the hard column holds something back, and the gap is
+> negative in every row.
 
-## Slide 7 · Split design (2:05–2:30)
+> Row three is the control that convinced us. The original Tox21 challenge ships
+> its own official folds. On those we score 0.764, two thousandths from our
+> scaffold split and seven hundredths below our random one.
 
-> This is the single most useful analysis we ran. One dataset, one model, five definitions of
-> "held out", and Pearson correlation moves from 0.82 to 0.49.
->
-> The subtlety is in rows two and four. A held-out molecule is not a held-out chemotype: the
-> median new drug still has a training neighbour at Tanimoto 0.67, because these benchmarks are
-> dense series of analogues. Hold out whole scaffolds and that neighbour drops to 0.47 and the
-> score follows. How hard a benchmark is, is a design decision, and it moved our results further
-> than any architecture we tried.
+## Slide 6 · Processing
 
-## Slide 8 · Method (2:30–2:50)
+> A molecule arrives as a line of text, so every one takes these five steps.
+> Eight strings out of seven thousand are not chemistry at all, two hundred and
+> forty-three compounds appear twice under different names, and fourteen hundred
+> fall outside the size and element range we model.
 
-> Four encoders, one prediction head. The head, the folds, the seeds and the loss are identical
-> everywhere, so any difference between these rows is a difference in how the molecule is
-> represented.
->
-> The forest is the control, and we tuned it before we compared anything to it. The graph network
-> learns its own features from the molecular graph. ChemBERTa reads molecules as text. The last one
-> never trains the protein side at all. Row five is not an encoder: it is the calibration and the
-> distance check that decide whether a number is allowed to be shown.
+> That last filter matters later. The forest confidently predicts ninety-four
+> percent mitochondrial toxicity for cyclohexanol, a molecule this filter
+> removed from training. The model has no idea it is extrapolating. Something
+> else has to know.
 
-## Slide 9 · Result 1 (2:50–3:05)
+## Slide 7 · Split design
 
-> Comparing two models at one training-set size cannot tell you whether the loser simply ran out
-> of data. So we shrank the training fold and kept validation and test fixed. The graph network
-> leads by 0.024 at two hundred and forty-six molecules, and trails by 0.003 at five thousand. Both
-> curves are still climbing, and the gap never leaves the seed-to-seed noise. A 1.2-million
-> parameter network buys nothing over fingerprints at this scale.
+> This is the single most useful analysis we ran. One dataset, one model, five
+> definitions of held out, and Pearson correlation moves from 0.82 to 0.49.
 
-## Slide 10 · Result 2 (3:05–3:25)
+> The subtlety is in rows two and four. A held-out molecule is not a held-out
+> chemotype: the median new drug still has a training neighbour at Tanimoto
+> 0.67. Hold out whole scaffolds and that neighbour drops to 0.47, and the score
+> follows.
 
-> One hyperparameter. The forest's default lets each tree split look at about forty-five of the two
-> thousand fingerprint bits. Open that up and Pearson moves from 0.78 to 0.82, which is a bigger
-> change than almost any architecture difference we measured, and the pretrained model's lead falls
-> from 0.067 to 0.029.
->
-> Look at the right-hand group. On a protein the model has never seen, the pretrained network is
-> the worst of the three. A margin measured against an untuned baseline measures the tuning as much
-> as the model.
+## Slide 8 · The two models behind the demo
 
-## Slide 11 · Result 3 (3:25–3:45)
+> One detail about that last chart: it combines several forest setups, and its
+> last bar averages four of them. For the demo we use a random forest for
+> toxicity and Extra Trees for binding. We chose Extra Trees on how it scored on
+> molecules it had never seen.
 
-> Here is the question Otter-Knowledge does not ask. We gave every protein a different protein's
-> embedding, one for one: biology destroyed, identity preserved. On the random split that costs
-> almost nothing, so a six-hundred-and-fifty-million parameter encoder is mostly answering "which
-> protein is this".
->
-> On a protein never seen in training the same swap costs five times as much, so the biology is
-> real, it is just invisible on the split the field reports most. And the orange bar on the right
-> is the embarrassing one: deleting the protein input entirely beats keeping it.
+## Slide 9 · Learning curve — hidden, restore only if ahead of schedule
 
-## Slide 12 · Result 4 (3:45–4:05)
+> With two hundred and forty-six training molecules the graph network was
+> slightly ahead. With the full training set the forest was slightly ahead.
+> Across the sizes we tested we did not see a consistent winner.
 
-> We tested the two confidence signals any machine learning course would suggest, and both are
-> worse than abstaining at random. Dropping the least certain half of the molecules takes
-> precision-recall from 0.40 to 0.21 and throws away three quarters of the real positives.
->
-> The reason is structural. Toxicity positives are three to eighteen percent of each endpoint, so
-> the uncertain region is the positive region. Accuracy goes up, which is exactly why accuracy is
-> the wrong thing to watch. What works is not an uncertainty at all but a distance: how similar is
-> this molecule to anything we trained on. "Have I seen chemistry like this" is answerable when
-> "how sure am I" is not, and that became a column in the product.
+## Slide 10 · The ranking changed on new molecules
 
-## Slide 13 · Result 5 (4:05–4:20)
+> On random pairs the neural model came out ahead. On new molecules its
+> correlation dropped to point five eight, below the tuned forest. That second
+> test is closer to how the app is used, so that is the test we selected on.
 
-> The 3D half. DiffDock searches the whole protein and puts its top pose within two ångströms of
-> the crystal structure in three quarters of twenty EGFR complexes. Vina, given the pocket, gets
-> forty-one percent, though a correct pose is among its nine in seventy-six: it finds the answer
-> and mis-ranks it. And on PDBbind, a different curator with a different measurement, only sixty-two
-> percent of targets are even ranked in the right direction. Redocking is the easiest docking task
-> there is; treat all three as sanity checks.
+## Slide 11 · Shuffled embeddings — hidden, restore only if ahead of schedule
 
-## Slide 14 · Demo (4:20–5:30), switch to the browser
+> We gave every protein another protein's embedding. On random pairs the score
+> fell by about five hundredths, which suggests the model could still recognise
+> familiar proteins after we shuffled what each vector stood for.
 
-Live, on the fifty built-in molecules. Say these things while clicking:
+## Slide 12 · Which molecules each rule discards
 
-1. **Launch.** "Target is EGFR, the lung-cancer receptor. Fifty molecules ready to go:
-   twenty-four EGFR drugs, sixteen other kinase drugs, ten non-kinase controls like aspirin and
-   caffeine that should be out of scope." Click *Select all 50*, then *Screen 50 molecules*.
-2. **Verdict.** "Six of fifty trusted by both models. Thirty-four are outside the toxicity
-   model's domain, twenty-four outside the binding model's."
-3. **Applicability map.** "Each axis is similarity to that model's training set. Only the
-   top-right box is trusted. Drag the threshold and the whole table re-judges live."
-4. **A hatched row.** Point at it: "This molecule has a score. We refuse to show it until you
-   click, because the distance test says we have no business predicting it."
-5. **Molecule sheet (M01, gefitinib).** "Predicted binding 13.6, top toxicity endpoint
-   oxidative stress at forty-seven percent, and that percentage is isotonic-calibrated, not a raw
-   model score. The circled atoms are the ones whose masking changes the prediction most."
-6. **Pocket tab.** "This is a DiffDock pose into the experimental EGFR structure, docked in
-   advance in the same container the live button uses. The panel says it is a prediction, names the
-   receptor, and reports the PoseBusters validity count. Twenty-two of twenty-two here."
+> We kept half the test set. Filtering by model confidence kept twenty-four
+> percent of the active labels. Random selection kept forty-eight. Keeping the
+> molecules most similar to the training set did best here, at fifty-four
+> percent.
 
-If anything is slow, stop clicking and talk. Do **not** press *Predict binding pose*: that runs a
-live DiffDock job, about ten minutes on CPU.
+## Slide 13 · Poses
 
-## Slide 15 · What we learned (5:30–5:50)
+> Fifteen of twenty predicted poses landed within two ångströms of the crystal
+> pose. Only five passed both that distance check and the physical-validity
+> checks.
 
-> Four things we expected going in, four things the data said. The useful results here are
-> negative ones, and they only exist because every comparison had a control: a tuned baseline, a
-> shuffled embedding, a random abstention, an external dataset.
->
-> What we would tell anyone starting this: the split you choose moves your headline number by more
-> than your architecture does, and a model that cannot say "I don't know" is not finished.
+## Slide 14 · Demo — switch to the browser
 
-## Slide 16 · Close (5:50–6:00)
+*Say these while clicking. Keep moving; the screen is the evidence.*
+
+| Time | Screen | Say |
+| --- | --- | --- |
+| 0–7 s | Click **Select all 50**, then **Screen 50 molecules** | "Target is EGFR, the lung-cancer receptor, and these are fifty known drugs." |
+| 7–19 s | Point at the threshold, then the applicability map | "At the default threshold, six of the fifty are inside both models' domains. Each dot is one molecule; the axes are its similarity to each model's training set, and dragging the threshold re-judges every row live." |
+| 19–32 s | Open a result, then the Pocket tab | "Here is gefitinib: a calibrated toxicity panel, and under the Pocket tab a predicted pose, docked in advance in the same container the live button uses." |
+
+*Do not press **Predict binding pose**. That starts a live DiffDock job, about
+ten minutes on CPU. If anything is slow, stop clicking and talk.*
+
+*If asked about the six: that is the default threshold of 0.4 with EGFR as the
+target. Twenty-one at 0.3, two at 0.5. It is a property of the gate, not of the
+molecules.*
+
+## Slide 15 · What changed in the tool
+
+> The split changed which model we chose. The filtering experiment changed what
+> we show next to every prediction.
+
+## Slide 16 · Close
 
 > Thank you.
 
-Do not read the AI statement aloud; it is on the slide for the record.
+*Do not read the AI statement aloud; it is on the slide for the record. Hold the
+slide a moment, then stop recording.*
 
 ---
 
-## Timing discipline
+## Timing
 
-| Section | Target | Cumulative |
-|---|---|---|
-| Title + why | 0:50 | 0:50 |
-| Related work | 0:30 | 1:20 |
-| Data + processing + splits | 1:10 | 2:30 |
-| Method | 0:20 | 2:50 |
-| Results 1–5 | 1:30 | 4:20 |
-| Demo | 1:10 | 5:30 |
-| Close | 0:30 | 6:00 |
+| Slide | Words | At 145 wpm |
+| --- | ---: | ---: |
+| Slide 2 | 73 | 0:30 |
+| Slide 3 | 72 | 0:30 |
+| Slide 4 | 87 | 0:36 |
+| Slide 5 | 80 | 0:33 |
+| Slide 6 | 83 | 0:34 |
+| Slide 7 | 72 | 0:30 |
+| Slide 8 | 49 | 0:20 |
+| Slide 9 (hidden) | 36 | 0:15 |
+| Slide 10 | 45 | 0:19 |
+| Slide 11 (hidden) | 38 | 0:16 |
+| Slide 12 | 40 | 0:17 |
+| Slide 13 | 26 | 0:11 |
+| Slide 14 | 82 | 0:34 |
+| Slide 15 | 19 | 0:08 |
+| Slide 16 | 2 | 0:01 |
+| **Total, hidden slides excluded** | **728** | **5:01** |
 
-If you are behind at slide 11, cut the orange-bar sentence on slide 11 and the PDBbind sentence on
-slide 13; both are already on the slides. If you are ahead, add the cyclohexanol story on slide 6
-and the Tox21-challenge control on slide 5, which are the two strongest pieces of evidence.
+Durations are measured from this script at 145 words per minute and do not
+include slide transitions, the switch to the browser, or the pause the app takes
+to return results. Record the first half, measure it, then decide about slides 9
+and 11: restore them only if slides 2 to 7 came in under 2:40. If the recording
+runs long, cut the second paragraph of slides 3, 5 and 6 first, since the slide
+already shows those numbers.
