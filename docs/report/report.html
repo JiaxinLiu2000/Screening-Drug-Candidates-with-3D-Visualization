@@ -77,7 +77,7 @@ Visualization: What the Benchmark Score Measures</h1>
 
 <div class="authors"><b>Jiaxin Liu</b> (MS Artificial Intelligence, Year 1) &nbsp;·&nbsp;
 <b>Zhenyu Wang</b> (MS Computer Science, Year 2)</div>
-<div class="affil">CS 6140 Machine Learning, Northeastern University — final project report</div>
+<div class="affil">CS 6140 Machine Learning, Northeastern University · final project report</div>
 
 <div class="abstract">
 <b>Abstract.</b> Virtual screening ranks candidate molecules before any are
@@ -125,8 +125,8 @@ uninformative and even ROC-AUC flatters a model that never finds a rare active.
 The molecules are <i>not independent</i>: 2,156 Bemis–Murcko scaffolds cover
 6,143 molecules and one benzene scaffold covers 1,260 of them, so a random
 split puts near-relatives of training molecules into the test set and measures
-interpolation rather than generalisation. And the quantity a user needs —
-whether <i>this</i> prediction can be trusted — is not the quantity a benchmark
+interpolation rather than generalisation. And the quantity a user needs,
+whether <i>this</i> prediction can be trusted, is not the quantity a benchmark
 reports, which is an average over a test set the user does not have.</p>
 
 <p>Non-technically, our tool takes a list of molecules and a target protein and
@@ -134,12 +134,12 @@ returns, per molecule, a predicted binding score, a predicted probability of
 being flagged on each of twelve toxicity assays, and an explicit statement of
 whether the molecule is close enough to the training data for either number to
 be worth reading; for human EGFR it also displays a predicted binding pose. We
-defend the claim that the third output is the main result rather than a nicety:
+defend the claim that the third output is the main result:
 on our own data, model confidence is a worse guide to the model's errors than a
 coin flip, while a similarity computed without the model is a good one.</p>
 
-<p>The tool the proposal promised exists — §6.5 is it, with §6.4 the docking
-evaluation underneath it — but what decides whether it is worth using turned
+<p>The tool the proposal promised exists. Section 6.5 is it, with §6.4 the
+docking evaluation underneath it. What decides whether it is worth using turned
 out to be not its architecture but how far its score falls when the test set is
 built differently, so this report treats that penalty as the main result and
 the tool as the thing that has to survive it.</p>
@@ -175,7 +175,7 @@ where most test pairs contain a molecule and a protein seen elsewhere in
 training.</p>
 
 <p>Three recent studies supply the controls that make our negative results
-interpretable rather than merely disappointing. Praski et al. evaluated 28
+interpretable. Praski et al. evaluated 28
 pretrained molecular embedding models across 25 classification datasets and
 found that every neural model except one (CheMeleon) failed to outperform the
 classical count-based ECFP fingerprint [8]. ToxBench audited Tox21-style
@@ -222,7 +222,7 @@ passes through a single pipeline: parsing, salt stripping, canonicalisation,
 deduplication by InChIKey, and a heavy-atom and element filter. On Tox21 that
 funnel is 7,831 input rows, minus 8 parse failures, minus 243 duplicate rows
 merged by InChIKey, minus 1,437 filtered compounds (1,263 too small, 102 with a
-disallowed element, 72 too large), leaving <b>6,143</b> molecules;
+disallowed element, 72 too large), leaving 6,143 molecules;
 stereochemistry is dropped, so no model here can express stereo-dependent
 activity. The notebooks of §2.2 model the 7,831 raw rows, so roughly a fifth of
 their molecules are fragments or salts we remove.</p>
@@ -270,13 +270,13 @@ their linkers and deletes the side chains.</p>
 
 <p>The scaffold distribution is what makes a random split optimistic, and it is
 severely unbalanced (Figure 1): the 6,143 molecules fall into 2,156 Murcko scaffolds, of
-which 1,658 are singletons, 862 molecules are acyclic, and the largest group —
-unsubstituted benzene — holds 1,260 molecules
+which 1,658 are singletons, 862 molecules are acyclic, and the largest group,
+unsubstituted benzene, holds 1,260 molecules
 (<code>results/scaffold_audit.json</code>), so grouping by scaffold moves large
 correlated blocks across the split. Measured on the committed split index
 files, a random split puts 140 to 168 scaffold groups in both the training and
-the test fold across five seeds, covering 3,346 to 3,466 molecules — 54% to 56%
-of the dataset sits in a group that straddles the split — while a scaffold
+the test fold across five seeds, covering 3,346 to 3,466 molecules, so 54% to
+56% of the dataset sits in a group that straddles the split, while a scaffold
 split gives zero for all five seeds by construction. (Counting groups spanning
 any two of train, validation and test raises the first figure to 243–261; we
 use the train–test definition throughout.) No label is copied, so this is not
@@ -308,7 +308,7 @@ single accuracy, as the quantity this project reports.</p>
 <h2>4. Methods</h2>
 
 <p>Our method is a Morgan fingerprint fed to a bagged axis-aligned tree
-ensemble — a random forest for toxicity, Extra Trees for affinity — with
+ensemble (a random forest for toxicity, Extra Trees for affinity) with
 isotonic calibration fitted on the validation fold and an applicability gate
 computed in the input space, selected on the hardest split the use case permits
 rather than on a random one. We claim it is the better choice <i>for this use
@@ -327,12 +327,12 @@ fingerprint: a bootstrap ensemble of CART trees whose splits maximise the
 decrease in Gini impurity <i>G</i>(<i>S</i>) = 1 − Σ<sub><i>k</i></sub>
 <i>p</i><sub><i>k</i></sub><sup>2</sup> over a random subset of candidate bits,
 predicting the mean of per-tree class frequencies. Two properties make it the
-right baseline rather than a courtesy: a split on one bit asks "does this
+right baseline: a split on one bit asks "does this
 molecule contain this substructure", exactly what the representation encodes,
 and bagging supplies a free disagreement signal that §4.2 tests as an
 abstention rule. Its cost is that it cannot express a feature the fingerprint
-did not encode, and that one hyperparameter — <code>max_features</code>, the
-number of candidate bits per split — matters more than any model choice we
+did not encode, and that one hyperparameter, <code>max_features</code>, the
+number of candidate bits per split, matters more than any model choice we
 made.</p>
 
 <p>To test whether a learned representation beats that fixed one we train a
@@ -353,17 +353,17 @@ nothing in that channel adapts to the task.</p>
 <h3>4.2 Calibration, applicability and abstention</h3>
 
 <p>Raw forest scores are not probabilities, which matters because the interface
-displays a percentage. Isotonic regression — the monotone step function
-minimising squared error against the labels — fitted on a validation fold
+displays a percentage. Isotonic regression, the monotone step function
+minimising squared error against the labels, fitted on a validation fold
 reduces expected calibration error from 0.0722 to 0.0253 on the scaffold split
 and from 0.0653 to 0.0252 on the random split
 (<code>results/tox_calibration.csv</code>, five-seed means), at the cost of
 twelve extra fitted objects and with a benefit confined to aggregate
 reliability: calibration says nothing about which individual prediction is
 wrong. That gap motivates abstention. We compare four rankings of the test set
-at coverages from 100% down to 50% — distance of the predicted probability from
+at coverages from 100% down to 50%: distance of the predicted probability from
 0.5, disagreement among forest trees, a random permutation, and
-<i>s</i>(<i>m</i>) — scoring each by macro PR-AUC on the retained pool, chosen
+<i>s</i>(<i>m</i>). We score each by macro PR-AUC on the retained pool, chosen
 over ROC-AUC because abstention changes that pool's positive rate. The served
 application gates on the same signal at <i>s</i>(<i>m</i>) = 0.4, fixed before
 the abstention study; §7.3 reports what that choice costs.</p>
@@ -377,8 +377,8 @@ conformation is rebuilt by ETKDG rather than taken from the crystal, so the
 answer is not handed to the search, and RMSD is RDKit's [21] symmetry-corrected
 in-place <code>CalcRMS</code> rather than <code>GetBestRMS</code>, which
 superimposes the pose first and would hide placement error. Every top-ranked
-pose also passes the PoseBusters battery [11] — checks covering bond
-lengths and angles, ring flatness, internal energy and steric clash — and
+pose also passes the PoseBusters battery [11], which covers bond
+lengths and angles, ring flatness, internal energy and steric clash, and
 accuracy and validity are reported separately.</p>
 
 <h2>5. Experimental setup</h2>
@@ -460,13 +460,13 @@ random split. Sources: <code>results/baseline_metrics.csv</code>,
 <p>Two external checks support the lower number. The Tox21
 Challenge release carries a <code>CVfold</code> column assigned by the
 organisers, and running the identical pipeline on that release under its own
-folds gives macro ROC-AUC <b>0.7635 ± 0.0231</b> — 0.0024 from our scaffold
-figure and 0.0689 below our random one — so the benchmark's own partitioning
+folds gives macro ROC-AUC 0.7635 ± 0.0231, which is 0.0024 from our
+scaffold figure and 0.0689 below our random one, so the benchmark's own partitioning
 behaves like a scaffold split. Second, on PDBbind's refined set, a different
 curator with a physical unit (pK<sub>d</sub>/pK<sub>i</sub>), only ordering can
 be compared, and only within a target:
 per-target Spearman over the 124 external targets with at least five ligands
-averages <b>0.1572</b> against <b>0.5167</b> for the identical statistic on our
+averages 0.1572 against 0.5167 for the identical statistic on our
 own held-out KIBA fold, and the share of targets ordered in the right direction
 at all falls from 98% to 62%.</p>
 
@@ -478,7 +478,7 @@ the Tox21 scaffold split, GIN finishes at 0.7665 ± 0.0295 against the forest's
 0.7697 ± 0.0271 on the full 4,915-molecule training fold
 (<code>results/learning_curves.json</code>); a separate single-task GIN control
 reaches 0.7689. Overlapping error bars do not establish equivalence, and we do
-not claim it — only that the gap we expected to find is not visible here. This
+not claim it, only that the gap we expected to find is not visible here. This
 curve uses three seeds rather than the five we require elsewhere, because each
 point is a separate training run and the full grid is 60 fits; the five-seed
 rule is applied to every claim that ranks one configuration above another. The
@@ -509,7 +509,7 @@ The one exception to the null result is a
 pretrained bioactivity embedding: CLAMP [23] beats binary Morgan bits on the Tox21
 scaffold test fold by +0.0835 PR-AUC (0.3763 → 0.4598) and +0.0819 ROC-AUC,
 winning 5 of 5 seeds (paired <i>t</i>-test <i>p</i> = 0.0015), two to four
-times the seed spread — the one model in our hands that behaves as CheMeleon
+times the seed spread, and the one model in our hands that behaves as CheMeleon
 does in [8]. It is not a clean representation result: CLAMP is pretrained on
 ChEMBL assays whose overlap with Tox21 we cannot check, and 768 dense
 dimensions against 2,048 sparse bits changes capacity as well.</p>
@@ -519,9 +519,9 @@ dimensions against 2,048 sparse bits changes capacity as well.</p>
 <p>This is the result we find most consequential, and it is a control
 experiment rather than a model. We rank the scaffold test set by four signals
 and discard the bottom half. Both signals that come from the model leave a
-retained pool <i>harder</i> than the full test set — distance of the predicted
+retained pool <i>harder</i> than the full test set: distance of the predicted
 probability from 0.5 scores 0.2079 and disagreement among forest trees 0.2024,
-against a full-coverage baseline of 0.3806 — and both are beaten by discarding
+against a full-coverage baseline of 0.3806, and both are beaten by discarding
 half the molecules at random (0.3983). Only the signal computed without
 reference to the model, maximum Tanimoto similarity to the training set,
 improves on full coverage (0.4904), and it does so at every coverage level
@@ -562,10 +562,10 @@ The per-target spread one binding site could never have shown is 62.3% on
 Astex against 50.8% on PoseBusters under one protocol.</p>
 
 <p>Blind docking separates the two axes more sharply. On the 20 EGFR
-co-crystals, DiffDock searching the whole receptor places <b>15 of 20</b>
-top-ranked poses within 2 Å — against 8 of 20 for the historical Vina runs with
-the pocket supplied — but only 7 of 20 are PoseBusters-valid and only
-<b>5 of 20</b> are both (<code>results/egfr_formal_evaluation/summary.json</code>).
+co-crystals, DiffDock searching the whole receptor places 15 of 20
+top-ranked poses within 2 Å, against 8 of 20 for the historical Vina runs with
+the pocket supplied, but only 7 of 20 are PoseBusters-valid and only
+5 of 20 are both (<code>results/egfr_formal_evaluation/summary.json</code>).
 The accuracy figure alone suggests blind docking solves three-quarters of these
 structures; the pose a user would be shown is usable in a quarter of cases.</p>
 
@@ -575,8 +575,8 @@ structures; the pose a user would be shown is usable in a quarter of cases.</p>
 React interface, on the 50-molecule demonstration set: 24 EGFR or HER2
 inhibitors, 16 other kinase drugs and 10 non-kinase controls, resolved by name
 through the PubChem API [24]. Its behaviour follows
-from the results rather than from taste. The verdict is stated first and
-negatively — 6 of 50 molecules sit inside both applicability domains — and the
+from the results. The verdict is stated first and
+negatively, as 6 of 50 molecules sit inside both applicability domains, and the
 applicability map plots each molecule's toxicity-side against its binding-side
 similarity with both thresholds drawn as lines, so the user sees the gate
 rather than being told about it; the threshold is a slider that re-judges every
@@ -594,12 +594,12 @@ molecule.</p>
   four regions named in its corners.</figcaption>
 </figure>
 
-<p>Three protocols are easy to confuse here, so we separate them. <b>Selection</b>
+<p>Three protocols are easy to confuse here, so we separate them. Selection
 chose Extra Trees on the cold-drug validation folds, and its test score on that
-protocol is Pearson 0.7407 averaged over five seeds. <b>Deployment</b> ships the
+protocol is Pearson 0.7407 averaged over five seeds. Deployment ships the
 seed-0 fit of that configuration, which scores 0.7073 on its own cold-drug test
 fold; it is the model that produces every affinity number the interface shows.
-<b>Serving verification</b> is a separate check on the two committed neural
+Serving verification is a separate check on the two committed neural
 paths, scored on the 11,720 pairs of the random-split test fold: the frozen
 ESM-2 MLP reproduces Pearson 0.8487 and the multi-task GIN 0.6834, each
 matching the metric recorded when it was trained. That check is worth running
@@ -647,8 +647,8 @@ fitted at a 3–18% positive rate places most of its minority class near the
 decision boundary and most of the majority class far from it, so any rule that
 keeps the confident half keeps mostly predicted negatives: §6.3 measures 23.7%
 of the actives retained against 48.3% for a coin flip. Nothing in that
-reasoning depends on the input being a molecule — only on the label
-distribution — so we expect the same inversion wherever the positive class is
+reasoning depends on the input being a molecule, only on the label
+distribution, so we expect the same inversion wherever the positive class is
 both rare and the reason the model exists.</p>
 
 <p>Three domains outside chemistry have that shape. Fraud detection,
@@ -663,7 +663,7 @@ against the training set rather than against the model's own output.</p>
 convenient place to measure it because the input space has a standard metric; a
 domain without one would need a learned density estimate, which reintroduces
 the dependence we removed. The split finding likewise applies wherever rows are
-grouped by a latent entity that is not a column of the table — the scaffold
+grouped by a latent entity that is not a column of the table, such as the scaffold
 here, the patient or hospital in a clinical table. The transferable part is the
 procedure: identify the grouping variable, count how many groups straddle the
 default split (140–168 of 2,156 here), and report the same model under both
@@ -678,7 +678,7 @@ SimBoost as well, so quoting only the ranking metric would be cherry-picking.
 The comparison is not like-for-like because each published figure uses its
 authors' own split and preprocessing. Stating it anyway fixes our position: we
 do not claim state of the art, and all five rows describe a random split that
-none of them varies — which is the protocol this paper argues is the
+none of them varies, which is the protocol this paper argues is the
 least informative one available.</p>
 
 
@@ -694,16 +694,16 @@ third of external complexes.</p>
 
 <h3>7.3 Limitations and future work</h3>
 
-<p>Five limitations bound every claim above. <b>This is not state of the
-art</b>: we trail the neural baselines of Table D1, and an off-the-shelf frozen
-embedding beat everything we trained. <b>The applicability threshold is a
-choice</b>: <i>s</i>(<i>m</i>) = 0.4 was fixed before the abstention study and
-is optimal for no particular cost ratio, so it is a live slider and §6.3
-reports the threshold-free ranking of signals instead. <b>Evaluation
-breadth is limited</b>: blind docking on one target, toxicity on one dataset
-with one replication, affinity on two benchmarks with one external set.
-<b>There is no prospective validation</b>: PDBbind's measurements predate the
-model. Finally, <b>the open directions are representational</b>: CLAMP has not
+<p>Five limitations bound every claim above. This is not state of the art: we
+trail the neural baselines of Table D1, and an off-the-shelf frozen embedding
+beat everything we trained. The applicability threshold of
+<i>s</i>(<i>m</i>) = 0.4 was fixed before the abstention study and is optimal
+for no particular cost ratio, so it is a live slider and §6.3 reports the
+threshold-free ranking of signals instead. Our evaluation breadth is limited to
+blind docking on one target, toxicity on one dataset
+with one replication, and affinity on two benchmarks with one external set.
+There is no prospective validation, because PDBbind's measurements predate the
+model. The open directions are representational: CLAMP has not
 been carried to affinity, and the protein channel needs a representation of the
 binding site rather than of the sequence.</p>
 
@@ -722,7 +722,7 @@ tool reporting only the score inherits that ambiguity silently.</p>
 
 <p>For a practitioner, we recommend a fingerprint-plus-tree model selected on
 the hardest split the use case permits, paired with an input-space
-applicability gate — what we ship, at Pearson 0.7407
+applicability gate, which is what we ship, at Pearson 0.7407
 on cold-drug rather than the 0.8510 available on a random split. We would not
 use the frozen protein embedding where new molecules are the point (0.5820 on
 cold-drug). Our results also suggest that scaffold diversity in the training
@@ -803,10 +803,10 @@ language. <i>ICML</i>, 2023. arXiv:2303.03363.</li>
 
 <h2 class="excluded-from-page-limit">Statement of contributions</h2>
 <p class="small">Following the division set out in the project plan, <b>Jiaxin
-Liu</b> led the molecular side — standardisation, splits, the Tox21 and hERG
+Liu</b> led the molecular side: standardisation, splits, the Tox21 and hERG
 baselines, the graph and language-model encoders, calibration, the abstention
 study, atom attribution, and the application's frontend. <b>Zhenyu Wang</b> led
-the protein and structural side — the ESM-2 embedding pipeline, the KIBA and
+the protein and structural side: the ESM-2 embedding pipeline, the KIBA and
 DAVIS affinity models, docking and the PoseBusters integration, the structural
 benchmarks, and the backend service. The multi-task experiments, the external
 validation, the reproducibility harness and this report were joint work.</p>

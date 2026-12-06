@@ -264,10 +264,10 @@ const bodyContent = [
     "toxicity assays, and an explicit statement of whether the molecule is close enough to the " +
     "training data for either number to be worth reading; for human epidermal growth factor receptor " +
     "(EGFR) it also displays a predicted binding pose. We defend the claim that the third output is " +
-    "the main result rather than a nicety: on our own data, model confidence is a worse guide to the " +
+    "the main result: on our own data, model confidence is a worse guide to the " +
     "model's errors than a coin flip, whereas a similarity computed without the model is a good one."),
-  body("The tool the proposal promised exists — the application section below is it, with the " +
-    "docking evaluation underneath it — but what decides whether it is worth using turned out to be " +
+  body("The tool the proposal promised exists. The application section below is it, with the " +
+    "docking evaluation underneath it. What decides whether it is worth using turned out to be " +
     "not its architecture but how far its score falls when the test set is built differently, so " +
     "this report treats that penalty as the main result and the tool as the thing that has to " +
     "survive it."),
@@ -411,7 +411,7 @@ const bodyContent = [
     "that was actually tried. We fit a random forest on the fingerprint: a bootstrap ensemble of CART " +
     "trees whose splits maximize the decrease in Gini impurity *G*(*S*) = 1 − Σ_{k} *p*_{k}^{2} over " +
     "a random subset of candidate bits, predicting the mean of per-tree class frequencies. Two " +
-    "properties make it the right baseline rather than a courtesy: a split on one bit asks whether " +
+    "properties make it the right baseline: a split on one bit asks whether " +
     "this molecule contains this substructure, exactly what the representation encodes, and bagging " +
     "supplies a free disagreement signal that we test below as an abstention rule. Its cost is that " +
     "it cannot express a feature the fingerprint did not encode, and that one hyperparameter, " +
@@ -598,10 +598,10 @@ const bodyContent = [
     "its binding-side similarity with both thresholds drawn as lines; the threshold is a slider " +
     "that rejudges every row live. A molecule outside a domain keeps its row and its rank with the " +
     "score withheld, because dropping rows remaps every later prediction onto the wrong molecule."),
-  body("Three protocols are easy to confuse here. **Selection** chose Extra Trees on the cold-drug " +
+  body("Three protocols are easy to confuse here. Selection chose Extra Trees on the cold-drug " +
     "validation folds; its test score on that protocol is Pearson *r* = .7407 over five seeds. " +
-    "**Deployment** ships the seed-0 fit, which scores *r* = .7073 on its own cold-drug test fold " +
-    "and produces every affinity number the interface shows. **Serving verification** is a separate " +
+    "Deployment ships the seed-0 fit, which scores *r* = .7073 on its own cold-drug test fold " +
+    "and produces every affinity number the interface shows. Serving verification is a separate " +
     "check on the two committed neural paths over the 11,720 pairs of the random-split test fold: " +
     "the frozen ESM-2 MLP reproduces *r* = .8487 and the multi-task GIN *r* = .6834, each matching " +
     "its training-time metric. It caught a predictor feeding raw ESM-2 vectors to a model trained " +
@@ -624,7 +624,7 @@ const bodyContent = [
 
   h1("Discussion"),
   h2("Why These Methods Fit These Data, and Where the Finding Transfers"),
-  body("The fingerprint-and-trees pairing is matched to these data rather than a concession. A " +
+  body("The fingerprint-and-trees pairing is matched to these data. A " +
     "Morgan fingerprint is a sparse binary indicator of local substructures and an axis-aligned " +
     "tree asks exactly the question that representation answers; with 6,143 molecules, 2,156 " +
     "scaffolds, and positive rates near 3%, the effective sample size for a rare endpoint is a few " +
@@ -673,14 +673,14 @@ const bodyContent = [
     "us: widening the hand-cleaned 20-structure set to 513 complexes exposed a preparation failure " +
     "mode affecting a third of external complexes."),
   h2("Limitations and Future Work"),
-  body("Five limitations bound every claim above. First, **this is not state of the art**: we trail " +
+  body("Five limitations bound every claim above. This is not state of the art: we trail " +
     "the neural baselines of Table D1, and an off-the-shelf frozen embedding beat everything we " +
-    "trained. Second, **the applicability threshold is a choice**: *s*(*m*) = .4 was fixed before " +
+    "trained. The applicability threshold of *s*(*m*) = .4 was fixed before " +
     "the abstention study and is optimal for no particular cost ratio, so it is a live slider. " +
-    "Third, **evaluation breadth is limited**: blind docking on one target, toxicity on one dataset " +
-    "with one replication, and affinity on two benchmarks with one external set. Fourth, **there is " +
-    "no prospective validation**, because PDBbind's measurements predate the model. Finally, **the " +
-    "open directions are representational**: CLAMP has not been carried to affinity, and the " +
+    "Our evaluation breadth is limited to blind docking on one target, toxicity on one dataset " +
+    "with one replication, and affinity on two benchmarks with one external set. There is " +
+    "no prospective validation, because PDBbind's measurements predate the model. The " +
+    "open directions are representational: CLAMP has not been carried to affinity, and the " +
     "protein channel needs a representation of the binding site rather than of the sequence."),
 
   h1("Conclusion"),
