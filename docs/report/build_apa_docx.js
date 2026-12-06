@@ -218,8 +218,9 @@ const abstractPage = [
     "justify such a tool is a benchmark score. This project asks how much that score depends on how " +
     "the test set was built, and what a screening tool should do about it. We train toxicity and " +
     "binding models on Tox21 and KIBA, hold the data, the estimator, and the code fixed, and vary " +
-    "only the distance between training and test molecules, reporting every configuration under five " +
-    "split protocols and five random seeds. Three findings follow. First, the split matters more " +
+    "only the distance between training and test molecules. We compared models under several " +
+    "train-test split protocols and used five seeds for the main comparisons. " +
+    "Three findings follow. First, the split matters more " +
     "than the model: Tox21 macro ROC-AUC falls from .8324 to .7611 between a random and a scaffold " +
     "split, the Tox21 Challenge's own folds land within .0024 of our scaffold figure, and neither a " +
     "graph network nor a pretrained embedding removes the gap. Second, abstaining on the molecules a " +
@@ -263,8 +264,8 @@ const bodyContent = [
     "molecule, a predicted binding score, a predicted probability of being flagged on each of 12 " +
     "toxicity assays, and an explicit statement of whether the molecule is close enough to the " +
     "training data for either number to be worth reading; for human epidermal growth factor receptor " +
-    "(EGFR) it also displays a predicted binding pose. We defend the claim that the third output is " +
-    "the main result: on the Tox21 scaffold split, filtering by model confidence retained fewer " +
+    "(EGFR) it also displays a predicted binding pose. On the Tox21 scaffold split, filtering by " +
+    "model confidence retained fewer " +
     "active labels than random filtering at the same coverage, while filtering by similarity to the " +
     "training set retained more."),
 
@@ -314,8 +315,8 @@ const bodyContent = [
     "forest's training ROC-AUC, 1.0000 against .7707 on test. A third extends that recipe to all 12 " +
     "endpoints for an average best ROC-AUC of .820, with per-endpoint scores from .713 to .906 " +
     "(Chaubey, 2025)."),
-  body("All three are competent and all three share one property: a single random split, a single " +
-    "seed, and no measurement of how far the test molecules are from the training molecules. Their " +
+  body("All three notebooks used a single random split and a single seed, with no measurement of " +
+    "how far the test molecules are from the training molecules. Their " +
     "scores sit around our own random-split forest (.8324) and roughly .05 above our scaffold-split " +
     "forest, which is the margin we attribute to the split rather than the model. We extend these " +
     "comparisons by evaluating the same estimator under five split protocols and five seeds, on an " +
@@ -551,9 +552,10 @@ const bodyContent = [
     "model. We rank the scaffold test set by four signals and discard the bottom half. Both " +
     "signals that come from the model leave a retained pool *harder* than the full test set: " +
     "distance of the predicted probability from .5 scores .2079 and disagreement among forest trees " +
-    ".2024, against a full-coverage baseline of .3806, and both are beaten by discarding half the " +
-    "molecules at random (.3983). Only maximum Tanimoto similarity to the training set, computed " +
-    "without reference to the model, improves on full coverage (.4904), at every coverage level " +
+    ".2024, against a full-coverage baseline of .3806. Discarding half the molecules at random " +
+    "scores .3983, so both model-derived signals are beaten by a coin flip. At 50% coverage the " +
+    "similarity rule had the highest macro PR-AUC, .4904, and it leads the other three at every " +
+    "coverage level we tested " +
     "(Figure D1, Table D2)."),
   body("PR-AUC depends on the positive rate of the pool it is computed on, and each rule retains a " +
     "different number of actives, so the PR-AUC column alone cannot carry the conclusion. At 50% " +
@@ -563,8 +565,8 @@ const bodyContent = [
     "whether these signals rank individual *errors*; selective risk, the area under the " +
     "risk-coverage curve and error-detection AUROC would answer that, and we did not compute them."),
   body("Calibration does not repair this, because calibration is a " +
-    "statement about a population and abstention a question about an individual. A screening tool " +
-    "should not derive its do-not-trust marker from the model it is hedging."),
+    "statement about a population and abstention a question about an individual. At 50% coverage " +
+    "on Tox21 the similarity rule retained more actives than either confidence-based rule."),
   h2("Docking: Accuracy and Physical Validity Are Different Numbers"),
   body("Our first docking benchmark was 20 co-crystal structures of one protein, which cannot support " +
     "a claim about docking in general. Replacing it with 513 cross-target complexes, docked by Vina " +
@@ -623,11 +625,10 @@ const bodyContent = [
     "contain this substructure. The data suit that pairing. The 6,143 molecules carry 12 sparse " +
     "binary labels with 18.7% of the cells never measured and positive rates between 3.08% and " +
     "18.32%, and they fall into 2,156 scaffold groups whose sizes span three decades (Figure 1), so " +
-    "the effective sample size for a rare endpoint is a few hundred actives. That is one to two " +
-    "orders of magnitude below where a trained graph encoder repays its parameters, and the " +
-    "learning curves bear it out: the graph network leads by .0238 macro ROC-AUC on 5% of the " +
-    "training fold and by −.0032 on all of it, so the two converge as data are added rather than " +
-    "separating, and both differences sit inside a seed-to-seed spread of .02 to .03. On this dataset the " +
+    "the effective sample size for a rare endpoint is a few hundred actives. At the largest " +
+    "training size we tested, the GIN and the random forest differed by only .0032 in macro " +
+    "ROC-AUC, and at the smallest the GIN led by .0238; the two converge as data are added rather " +
+    "than separating, and both differences sit inside a seed-to-seed spread of .02 to .03. On this dataset the " +
     "representation does not appear to be what limits accuracy, so we spent the remaining effort on " +
     "the split and the baseline. We would give the same advice for any dataset with this shape: " +
     "when the labels are few, grouped and heavily imbalanced, the split protocol and a tuned " +
@@ -662,9 +663,9 @@ const bodyContent = [
     "which halved a result we would otherwise have overclaimed; committing split index files " +
     "rather than recomputing them, which made experiments from different months comparable; and " +
     "checking the serving path against the training metric, which caught the standardization bug " +
-    "described above. Our first docking benchmark also turned out to be too small to contradict " +
-    "us: widening the hand-cleaned 20-structure set to 513 complexes exposed a preparation failure " +
-    "mode affecting a third of external complexes."),
+    "described above. The size of the docking benchmark mattered too. When we expanded it from 20 " +
+    "structures to 513 complexes, 66 produced no pose, including 61 with a receptor-preparation " +
+    "failure that the hand-cleaned 20-structure set had never exposed."),
   h2("Limitations and Future Work"),
   body("Five limitations bound every claim above. This is not state of the art: we trail " +
     "the neural baselines of Table D1, and an off-the-shelf frozen embedding beat everything we " +

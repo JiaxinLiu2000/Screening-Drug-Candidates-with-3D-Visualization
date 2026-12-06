@@ -85,8 +85,9 @@ synthesised, and the number used to justify such a tool is a benchmark score.
 This project asks how much that score depends on how the test set was built,
 and what a screening tool should do about it. We train toxicity and binding
 models on Tox21 and KIBA, hold the data, the estimator and the code fixed, and
-vary only the distance between training and test molecules, reporting every
-configuration under five split protocols and five random seeds. Three findings
+vary only the distance between training and test molecules. We compared models
+under several train–test split protocols and used five seeds for the main
+comparisons. Three findings
 follow. First, the split matters more than the model: Tox21 macro ROC-AUC
 falls from 0.8324 to 0.7611 between a random and a scaffold split, the Tox21
 Challenge's own folds land within 0.0024 of our scaffold figure, and neither
@@ -133,8 +134,8 @@ reports, which is an average over a test set the user does not have.</p>
 returns, per molecule, a predicted binding score, a predicted probability of
 being flagged on each of twelve toxicity assays, and an explicit statement of
 whether the molecule is close enough to the training data for either number to
-be worth reading; for human EGFR it also displays a predicted binding pose. We
-defend the claim that the third output is the main result: on the Tox21
+be worth reading; for human EGFR it also displays a predicted binding pose. On
+the Tox21
 scaffold split, filtering by model confidence retained fewer active labels than
 random filtering at the same coverage, while filtering by similarity to the
 training set retained more.</p>
@@ -202,9 +203,9 @@ ROC-AUC, 1.0000 against 0.7707 on test. A third extends that recipe to all
 twelve endpoints for an average best ROC-AUC of 0.820, with per-endpoint scores
 from 0.713 to 0.906 [14].</p>
 
-<p>All three are competent and all three share one property: a single random
-split, a single seed, and no measurement of how far the test molecules are from
-the training molecules. Their scores sit around our own random-split forest
+<p>All three notebooks used a single random split and a single seed, with no
+measurement of how far the test molecules are from the training molecules.
+Their scores sit around our own random-split forest
 (0.8324) and roughly 0.05 above our scaffold-split forest, which is the margin
 we attribute to the split rather than the model. We extend these comparisons by
 evaluating the same estimator under five split protocols and five seeds, on an
@@ -517,10 +518,10 @@ experiment rather than a model. We rank the scaffold test set by four signals
 and discard the bottom half. Both signals that come from the model leave a
 retained pool <i>harder</i> than the full test set: distance of the predicted
 probability from 0.5 scores 0.2079 and disagreement among forest trees 0.2024,
-against a full-coverage baseline of 0.3806, and both are beaten by discarding
-half the molecules at random (0.3983). Only the signal computed without
-reference to the model, maximum Tanimoto similarity to the training set,
-improves on full coverage (0.4904), and it does so at every coverage level
+against a full-coverage baseline of 0.3806. Discarding half the molecules at
+random scores 0.3983, so both model-derived signals are beaten by a coin flip.
+At 50% coverage the similarity rule had the highest macro PR-AUC, 0.4904, and
+it leads the other three at every coverage level we tested
 (Figure D1, Table D2).</p>
 
 <p>PR-AUC depends on the positive rate of the pool it is computed on, and each
@@ -534,9 +535,9 @@ whether these signals rank individual <i>errors</i>; selective risk, AURC and
 error-detection AUROC would answer that, and we did not compute them.</p>
 
 <p>Calibration does not repair this, because calibration is a statement
-about a population and abstention a question about an individual. A screening
-tool should not derive its "do not trust" marker from the model it is
-hedging.</p>
+about a population and abstention a question about an individual. At 50%
+coverage on Tox21 the similarity rule retained more actives than either
+confidence-based rule.</p>
 
 <h3>6.4 Docking: accuracy and physical validity are different numbers</h3>
 
@@ -615,11 +616,10 @@ does this molecule contain this substructure. The data suit that pairing.
 The 6,143 molecules carry 12 sparse binary labels with 18.7% of the cells never
 measured and positive rates between 3.08% and 18.32%, and they fall into 2,156
 scaffold groups whose sizes span three decades (Figure 1), so the effective
-sample size for a rare endpoint is a few hundred actives. That is one to two
-orders of magnitude below where a trained graph encoder repays its parameters,
-and the learning curves of §6.2 bear it out: the graph network leads by 0.0238
-macro ROC-AUC on 5% of the training fold and by −0.0032 on all of it, so the
-two converge as data is added rather than separating, and both differences sit
+sample size for a rare endpoint is a few hundred actives. At the largest
+training size we tested, the GIN and the random forest differed by only 0.0032
+in macro ROC-AUC, and at the smallest the GIN led by 0.0238; the two converge
+as data is added rather than separating, and both differences sit
 inside a seed-to-seed spread of 0.02–0.03.
 On this dataset the representation does not appear to be
 what limits accuracy, so we spent the remaining effort on the split and the
@@ -670,15 +670,15 @@ none of them varies, which is the protocol this paper argues is the
 least informative one available.</p>
 
 
-<p>Three practices earned their cost: treating the baseline as a real
-competitor, which halved a result we would otherwise have overclaimed;
+<p>Three practices earned their cost: tuning the baseline before comparing
+against it, which halved a result we would otherwise have overclaimed;
 committing split index files rather than recomputing them, which made
 experiments from different months comparable; and checking the serving path
 against the training metric rather than that the model loads, which caught the
-standardisation bug of §6.5. We also found that our first docking benchmark was
-too small to contradict us: the 20-structure set had been pre-cleaned by hand,
-and widening it to 513 complexes exposed a preparation failure mode affecting a
-third of external complexes.</p>
+standardisation bug of §6.5. The size of the docking benchmark mattered too.
+When we expanded it from 20 structures to 513 complexes, 66 produced no pose,
+including 61 with a receptor-preparation failure that the hand-cleaned
+20-structure set had never exposed.</p>
 
 <h3>7.3 Limitations and future work</h3>
 
