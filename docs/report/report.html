@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
-<title>What a Benchmark Score Measures: Dual-Objective Molecular Screening under Structural Shift</title>
+<title>Screening Drug Candidates on Binding and Toxicity, With 3D Pose Visualization: What the Benchmark Score Measures</title>
 <style>
 /* Print-first stylesheet. The course requires a PDF at 11 pt, single-spaced,
    with the main body capped at 8 pages; references, the appendix and the
@@ -72,8 +72,8 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
 .keep { page-break-inside: avoid; }
 </style>
 
-<h1>What a Benchmark Score Measures: Dual-Objective Molecular Screening
-under Structural Shift</h1>
+<h1>Screening Drug Candidates on Binding and Toxicity, With 3D Pose
+Visualization: What the Benchmark Score Measures</h1>
 
 <div class="authors"><b>Jiaxin Liu</b> (MS Artificial Intelligence, Year 1) &nbsp;·&nbsp;
 <b>Zhenyu Wang</b> (MS Computer Science, Year 2)</div>
@@ -95,10 +95,12 @@ failures: abstaining on the half of molecules the classifier is least certain
 about scores PR-AUC 0.2079, worse than abstaining at random (0.3983), while
 abstaining on the half furthest from the training set scores 0.4904. Docking
 repeats the pattern: 15 of 20 top-ranked DiffDock poses for EGFR fall within
-2 Å of the crystal pose, but only 5 are also physically valid. We therefore
-ship the model selected on the harder split (Pearson 0.7407) rather than the
-one that wins the benchmark (0.8510), and the interface presents distance to
-the training set as a column rather than a tooltip.
+2 Å of the crystal pose, but only 5 are also physically valid. The tool we
+ship — a FastAPI service with a React interface that ranks on both objectives
+and draws the predicted pose — therefore serves the model selected on the
+harder split (Pearson 0.7407) rather than the one that wins the benchmark
+(0.8510), and presents distance to the training set as a column rather than a
+tooltip.
 </div>
 
 <h2>1. Introduction</h2>
@@ -136,6 +138,15 @@ be worth reading; for human EGFR it also displays a predicted binding pose. We
 defend the claim that the third output is the main result rather than a nicety:
 on our own data, model confidence is a worse guide to the model's errors than a
 coin flip, while a similarity computed without the model is a good one.</p>
+
+<p>That is a different headline from the one the proposal promised, so the
+relation between them is worth stating. The proposal promised a tool that
+ranks candidates on binding and toxicity together and shows the predicted pose;
+that tool exists, and §6.5 is it, with §6.4 the docking evaluation underneath
+it. What we did not anticipate is that the quantity deciding whether such a
+tool is worth using is not its architecture but how far its score falls when
+the test set is built differently — so this report treats that penalty as the
+main result, and the tool as the thing that has to survive it.</p>
 
 <h2>2. Related work</h2>
 

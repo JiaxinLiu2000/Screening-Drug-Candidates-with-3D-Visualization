@@ -190,7 +190,7 @@ function apaFigure({ number, title, file, width, height, note }) {
 }
 
 /* --------------------------------------------------------------- title page */
-const TITLE = "What a Benchmark Score Measures: Dual-Objective Molecular Screening Under Structural Shift";
+const TITLE = "Screening Drug Candidates on Binding and Toxicity, With 3D Pose Visualization: What the Benchmark Score Measures";
 
 /*
  * Student title block (APA 7th, 2.3): title, authors, department and
@@ -227,12 +227,13 @@ const abstractPage = [
     "PR-AUC .2079, worse than abstaining at random (.3983), whereas abstaining on the half furthest " +
     "from the training set scores .4904. Docking repeats the pattern, as 15 of 20 top-ranked DiffDock " +
     "poses for epidermal growth factor receptor fall within 2 Å of the crystal pose but only 5 are " +
-    "also physically valid. We therefore ship the model selected on the harder split (Pearson " +
-    "*r* = .7407) rather than the one that wins the benchmark (*r* = .8510), and the interface " +
-    "presents distance to the training set as a column rather than a tooltip."),
+    "also physically valid. The tool we ship, a FastAPI service with a React interface that ranks " +
+    "on both objectives and draws the predicted pose, therefore serves the model selected on the " +
+    "harder split (Pearson *r* = .7407) rather than the one that wins the benchmark " +
+    "(*r* = .8510), and presents distance to the training set as a column rather than a tooltip."),
   para(
-    "*Keywords*: molecular property prediction, distribution shift, scaffold split, applicability " +
-    "domain, virtual screening", { indent: { firstLine: INDENT } }),
+    "*Keywords*: virtual screening, molecular docking, distribution shift, scaffold split, " +
+    "applicability domain", { indent: { firstLine: INDENT } }),
 ];
 
 /* ---------------------------------------------------------------------- body */
@@ -266,6 +267,13 @@ const bodyContent = [
     "(EGFR) it also displays a predicted binding pose. We defend the claim that the third output is " +
     "the main result rather than a nicety: on our own data, model confidence is a worse guide to the " +
     "model's errors than a coin flip, whereas a similarity computed without the model is a good one."),
+  body("That is a different headline from the one the proposal promised, so the relation between " +
+    "them is worth stating. The proposal promised a tool that ranks candidates on binding and " +
+    "toxicity together and shows the predicted pose; that tool exists, and the application section " +
+    "below is it, with the docking evaluation underneath it. What we did not anticipate is that the " +
+    "quantity deciding whether such a tool is worth using is not its architecture but how far its " +
+    "score falls when the test set is built differently, so this report treats that penalty as the " +
+    "main result and the tool as the thing that has to survive it."),
 
   h1("Related Work"),
   h2("Published Literature"),
