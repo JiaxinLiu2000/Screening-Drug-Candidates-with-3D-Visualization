@@ -35,14 +35,39 @@ import { DocSkeleton, WorkspaceSkeleton } from "./ui/skeletons";
 type PageModule = { default: ComponentType };
 const CHUNKS = new Map<string, PageModule>();
 
+/**
+ * 一次自愈刷新的闸门。
+ *
+ * 分片文件名带内容哈希，所以**重新构建会删掉这个标签页正在引用的那个文件**：
+ * 开着页面的人下一次换页就撞上 404，看到的是「Workspace failed to render」，
+ * 而他什么都没做错。取不到分片时重新加载一次就能拿到新的 index.html。
+ *
+ * 只准一次，而且记在 `sessionStorage` 里：分片是真的没了（构建坏了、文件没传
+ * 上去）时，第二次仍然失败，那就必须把错误显示出来，而不是无休止地刷。
+ */
+const RELOADED = "orbit.chunk-reloaded";
+
+/** 浏览器取不到分片时抛的那一个；分片自己执行时抛的错不长这样，必须照常显示。 */
+const CHUNK_GONE = /dynamically imported module/i;
+
 function chunk(id: string, load: () => Promise<PageModule>) {
   const fetchIt = (): Promise<PageModule> =>
     CHUNKS.has(id)
       ? Promise.resolve(CHUNKS.get(id) as PageModule)
-      : load().then((m) => {
-          CHUNKS.set(id, m);
-          return m;
-        });
+      : load().then(
+          (m) => {
+            CHUNKS.set(id, m);
+            return m;
+          },
+          (error: unknown) => {
+            const gone = error instanceof TypeError && CHUNK_GONE.test(error.message);
+            if (gone && sessionStorage.getItem(RELOADED) === null) {
+              sessionStorage.setItem(RELOADED, id);
+              location.reload();
+            }
+            throw error;
+          },
+        );
   const factory = (): Promise<PageModule> => {
     const hit = CHUNKS.get(id);
     if (!hit) return fetchIt();
