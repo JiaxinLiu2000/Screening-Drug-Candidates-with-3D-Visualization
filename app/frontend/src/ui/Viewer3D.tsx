@@ -64,8 +64,9 @@ interface Viewer {
   resize: () => void;
   addSurface: (type: unknown, style: object, sel?: object, allsel?: object) => unknown;
   removeAllSurfaces: () => void;
-  /** 虚线圆柱（相互作用连线）。返回 GLShape，但我们用 `removeAllShapes` 整层清掉，不留句柄。 */
+  /** 连线和残基指示点。都是 GLShape，用 `removeAllShapes` 整层清掉，不留句柄。 */
   addCylinder: (spec: object) => unknown;
+  addSphere: (spec: object) => unknown;
   removeAllShapes: () => void;
   selectedAtoms: (sel: object) => Atom[];
 }
@@ -683,32 +684,22 @@ function visibleContacts(data: Interactions | null, layer: ContactLayer): Contac
 }
 
 /**
- * 每种接触的颜色：借用元素色的色相（它们本来就是从图表令牌来的），不另写字面色。
- * 极性接触用正文色（C），和蓝色的氢键分得开。
+ * 每种接触一个颜色。
+ *
+ * 不借元素色：元素色是为了让读者认出原子而调得克制的，拿来画连线就是七根
+ * 灰扑扑的虚线挤在一起，橄榄绿的疏水接触在浅色底上几乎看不见。这一层正好
+ * 相反 —— 它要抢眼，所以是一组自己的、互相分得开的色相，和 `ELEMENT_COLORS`
+ * 一样是写死的字面值，并且在浅色底 (#f6f5f2) 和深色底 (#0b1012) 上都测过。
  */
-const CONTACT_HUE: Record<ContactKind, string> = {
-  hbond: "N",
-  polar: "C",
-  hydrophobic: "S",
-  pi_stack: "F",
-  pi_cation: "O",
-  salt_bridge: "P",
-  halogen: "Cl",
+const CONTACT_COLORS: Record<ContactKind, string> = {
+  hbond: "#2f7ae5",
+  polar: "#00a3a3",
+  hydrophobic: "#e08a1e",
+  pi_stack: "#9b5de5",
+  pi_cation: "#e5489b",
+  salt_bridge: "#e4453a",
+  halogen: "#39b54a",
 };
-
-function interactionColors(): Record<ContactKind, string> {
-  const e = elementColors();
-  return Object.fromEntries(CONTACT_KINDS.map((k) => [k, e[CONTACT_HUE[k]]])) as Record<
-    ContactKind,
-    string
-  >;
-}
-
-/** 接触残基的强调色：配色的强调墨色，比周围的受体都更显眼；取不到就用氮的蓝。 */
-function accentColor(): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue("--accent-ink").trim();
-  return value || elementColors().N;
-}
 
 /**
  * 配体 `distance` Å 以内那些残基的全部原子序号。
@@ -750,34 +741,22 @@ function residueIndices(v: Viewer, keys: Set<string>): number[] {
 }
 
 /**
- * 画相互作用层：虚线、接触残基、残基标签、配体上参与的原子。
+ * 画相互作用层：连线、接触残基的指示点、残基标签、配体上参与的原子。
  *
- * 连线是形状（shape），每次重画前 `removeAllShapes()` 整层清掉 —— 3Dmol 没有
- * 批量按组删的接口，而这两个视图里形状只有这一层，所以整层清最简单，也不会
- * 漏掉旧的。标签同理。
+ * **接触残基不画化学键。** 侧链棍子和配体棍子是同一种画法，一眼分不出哪根是
+ * 蛋白哪根是配体，而这一层要说的不是残基长什么样，是「配体和谁有关系」。所以
+ * 残基收成一个中性的半透明圆点，名字写在旁边，颜色全部让给连线 —— 眼睛跟着
+ * 亮的走，亮的那根才是答案。
+ *
+ * 连线画两根：一根粗的半透明做辉光，一根细的实色虚线压在上面。单画细虚线在
+ * 线框受体里会被背景的线淹掉。
+ *
+ * 连线和指示点都是形状（shape），每次重画前 `removeAllShapes()` 整层清掉 ——
+ * 3Dmol 没有批量按组删的接口，而这两个视图里形状只有这一层。标签同理。
  */
-function paintContacts(
-  v: Viewer,
-  mol3d: Mol3D,
-  show: PocketShow,
-  contacts: Contact[],
-  colors: Record<string, string>,
-) {
+function paintContacts(v: Viewer, show: PocketShow, contacts: Contact[],
+                       colors: Record<string, string>) {
   if (contacts.length === 0) return;
-  const kindColor = interactionColors();
-  const accent = accentColor();
-
-  // 接触残基：棍子 + 比周围更强的颜色（碳换成强调色，杂原子保持元素色）。
-  // 表面样式下棍子被表面盖住，所以再给这些残基盖一片强调色的表面。
-  const hot = residueIndices(v, new Set(contacts.map((c) => residueKey(c.chain, c.resi))));
-  const hotSel = { model: 0, index: hot };
-  v.addStyle(hotSel, {
-    stick: { radius: 0.14, colorscheme: { prop: "elem", map: { ...colors, C: accent } } },
-  });
-  if (show.skin === "surface") {
-    mol3d.setSyncSurface(true);
-    v.addSurface("VDW", { opacity: 0.9, color: accent }, hotSel);
-  }
 
   // 配体上参与的原子：一个原子只取第一个提到它的接触的颜色。
   // `ligand_atoms` 是 molblock 原子块里的位置，对应 model 1 的选中序列，不是全局 index。
@@ -789,43 +768,59 @@ function paintContacts(
       const a = ligand[i];
       if (!a || seen.has(i)) continue;
       seen.add(i);
-      const list = byColor.get(kindColor[c.kind]) ?? [];
+      const list = byColor.get(CONTACT_COLORS[c.kind]) ?? [];
       list.push(a.index);
-      byColor.set(kindColor[c.kind], list);
+      byColor.set(CONTACT_COLORS[c.kind], list);
     }
   }
   for (const [color, index] of byColor) {
-    v.addStyle({ model: 1, index }, { sphere: { radius: 0.3, color, opacity: 0.6 } });
+    v.addStyle({ model: 1, index }, { sphere: { radius: 0.32, color, opacity: 0.85 } });
+  }
+
+  // 残基指示点：落在连线的蛋白端，所以线正好停在点上，而点的位置仍是真实原子
+  // （或环、电荷基团的质心）的坐标，不是为了好看挪过的。
+  const marked = new Set<string>();
+  for (const c of contacts) {
+    const at = { x: c.protein[0], y: c.protein[1], z: c.protein[2] };
+    const key = `${at.x},${at.y},${at.z}`;
+    if (marked.has(key)) continue;
+    marked.add(key);
+    v.addSphere({ center: at, radius: 0.5, color: colors.C, opacity: 0.22 });
   }
 
   for (const c of contacts) {
-    v.addCylinder({
-      start: { x: c.protein[0], y: c.protein[1], z: c.protein[2] },
-      end: { x: c.ligand[0], y: c.ligand[1], z: c.ligand[2] },
-      radius: 0.06,
-      dashed: true,
-      fromCap: 1,
-      toCap: 1,
-      color: kindColor[c.kind],
-    });
+    const start = { x: c.protein[0], y: c.protein[1], z: c.protein[2] };
+    const end = { x: c.ligand[0], y: c.ligand[1], z: c.ligand[2] };
+    const color = CONTACT_COLORS[c.kind];
+    v.addCylinder({ start, end, radius: 0.2, color, opacity: 0.3, fromCap: 1, toCap: 1 });
+    v.addCylinder({ start, end, radius: 0.08, color, dashed: true, fromCap: 1, toCap: 1 });
   }
 
-  if (show.labels) {
-    const labelled = new Set<string>();
-    for (const c of contacts) {
-      const key = residueKey(c.chain, c.resi);
-      if (labelled.has(key)) continue;
-      labelled.add(key);
-      v.addLabel(c.label, {
-        position: { x: c.protein[0], y: c.protein[1], z: c.protein[2] },
-        fontSize: 12,
-        fontColor: colors.C,
-        showBackground: true,
-        backgroundColor: surfaceColor(),
-        backgroundOpacity: 0.75,
-        inFront: true,
-      });
-    }
+  if (!show.labels) return;
+  // 标签沿「配体 → 残基」方向再往外推一截。贴在指示点上时它们盖住点、盖住
+  // 配体，而且挤成一团（实测：Met793 和 Thr790 的框叠在一起，后者只剩半个
+  // 字）。往外推是因为接触残基本来就环绕着配体，外推等于把一圈标签摊开。
+  const centre = contacts
+    .reduce((sum, c) => [sum[0] + c.ligand[0], sum[1] + c.ligand[1], sum[2] + c.ligand[2]], [0, 0, 0])
+    .map((n) => n / contacts.length);
+  const labelled = new Set<string>();
+  for (const c of contacts) {
+    const key = residueKey(c.chain, c.resi);
+    if (labelled.has(key)) continue;
+    labelled.add(key);
+    const away = [0, 1, 2].map((i) => c.protein[i] - centre[i]);
+    const len = Math.hypot(away[0], away[1], away[2]) || 1;
+    const at = [0, 1, 2].map((i) => c.protein[i] + (away[i] / len) * 1.8);
+    v.addLabel(c.label, {
+      position: { x: at[0], y: at[1], z: at[2] },
+      fontSize: 10,
+      fontColor: colors.C,
+      showBackground: true,
+      backgroundColor: surfaceColor(),
+      backgroundOpacity: 0.6,
+      borderThickness: 0,
+      inFront: true,
+    });
   }
 }
 
@@ -859,23 +854,23 @@ function paintPocket(v: Viewer, mol3d: Mol3D, show: PocketShow, data: Interactio
   v.removeAllLabels();
   v.setStyle({ model: 0 }, {});
 
+  // 受体整体压暗：它是背景，接触的连线才是前景。调到比这更亮，线框的横竖线
+  // 和虚线在同一个灰度上，谁也看不清谁。
   if (show.skin === "line") {
     // 线框用正文色，不用 whiteCarbon —— 浅色配色下那是白线画在白底上。
-    v.setStyle(receptor, { line: { color: colors.C, opacity: 0.45 } });
+    v.setStyle(receptor, { line: { color: colors.C, opacity: 0.22 } });
     if (whole) {
-      v.addStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.22 } });
+      v.addStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.12 } });
     }
   } else if (show.skin === "cartoon") {
-    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.9 } });
+    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.45 } });
     if (!whole) {
-      v.addStyle(receptor, {
-        stick: { radius: 0.1, colorscheme: { prop: "elem", map: colors } },
-      });
+      v.addStyle(receptor, { line: { color: colors.C, opacity: 0.3 } });
     }
   } else {
-    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.25 } });
+    v.setStyle({ model: 0 }, { cartoon: { color: "spectrum", opacity: 0.15 } });
     mol3d.setSyncSurface(true);
-    v.addSurface("VDW", { opacity: 0.72, color: colors.C }, receptor);
+    v.addSurface("VDW", { opacity: 0.4, color: colors.C }, receptor);
   }
 
   // 配体永远是实心棍子，压在任何受体样式之上：它才是这张图要说的东西。
@@ -884,7 +879,7 @@ function paintPocket(v: Viewer, mol3d: Mol3D, show: PocketShow, data: Interactio
     { stick: { radius: 0.17, colorscheme: { prop: "elem", map: colors } } },
   );
 
-  paintContacts(v, mol3d, show, visibleContacts(data, show.layer), colors);
+  paintContacts(v, show, visibleContacts(data, show.layer), colors);
 }
 
 /**
@@ -993,7 +988,6 @@ function InteractionLegend({
   }
   const present = CONTACT_KINDS.filter((k) => contacts.some((c) => c.kind === k));
   if (present.length === 0) return null;
-  const colors = interactionColors();
   return (
     <div
       className="v3-legend"
@@ -1004,7 +998,7 @@ function InteractionLegend({
     >
       {present.map((k) => (
         <span key={k} className="v3-legend-i">
-          <span className="v3-legend-sw" style={{ color: colors[k] }} aria-hidden="true" />
+          <span className="v3-legend-sw" style={{ color: CONTACT_COLORS[k] }} aria-hidden="true" />
           {t.viewer.contactKinds[k]}
         </span>
       ))}
