@@ -555,13 +555,17 @@ const bodyContent = [
     ".2024, against a full-coverage baseline of .3806. Discarding half the molecules at random " +
     "scores .3983, so both model-derived signals are beaten by a coin flip. At 50% coverage the " +
     "similarity rule had the highest macro PR-AUC, .4904, and it leads the other three at every " +
-    "coverage level we tested " +
+    "reduced coverage we tested. At full coverage all four rules keep the same molecules and score " +
+    ".3806 by construction " +
     "(Figure D1, Table D2)."),
   body("PR-AUC depends on the positive rate of the pool it is computed on, and each rule retains a " +
     "different number of actives, so the PR-AUC column alone cannot carry the conclusion. At 50% " +
     "coverage, confidence-based filtering retained 23.7% of the actives and tree disagreement " +
-    "23.5%, against 48.3% under random filtering and 54% under the similarity rule. That is a count " +
-    "of which molecules each rule discards, so it does not depend on the metric. We did not measure " +
+    "23.5%, against 48.3% under random filtering and 54% under the similarity rule. The same split " +
+    "shows in the composition of the retained pool: the half kept by the probability-distance rule " +
+    "is 4.6% positive, against 9.4% for a random half, so most of the actives end up in the " +
+    "discarded half. These are counts " +
+    "of which molecules each rule discards, so they do not depend on the metric. We did not measure " +
     "whether these signals rank individual *errors*; selective risk, the area under the " +
     "risk-coverage curve and error-detection AUROC would answer that, and we did not compute them."),
   body("Calibration does not repair this, because calibration is a " +
@@ -633,12 +637,14 @@ const bodyContent = [
     "the split and the baseline. We would give the same advice for any dataset with this shape: " +
     "when the labels are few, grouped and heavily imbalanced, the split protocol and a tuned " +
     "baseline decide more of the reported number than the architecture does."),
-  body("The abstention finding may depend less on chemistry than on the label distribution. A " +
-    "classifier fitted at a 3% to 18% positive rate " +
-    "places most of its minority class near the decision boundary and most of the majority class far " +
-    "from it, so a rule that keeps the confident half keeps mostly predicted negatives. That is the " +
-    "shape of our measurement above, where confidence-based filtering retained 23.7% of the actives " +
-    "against 48.3% for a random rule, and nothing in the reasoning is specific to molecules."),
+  body("What we measured is that the confident half is poorer in actives than a random half: 4.6% " +
+    "positive against 9.4%, and 23.7% of the actives retained against 48.3%. The explanation we " +
+    "find most plausible is that a classifier fitted at a 3.08% to 18.32% positive rate leaves much " +
+    "of its minority class near the decision boundary, so a rule that keeps the confident half " +
+    "keeps mostly predicted negatives. We did not test that explanation. Doing so would mean " +
+    "repeating the same experiment at several positive rates and showing the effect grows as the " +
+    "rate falls, which our single dataset cannot do. The measurement stands without the " +
+    "explanation, and neither is specific to molecules."),
   body("Fraud detection, rare-disease triage and defect detection share that shape: a " +
     "rare positive class that is the point of the model, usually served with a " +
     "confidence score. Whether the same inversion appears there is a question our data cannot " +
@@ -846,9 +852,9 @@ const appendixD = [
       ["Discarding half the molecules at random", ".3983", "48.3%"],
       ["Maximum Tanimoto similarity to the training set", ".4904", "53.8%"],
     ],
-    note: "Macro PR-AUC on the retained pool; the full-coverage baseline is .3806. The mechanism is " +
-      "in the last column: at a 3% to 18% positive rate, confidence-based abstention preferentially " +
-      "discards actives. Source: results/abstention.json.",
+    note: "Macro PR-AUC on the retained pool; the full-coverage baseline is .3806, which every " +
+      "rule returns at full coverage because they then keep the same molecules. The last column " +
+      "reports how many of the actives each rule keeps. Source: results/abstention.json.",
   }),
   ...apaFigure({
     number: "D1",
