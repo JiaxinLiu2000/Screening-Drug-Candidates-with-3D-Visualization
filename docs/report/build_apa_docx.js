@@ -625,8 +625,9 @@ const bodyContent = [
     "18.32%, and they fall into 2,156 scaffold groups whose sizes span three decades (Figure 1), so " +
     "the effective sample size for a rare endpoint is a few hundred actives. That is one to two " +
     "orders of magnitude below where a trained graph encoder repays its parameters, and the " +
-    "learning curves bear it out: at 4,915 training molecules the gap between the graph network and " +
-    "the forest is −.0032, inside a seed-to-seed spread of .02 to .03. On this dataset the " +
+    "learning curves bear it out: the graph network leads by .0238 macro ROC-AUC on 5% of the " +
+    "training fold and by −.0032 on all of it, so the two converge as data are added rather than " +
+    "separating, and both differences sit inside a seed-to-seed spread of .02 to .03. On this dataset the " +
     "representation does not appear to be what limits accuracy, so we spent the remaining effort on " +
     "the split and the baseline. We would give the same advice for any dataset with this shape: " +
     "when the labels are few, grouped and heavily imbalanced, the split protocol and a tuned " +
