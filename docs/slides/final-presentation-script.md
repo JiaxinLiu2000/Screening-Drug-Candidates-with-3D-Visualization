@@ -92,8 +92,8 @@ Before recording:
 
 > One detail about that last chart: it combines several forest setups, and its
 > last bar averages four of them. For the demo we use a random forest for
-> toxicity and Extra Trees for binding. We chose Extra Trees on how it scored on
-> molecules it had never seen.
+> toxicity and Extra Trees for binding. We chose Extra Trees on validation
+> folds that held out whole molecules.
 
 ## Slide 9 · Learning curve — hidden, restore only if ahead of schedule
 
@@ -104,8 +104,9 @@ Before recording:
 ## Slide 10 · The ranking changed on new molecules
 
 > On random pairs the neural model came out ahead. On new molecules its
-> correlation dropped to point five eight, below the tuned forest. That second
-> test is closer to how the app is used, so that is the test we selected on.
+> correlation dropped to point five eight, below the tuned forest. That is
+> closer to how people would use the app, so we chose the model on validation
+> splits that held out entire molecules.
 
 ## Slide 11 · Shuffled embeddings — hidden, restore only if ahead of schedule
 
@@ -167,16 +168,16 @@ slide a moment, then stop recording.*
 | Slide 5 | 80 | 0:33 |
 | Slide 6 | 83 | 0:34 |
 | Slide 7 | 72 | 0:30 |
-| Slide 8 | 49 | 0:20 |
+| Slide 8 | 46 | 0:19 |
 | Slide 9 (hidden) | 36 | 0:15 |
-| Slide 10 | 45 | 0:19 |
+| Slide 10 | 46 | 0:19 |
 | Slide 11 (hidden) | 38 | 0:16 |
 | Slide 12 | 40 | 0:17 |
 | Slide 13 | 26 | 0:11 |
 | Slide 14 | 82 | 0:34 |
 | Slide 15 | 19 | 0:08 |
 | Slide 16 | 2 | 0:01 |
-| **Total, hidden slides excluded** | **728** | **5:01** |
+| **Total, hidden slides excluded** | **730** | **5:02** |
 
 Durations are measured from this script at 145 words per minute and do not
 include slide transitions, the switch to the browser, or the pause the app takes
